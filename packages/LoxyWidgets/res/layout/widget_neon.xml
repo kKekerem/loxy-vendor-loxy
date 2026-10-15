@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_preview_dark"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextClock
+            android:id="@+id/time"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:fontFamily="monospace"
+            android:textStyle="bold"
+            android:format12Hour="hh:mm"
+            android:format24Hour="HH:mm"
+            android:maxLines="1"
+            android:shadowColor="#FF00E5FF"
+            android:shadowRadius="18"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="18sp"
+            android:autoSizeMaxTextSize="80sp"
+            android:textColor="#FFB8F7FF" />
+
+        <TextClock
+            android:id="@+id/date"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:fontFamily="monospace"
+            android:format12Hour="@string/date_format_short"
+            android:format24Hour="@string/date_format_short"
+            android:maxLines="1"
+            android:shadowColor="#FFFF2BD6"
+            android:shadowRadius="12"
+            android:textAllCaps="true"
+            android:textSize="13sp"
+            android:textColor="#FFFFB3F1" />
+    </LinearLayout>
+</FrameLayout>

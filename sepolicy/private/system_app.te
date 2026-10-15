@@ -1,0 +1,5 @@
+# Loxy OS: LoxyServices / Settings (system_app) stage a user selected boot
+# animation in /data/misc/bootanim/loxy/ which bootanim may already read
+# (r_dir_file(bootanim, bootanim_data_file) in system/sepolicy).
+allow system_app bootanim_data_file:dir create_dir_perms;
+allow system_app bootanim_data_file:file create_file_perms;

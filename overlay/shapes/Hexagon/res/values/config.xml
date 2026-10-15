@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="config_icon_mask" translatable="false">"M 52.5,1.4 L 91.3,23.6 Q 96,26.4 96,31.8 L 96,68.2 Q 96,73.6 91.3,76.4 L 52.5,98.6 Q 50,100 47.5,98.6 L 8.7,76.4 Q 4,73.6 4,68.2 L 4,31.8 Q 4,26.4 8.7,23.6 L 47.5,1.4 Q 50,0 52.5,1.4 Z"</string>
+    <bool name="config_useRoundIcon">false</bool>
+</resources>

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 Loxy OS
+  SPDX-License-Identifier: Apache-2.0
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.loxy.widgets">
+
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
+    <application
+        android:label="@string/app_name"
+        android:allowBackup="false"
+        android:supportsRtl="true">
+
+        <!-- Minute tick (alarm) and clock changes refresh the bitmap based styles. -->
+        <receiver
+            android:name=".TickReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver android:name=".ClockWidgets$Flower" android:exported="true"
+            android:label="@string/style_flower">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_flower" />
+        </receiver>
+
+        <receiver android:name=".ClockWidgets$Pill" android:exported="true"
+            android:label="@string/style_pill">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_pill" />
+        </receiver>
+
+        <receiver android:name=".ClockWidgets$Glass" android:exported="true"
+            android:label="@string/style_glass">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_glass" />
+        </receiver>
+
+        <receiver android:name=".ClockWidgets$DotMatrix" android:exported="true"
+            android:label="@string/style_dot_matrix">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_dot_matrix" />
+        </receiver>
+
+        <receiver android:name=".ClockWidgets$DottedAnalog" android:exported="true"
+            android:label="@string/style_dotted_analog">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_dotted_analog" />
+        </receiver>
+
+        <receiver android:name=".ClockWidgets$Stacked" android:exported="true"
+            android:label="@string/style_stacked">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_stacked" />
+        </receiver>
+
+        <receiver android:name=".ClockWidgets$CrystalAnalog" android:exported="true"
+            android:label="@string/style_crystal_analog">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_crystal_analog" />
+        </receiver>
+
+        <receiver android:name=".ClockWidgets$Didone" android:exported="true"
+            android:label="@string/style_didone">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_didone" />
+        </receiver>
+
+        <receiver android:name=".ClockWidgets$Hairline" android:exported="true"
+            android:label="@string/style_hairline">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_hairline" />
+        </receiver>
+
+        <receiver android:name=".ClockWidgets$Neon" android:exported="true"
+            android:label="@string/style_neon">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_neon" />
+        </receiver>
+
+        <receiver android:name=".ClockWidgets$Flip" android:exported="true"
+            android:label="@string/style_flip">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_flip" />
+        </receiver>
+
+        <receiver android:name=".ClockWidgets$WordClock" android:exported="true"
+            android:label="@string/style_word">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_word" />
+        </receiver>
+
+        <receiver android:name=".ClockWidgets$WorldClock" android:exported="true"
+            android:label="@string/style_world">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_world" />
+        </receiver>
+
+        <receiver android:name=".ClockWidgets$Rings" android:exported="true"
+            android:label="@string/style_rings">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_rings" />
+        </receiver>
+
+        <receiver android:name=".ClockWidgets$SolarArc" android:exported="true"
+            android:label="@string/style_solar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_solar" />
+        </receiver>
+    </application>
+</manifest>

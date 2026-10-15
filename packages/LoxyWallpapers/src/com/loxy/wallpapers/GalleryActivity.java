@@ -1,0 +1,304 @@
+/*
+ * Copyright (C) 2026 Loxy OS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package com.loxy.wallpapers;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.WallpaperManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Shader;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.GridLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import com.loxy.common.LoxySquircleDrawable;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+
+/**
+ * Loxy wallpaper gallery: the Loxy pairs (dark/light follow the theme
+ * automatically through LoxyServices), single extras, procedural classics, and
+ * the animated / video / weather live wallpapers.
+ */
+public class GalleryActivity extends Activity {
+    static final String DIR = "/product/media/wallpaper/loxy/";
+    static final String[] PAIRS = {
+        "pair01_loxy_genesis", "pair02_fluid_void", "pair03_prismatic_caustics",
+        "pair04_geometric_obsidian", "pair05_spectral_aurora", "pair06_matrix"
+    };
+    static final String[] EXTRAS = {
+        "extra_spatial_ribbon_dark", "extra_fluid_crystal_dark", "extra_prism_crystal_light"
+    };
+    static final int[][] CLASSICS = {
+        {0xFF0F172A, 0xFF1E3A8A}, {0xFF111111, 0xFF3A3A3C}, {0xFFE7D9C4, 0xFFB89F7E},
+        {0xFF003B46, 0xFF07575B}, {0xFF2E1065, 0xFF7C3AED}, {0xFFF2F2F7, 0xFFD1D1D6},
+    };
+    private static final int REQ_VIDEO = 1, REQ_PHOTO = 2;
+
+    private float mDensity;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        mDensity = getResources().getDisplayMetrics().density;
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(16);
+        col.setPadding(pad, dp(72), pad, pad); // top third stays calm (title only)
+        scroll.addView(col);
+
+        TextView title = text(getString(R.string.app_name), 30, true);
+        col.addView(title);
+        col.addView(text(getString(R.string.auto_pair), 13, false));
+
+        col.addView(header(R.string.section_loxy));
+        GridLayout loxy = grid();
+        for (String pair : PAIRS) {
+            loxy.addView(tile(thumb(pair + (isDark() ? "_dark" : "_light")), v -> choosePair(pair)));
+        }
+        col.addView(loxy);
+
+        col.addView(header(R.string.section_extra));
+        GridLayout extra = grid();
+        for (String name : EXTRAS) {
+            extra.addView(tile(thumb(name), v -> chooseSingle(name)));
+        }
+        col.addView(extra);
+
+        col.addView(header(R.string.section_classic));
+        GridLayout classic = grid();
+        for (int i = 0; i < CLASSICS.length; i++) {
+            final int idx = i;
+            classic.addView(tile(classicBitmap(idx, 240, 520), v -> chooseClassic(idx)));
+        }
+        col.addView(classic);
+
+        col.addView(header(R.string.section_live));
+        col.addView(action(R.string.live_crystal, v -> {
+            Prefs.get(this).edit().putString(Prefs.SHADER, "crystal").apply();
+            preview(ShaderWallpaperService.class);
+        }));
+        col.addView(action(R.string.live_aurora, v -> {
+            Prefs.get(this).edit().putString(Prefs.SHADER, "aurora").apply();
+            preview(ShaderWallpaperService.class);
+        }));
+        col.addView(action(R.string.live_video, v -> pick("video/*", REQ_VIDEO)));
+        col.addView(action(R.string.live_weather, v -> pick("image/*", REQ_PHOTO)));
+        setContentView(scroll);
+    }
+
+    private boolean isDark() {
+        return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private void choosePair(String pair) {
+        askTarget(which -> {
+            String variant = pair + (isDark() ? "_dark" : "_light");
+            try (InputStream in = new FileInputStream(DIR + variant + ".jpg")) {
+                int id = WallpaperManager.getInstance(this).setStream(in, null, true, which);
+                // LoxyServices swaps dark/light versions when the theme changes and
+                // stops once the wallpaper id no longer matches (picked elsewhere).
+                if ((which & WallpaperManager.FLAG_SYSTEM) != 0) {
+                    Settings.Secure.putInt(getContentResolver(), "loxy_wall_id", id);
+                }
+                Settings.Secure.putString(getContentResolver(), "loxy_wall_applied", variant);
+                Settings.Secure.putString(getContentResolver(), "loxy_wall_pair", pair);
+                done();
+            } catch (IOException | SecurityException e) {
+                Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void chooseSingle(String name) {
+        askTarget(which -> {
+            try (InputStream in = new FileInputStream(DIR + name + ".jpg")) {
+                WallpaperManager.getInstance(this).setStream(in, null, true, which);
+                Settings.Secure.putString(getContentResolver(), "loxy_wall_pair", "");
+                done();
+            } catch (IOException | SecurityException e) {
+                Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void chooseClassic(int idx) {
+        askTarget(which -> {
+            try {
+                Bitmap b = classicBitmap(idx, getResources().getDisplayMetrics().widthPixels,
+                        getResources().getDisplayMetrics().heightPixels);
+                WallpaperManager.getInstance(this).setBitmap(b, null, true, which);
+                try {
+                    Settings.Secure.putString(getContentResolver(), "loxy_wall_pair", "");
+                } catch (SecurityException ignored) {
+                    // read-only caller
+                }
+                done();
+            } catch (IOException e) {
+                Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    interface Target {
+        void apply(int which);
+    }
+
+    private void askTarget(Target t) {
+        String[] items = {getString(R.string.apply_both), getString(R.string.apply_home),
+                getString(R.string.apply_lock)};
+        new AlertDialog.Builder(this).setItems(items, (d, i) -> t.apply(i == 0
+                ? WallpaperManager.FLAG_SYSTEM | WallpaperManager.FLAG_LOCK
+                : i == 1 ? WallpaperManager.FLAG_SYSTEM : WallpaperManager.FLAG_LOCK)).show();
+    }
+
+    private void pick(String type, int req) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(type);
+        startActivityForResult(i, req);
+    }
+
+    @Override
+    protected void onActivityResult(int req, int result, Intent data) {
+        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        try {
+            getContentResolver().takePersistableUriPermission(uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (SecurityException ignored) {
+            // provider without persistable grants
+        }
+        if (req == REQ_VIDEO) {
+            Prefs.get(this).edit().putString(Prefs.VIDEO, uri.toString()).apply();
+            preview(VideoWallpaperService.class);
+        } else {
+            Prefs.get(this).edit().putString(Prefs.PHOTO, uri.toString()).apply();
+            preview(WeatherWallpaperService.class);
+        }
+    }
+
+    private void preview(Class<?> service) {
+        Intent i = new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+                .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                        new ComponentName(this, service));
+        try {
+            startActivity(i);
+        } catch (RuntimeException e) {
+            startActivity(new Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER));
+        }
+    }
+
+    private void done() {
+        Toast.makeText(this, R.string.applied, Toast.LENGTH_SHORT).show();
+    }
+
+    // ------------------------------------------------------------------ views
+    static Bitmap classicBitmap(int idx, int w, int h) {
+        Bitmap b = Bitmap.createBitmap(Math.max(1, w), Math.max(1, h), Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint p = new Paint();
+        p.setShader(new LinearGradient(0, 0, w * 0.4f, h, CLASSICS[idx][0], CLASSICS[idx][1],
+                Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, w, h, p);
+        return b;
+    }
+
+    private Bitmap thumb(String name) {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inSampleSize = 8;
+        File f = new File(DIR + name + ".jpg");
+        Bitmap b = f.canRead() ? BitmapFactory.decodeFile(f.getPath(), o) : null;
+        return b != null ? b : classicBitmap(0, 240, 520);
+    }
+
+    private GridLayout grid() {
+        GridLayout g = new GridLayout(this);
+        g.setColumnCount(3);
+        return g;
+    }
+
+    private View tile(Bitmap b, View.OnClickListener l) {
+        ImageView iv = new ImageView(this);
+        iv.setImageBitmap(b);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setClipToOutline(true);
+        iv.setBackground(new LoxySquircleDrawable(0xFF1C1C1E, dp(18)));
+        int w = (getResources().getDisplayMetrics().widthPixels - dp(32) - dp(24)) / 3;
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+        lp.width = w;
+        lp.height = Math.round(w * 2.05f);
+        lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        iv.setLayoutParams(lp);
+        iv.setOnClickListener(l);
+        return iv;
+    }
+
+    private View action(int label, View.OnClickListener l) {
+        TextView t = text(getString(label), 16, true);
+        t.setPadding(dp(18), dp(16), dp(18), dp(16));
+        t.setBackground(new LoxySquircleDrawable(isDark() ? 0xFF1C1C1E : 0xFFFFFFFF, dp(20)));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(6), 0, dp(6));
+        t.setLayoutParams(lp);
+        t.setOnClickListener(l);
+        return t;
+    }
+
+    private TextView header(int res) {
+        TextView t = text(getString(res), 14, true);
+        t.setPadding(dp(4), dp(22), 0, dp(8));
+        t.setAlpha(0.7f);
+        return t;
+    }
+
+    private TextView text(String s, int sp, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        if (bold) t.setTypeface(android.graphics.Typeface.create(
+                android.graphics.Typeface.DEFAULT, 600, false));
+        t.setGravity(Gravity.START);
+        return t;
+    }
+
+    private int dp(int v) {
+        return Math.round(v * mDensity);
+    }
+
+    /** Shared preferences used by the live wallpapers. */
+    static final class Prefs {
+        static final String VIDEO = "video_uri";
+        static final String PHOTO = "photo_uri";
+        static final String SHADER = "shader";
+
+        static android.content.SharedPreferences get(Context c) {
+            return c.createDeviceProtectedStorageContext()
+                    .getSharedPreferences("loxy_wallpapers", MODE_PRIVATE);
+        }
+    }
+}

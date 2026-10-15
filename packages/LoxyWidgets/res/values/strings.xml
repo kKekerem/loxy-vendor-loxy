@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 Loxy OS
+  SPDX-License-Identifier: Apache-2.0
+  Turkish is the default language of Loxy OS.
+-->
+<resources>
+    <string name="app_name">Saat Bileşenleri</string>
+
+    <string name="style_flower">Çiçek saat</string>
+    <string name="style_pill">Kapsül saat</string>
+    <string name="style_glass">Büyük cam saat</string>
+    <string name="style_dot_matrix">Nokta matris</string>
+    <string name="style_dotted_analog">Noktalı analog</string>
+    <string name="style_stacked">Üst üste saat</string>
+    <string name="style_crystal_analog">Kristal analog</string>
+    <string name="style_didone">Didone serif</string>
+    <string name="style_hairline">İnce dikey</string>
+    <string name="style_neon">Neon siber</string>
+    <string name="style_flip">Mekanik kart</string>
+    <string name="style_word">Yazılı saat</string>
+    <string name="style_world">İki şehir</string>
+    <string name="style_rings">İlerleme halkaları</string>
+    <string name="style_solar">Güneş yayı</string>
+
+    <string name="desc_flower">Çiçek biçimli saat</string>
+    <string name="desc_pill">Tarihli kapsül saat</string>
+    <string name="desc_glass">Cam yüzeyde büyük saat</string>
+    <string name="desc_dot_matrix">Nokta matris rakamlar</string>
+    <string name="desc_dotted_analog">Noktalı kadranlı analog saat</string>
+    <string name="desc_stacked">Saat dakikanın üstünde</string>
+    <string name="desc_crystal_analog">Kristal kadranlı analog saat</string>
+    <string name="desc_didone">Yüksek kontrastlı serif saat</string>
+    <string name="desc_hairline">İnce çizgili dikey saat</string>
+    <string name="desc_neon">Parlak neon rakamlar</string>
+    <string name="desc_flip">Kart çevirmeli mekanik saat</string>
+    <string name="desc_word">Saati yazıyla gösterir</string>
+    <string name="desc_world">Yerel saat ve ikinci şehir</string>
+    <string name="desc_rings">Saat ve dakika halkaları</string>
+    <string name="desc_solar">Güneşin gökteki konumu</string>
+
+    <string name="city_local">Yerel</string>
+    <string name="city_second">New York</string>
+    <string name="sunrise">Gün doğumu</string>
+    <string name="sunset">Gün batımı</string>
+    <string name="polar">Güneş bugün doğmuyor ya da batmıyor</string>
+
+    <!-- Word clock: "saat on iki kırk beş" -->
+    <string name="tr_hour_prefix">saat</string>
+    <string-array name="tr_ones">
+        <item>sıfır</item>
+        <item>bir</item>
+        <item>iki</item>
+        <item>üç</item>
+        <item>dört</item>
+        <item>beş</item>
+        <item>altı</item>
+        <item>yedi</item>
+        <item>sekiz</item>
+        <item>dokuz</item>
+    </string-array>
+    <string-array name="tr_tens">
+        <item>sıfır</item>
+        <item>on</item>
+        <item>yirmi</item>
+        <item>otuz</item>
+        <item>kırk</item>
+        <item>elli</item>
+    </string-array>
+
+    <!-- Date patterns (android.text.format.DateFormat skeleton style for TextClock) -->
+    <string name="date_format" translatable="false">EEEE d MMMM</string>
+    <string name="date_format_short" translatable="false">EEE d MMM</string>
+</resources>

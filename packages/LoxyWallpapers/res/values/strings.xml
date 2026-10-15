@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Loxy Duvar Kağıtları</string>
+    <string name="section_loxy">Loxy koleksiyonu</string>
+    <string name="section_extra">Ek koleksiyon</string>
+    <string name="section_classic">Klasikler</string>
+    <string name="section_live">Hareketli</string>
+    <string name="live_crystal">Kristal kostik (hareketli)</string>
+    <string name="live_aurora">Aurora (hareketli)</string>
+    <string name="live_video">Video duvar kağıdı</string>
+    <string name="live_weather">Fotoğraf + hava efekti</string>
+    <string name="apply_both">Kilit ve ana ekran</string>
+    <string name="apply_home">Ana ekran</string>
+    <string name="apply_lock">Kilit ekranı</string>
+    <string name="applied">Duvar kağıdı uygulandı</string>
+    <string name="pick_video">Video seç</string>
+    <string name="pick_photo">Fotoğraf seç</string>
+    <string name="auto_pair">Koyu/açık temaya göre otomatik değişir</string>
+</resources>

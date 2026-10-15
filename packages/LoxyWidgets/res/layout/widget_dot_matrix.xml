@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dot matrix digits are drawn into the bitmap every minute; the TextClock is the preview
+     and accessibility fallback and is hidden once the first bitmap is drawn. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_preview_dark"
+        android:importantForAccessibility="no" />
+
+    <TextClock
+        android:id="@+id/time"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:fontFamily="monospace"
+        android:format12Hour="hh:mm"
+        android:format24Hour="HH:mm"
+        android:letterSpacing="0.12"
+        android:maxLines="1"
+        android:padding="16dp"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="16sp"
+        android:autoSizeMaxTextSize="72sp"
+        android:textColor="@android:color/system_accent1_200" />
+</FrameLayout>

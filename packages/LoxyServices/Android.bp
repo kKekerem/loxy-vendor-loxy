@@ -1,0 +1,35 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+android_app {
+    name: "LoxyServices",
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    static_libs: ["LoxyCommon"],
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+    system_ext_specific: true,
+    optimize: {
+        enabled: false,
+    },
+    required: [
+        "privapp-permissions-loxy.xml",
+        "default-permissions-loxy.xml",
+    ],
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-loxy.xml",
+    src: "privapp-permissions-loxy.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
+}
+
+prebuilt_etc {
+    name: "default-permissions-loxy.xml",
+    src: "default-permissions-loxy.xml",
+    sub_dir: "default-permissions",
+    system_ext_specific: true,
+}

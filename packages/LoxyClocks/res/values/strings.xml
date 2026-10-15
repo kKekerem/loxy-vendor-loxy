@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Loxy Saatleri</string>
+    <string name="clock_glass">Loxy Cam</string>
+    <string name="clock_serif">Lüks Serif</string>
+    <string name="clock_sans">Geometrik Sans</string>
+    <string name="clock_cyber">Siber</string>
+    <string name="clock_hairline">İnce minimal</string>
+    <string name="clock_cursive">El yazısı</string>
+    <string name="clock_dots">Nokta matris</string>
+    <string name="clock_desc">Loxy kilit ekranı saati</string>
+</resources>

@@ -1,0 +1,86 @@
+/*
+ * Copyright (C) 2026 Loxy OS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package com.loxy.services;
+
+import android.app.Application;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Looper;
+import android.os.Process;
+import android.os.UserHandle;
+import android.util.Log;
+
+/**
+ * Persistent Loxy system process (runs as the system uid, starts at boot).
+ * Hosts the theme / solar engine, UI scale, boot animation staging and the
+ * adaptive quality governor. All UI lives in Settings; this process only
+ * applies what the user chose there (Settings.Secure loxy_* keys).
+ */
+public class LoxyApp extends Application {
+    static final String TAG = "LoxyServices";
+
+    private static LoxyApp sInstance;
+    private Handler mWorker;
+    private ThemeController mTheme;
+    private ScaleController mScale;
+    private BootAnimStager mBootAnim;
+    private QualityGovernor mQuality;
+
+    public static LoxyApp get() {
+        return sInstance;
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        sInstance = this;
+        if (UserHandle.myUserId() != UserHandle.USER_SYSTEM) {
+            // Only the system user's process drives the device-wide state.
+            return;
+        }
+        HandlerThread t = new HandlerThread("loxy-worker", Process.THREAD_PRIORITY_BACKGROUND);
+        t.start();
+        mWorker = new Handler(t.getLooper());
+        // UI pieces live on the main thread (Choreographer-driven springs).
+        Handler main = new Handler(Looper.getMainLooper());
+        main.post(() -> {
+            try {
+                new StartupOverlay(this, main).start();
+                new IslandController(this, main).start();
+            } catch (Throwable e) {
+                Log.e(TAG, "Loxy UI services failed to start", e);
+            }
+        });
+        mWorker.post(() -> {
+            try {
+                FirstBoot.applyIfNeeded(this);
+                mScale = new ScaleController(this, mWorker);
+                mScale.start();
+                mTheme = new ThemeController(this, mWorker);
+                mTheme.start();
+                mBootAnim = new BootAnimStager(this, mWorker);
+                mBootAnim.start();
+                mQuality = new QualityGovernor(this, mWorker);
+                mQuality.start();
+                new SystemMappings(this, mWorker).start();
+            } catch (Throwable e) {
+                // Never crash-loop a persistent process.
+                Log.e(TAG, "Loxy services failed to start", e);
+            }
+        });
+    }
+
+    Handler worker() {
+        return mWorker;
+    }
+
+    ThemeController theme() {
+        return mTheme;
+    }
+
+    BootAnimStager bootAnim() {
+        return mBootAnim;
+    }
+}
