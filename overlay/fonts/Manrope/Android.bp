@@ -1,0 +1,4 @@
+runtime_resource_overlay {
+    name: "LoxyFontManropeOverlay",
+    product_specific: true,
+}

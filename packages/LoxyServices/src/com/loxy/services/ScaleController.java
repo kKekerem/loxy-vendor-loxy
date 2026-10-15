@@ -1,0 +1,102 @@
+/*
+ * Copyright (C) 2026 Loxy OS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package com.loxy.services;
+
+import android.content.Context;
+import android.database.ContentObserver;
+import android.graphics.Point;
+import android.os.Handler;
+import android.os.RemoteException;
+import android.os.UserHandle;
+import android.util.Log;
+import android.view.Display;
+import android.view.IWindowManager;
+import android.view.WindowManagerGlobal;
+
+import com.loxy.common.LoxyKeys;
+
+/**
+ * Windows-style UI scale + resolution selection.
+ * 100% scale = the panel's native density; Loxy ships at 85% (smaller than
+ * stock AOSP). Resolution presets render at 1440/1080/720 px width (never
+ * upscaling) and the density follows, so the chosen scale stays the same.
+ * Uses the same forced size/density mechanism as AOSP's own settings.
+ */
+final class ScaleController {
+    private static final int MIN = 75;
+    private static final int MAX = 125;
+
+    private final Context mContext;
+    private final Handler mHandler;
+
+    ScaleController(Context context, Handler handler) {
+        mContext = context;
+        mHandler = handler;
+    }
+
+    void start() {
+        ContentObserver o = new ContentObserver(mHandler) {
+            @Override
+            public void onChange(boolean selfChange) {
+                apply();
+            }
+        };
+        mContext.getContentResolver().registerContentObserver(
+                LoxyKeys.uri(LoxyKeys.UI_SCALE), false, o, UserHandle.USER_ALL);
+        mContext.getContentResolver().registerContentObserver(
+                LoxyKeys.uri(LoxyKeys.RESOLUTION), false, o, UserHandle.USER_ALL);
+        apply();
+    }
+
+    void apply() {
+        int pct = LoxyKeys.getInt(mContext.getContentResolver(), LoxyKeys.UI_SCALE,
+                LoxyKeys.UI_SCALE_DEFAULT);
+        pct = Math.max(MIN, Math.min(MAX, pct));
+        String res = LoxyKeys.getString(mContext.getContentResolver(), LoxyKeys.RESOLUTION, "native");
+        IWindowManager wm = WindowManagerGlobal.getWindowManagerService();
+        if (wm == null) return;
+        try {
+            final int display = Display.DEFAULT_DISPLAY;
+            Point initial = new Point();
+            wm.getInitialDisplaySize(display, initial);
+            int initialDensity = wm.getInitialDisplayDensity(display);
+            if (initialDensity <= 0 || initial.x <= 0) return;
+            int nativeShort = Math.min(initial.x, initial.y);
+            int targetShort = nativeShort;
+            switch (res) {
+                case "qhd": targetShort = Math.min(nativeShort, 1440); break;
+                case "fhd": targetShort = Math.min(nativeShort, 1080); break;
+                case "hd": targetShort = Math.min(nativeShort, 720); break;
+                default: break;
+            }
+            float ratio = targetShort / (float) nativeShort;
+            Point current = new Point();
+            wm.getBaseDisplaySize(display, current);
+            if (ratio >= 0.999f) {
+                if (current.x != initial.x || current.y != initial.y) {
+                    wm.clearForcedDisplaySize(display);
+                }
+            } else {
+                int w = Math.round(initial.x * ratio), h = Math.round(initial.y * ratio);
+                if (current.x != w || current.y != h) wm.setForcedDisplaySize(display, w, h);
+            }
+
+            int target = Math.round(initialDensity * ratio * pct / 100f);
+            target = target - (target % 2);
+            int base = wm.getBaseDisplayDensity(display);
+            if (pct == 100 && ratio >= 0.999f) {
+                if (base != initialDensity) {
+                    wm.clearForcedDisplayDensityForUser(display, UserHandle.USER_CURRENT);
+                }
+            } else if (base != target) {
+                wm.setForcedDisplayDensityForUser(display, target, UserHandle.USER_CURRENT);
+            }
+            Log.i(LoxyApp.TAG, "UI scale " + pct + "%, resolution " + res + " -> " + target
+                    + " dpi (native " + initialDensity + ")");
+        } catch (RemoteException e) {
+            Log.w(LoxyApp.TAG, "Unable to apply UI scale", e);
+        }
+    }
+}

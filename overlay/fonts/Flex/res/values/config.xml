@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="config_bodyFontFamily" translatable="false">roboto-flex</string>
+    <string name="config_bodyFontFamilyMedium" translatable="false">roboto-flex</string>
+    <string name="config_headlineFontFamily" translatable="false">roboto-flex</string>
+    <string name="config_headlineFontFamilyMedium" translatable="false">roboto-flex</string>
+</resources>

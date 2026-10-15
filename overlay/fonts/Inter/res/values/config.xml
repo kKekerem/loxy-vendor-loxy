@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="config_bodyFontFamily" translatable="false">inter</string>
+    <string name="config_bodyFontFamilyMedium" translatable="false">inter</string>
+    <string name="config_headlineFontFamily" translatable="false">inter</string>
+    <string name="config_headlineFontFamilyMedium" translatable="false">inter</string>
+</resources>

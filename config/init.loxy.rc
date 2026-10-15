@@ -1,0 +1,10 @@
+# Loxy OS init additions (installed to /system_ext/etc/init).
+
+on early-init
+    # Play /product/media/shutdownanimation.zip while powering off / rebooting.
+    setprop ro.init.shutdown_animation true
+    # Fallbacks when the product build.prop does not carry them.
+    setprop ro.loxy.version 1.0
+    setprop ro.loxy.codename Genesis
+    # Default wallpaper before LoxyServices applies the theme-matched variant.
+    setprop ro.config.wallpaper /product/media/wallpaper/loxy/pair02_fluid_void_dark.jpg

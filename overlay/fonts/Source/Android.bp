@@ -1,0 +1,4 @@
+runtime_resource_overlay {
+    name: "LoxyFontSourceOverlay",
+    product_specific: true,
+}

@@ -1,0 +1,14 @@
+// Loxy OS shared library: settings keys contract, materials, squircle geometry,
+// spring presets and solar math. Linked statically into Settings, SystemUI,
+// Launcher3 and Loxy system apps. Public SDK APIs only.
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+java_library {
+    name: "LoxyCommon",
+    srcs: ["src/**/*.java"],
+    sdk_version: "current",
+    min_sdk_version: "31",
+    apex_available: ["//apex_available:platform"],
+}

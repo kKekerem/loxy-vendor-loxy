@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Loxy Sistem Hizmetleri</string>
+    <string name="quality_channel">Performans</string>
+    <string name="quality_lowered_title">Görsel kalite düşürüldü</string>
+    <string name="quality_lowered_text">Takılma algılandı. Akıcılık için %1$s moduna geçildi.</string>
+    <string name="quality_undo">Geri al</string>
+    <string name="tier_ultra">Ultra</string>
+    <string name="tier_high">Yüksek</string>
+    <string name="tier_balanced">Dengeli</string>
+    <string name="tier_performance">Performans</string>
+    <string name="starting_phone">Telefon başlatılıyor…</string>
+</resources>

@@ -1,0 +1,19 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Loxy wallpapers: gallery (Loxy pairs + classics), animated shader
+// wallpapers, video wallpaper and weather effects (rain hits image subjects).
+android_app {
+    name: "LoxyWallpapers",
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    static_libs: ["LoxyCommon"],
+    sdk_version: "current",
+    certificate: "platform",
+    privileged: true,
+    product_specific: true,
+    optimize: {
+        enabled: false,
+    },
+}

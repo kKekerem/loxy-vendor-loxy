@@ -1,0 +1,491 @@
+// Loxy OS - Soong side of the product.
+// aosp_x86_64 uses a Soong-defined system image (build/make/target/product/gsi
+// aosp_system_image) that only contains its explicit deps, and the build checks
+// that make (PRODUCT_PACKAGES) and Soong install the same files. Therefore every
+// Loxy module is listed BOTH here (loxy_system_image_defaults) and in
+// config/common.mk. Regenerate both with tools/gen_loxy_bp.py (D:/Loxy-HQ).
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+android_filesystem_defaults {
+    name: "loxy_system_image_defaults",
+    deps: [
+        "LoxyServices",
+        "privapp-permissions-loxy.xml",
+        "default-permissions-loxy.xml",
+        "init.loxy.rc",
+        "LoxyClocks",
+        "LoxyWallpapers",
+        "LoxyWidgets",
+        "LoxyShapeSquircleOverlay",
+        "LoxyShapeCircleOverlay",
+        "LoxyShapeRoundedOverlay",
+        "LoxyShapeTeardropOverlay",
+        "LoxyShapeHexagonOverlay",
+        "LoxyShapePebbleOverlay",
+        "LoxyFontFlexOverlay",
+        "LoxyFontCondensedOverlay",
+        "LoxyFontSourceOverlay",
+        "LoxyFontCasualOverlay",
+        "LoxyFontCursiveOverlay",
+        "LoxyFontInterOverlay",
+        "LoxyFontManropeOverlay",
+        "loxy_bootanimation",
+        "loxy_shutdownanimation",
+        "loxy_fonts_customization.xml",
+        "loxy_wall_extra_fluid_crystal_dark",
+        "loxy_wall_extra_prism_crystal_light",
+        "loxy_wall_extra_spatial_ribbon_dark",
+        "loxy_wall_pair01_loxy_genesis_dark",
+        "loxy_wall_pair01_loxy_genesis_light",
+        "loxy_wall_pair02_fluid_void_dark",
+        "loxy_wall_pair02_fluid_void_light",
+        "loxy_wall_pair03_prismatic_caustics_dark",
+        "loxy_wall_pair03_prismatic_caustics_light",
+        "loxy_wall_pair04_geometric_obsidian_dark",
+        "loxy_wall_pair04_geometric_obsidian_light",
+        "loxy_wall_pair05_spectral_aurora_dark",
+        "loxy_wall_pair05_spectral_aurora_light",
+        "loxy_wall_pair06_matrix_dark",
+        "loxy_wall_pair06_matrix_light",
+        "loxy_font_inter_variable_italic",
+        "loxy_font_inter_variable",
+        "loxy_font_manrope_variable",
+        "loxy_snd_kristal_alarm",
+        "loxy_snd_kristal_charging",
+        "loxy_snd_kristal_lock",
+        "loxy_snd_kristal_low_battery",
+        "loxy_snd_kristal_notification",
+        "loxy_snd_kristal_ringtone",
+        "loxy_snd_kristal_unlock",
+        "loxy_snd_klasik_alarm",
+        "loxy_snd_klasik_charging",
+        "loxy_snd_klasik_lock",
+        "loxy_snd_klasik_low_battery",
+        "loxy_snd_klasik_notification",
+        "loxy_snd_klasik_ringtone",
+        "loxy_snd_klasik_unlock",
+        "loxy_snd_minimal_alarm",
+        "loxy_snd_minimal_charging",
+        "loxy_snd_minimal_lock",
+        "loxy_snd_minimal_low_battery",
+        "loxy_snd_minimal_notification",
+        "loxy_snd_minimal_ringtone",
+        "loxy_snd_minimal_unlock",
+        "loxy_snd_retro_alarm",
+        "loxy_snd_retro_charging",
+        "loxy_snd_retro_lock",
+        "loxy_snd_retro_low_battery",
+        "loxy_snd_retro_notification",
+        "loxy_snd_retro_ringtone",
+        "loxy_snd_retro_unlock",
+        "//vendor/gapps/x86_64:GmsCore",
+        "//vendor/gapps/x86_64:Phonesky",
+        "//vendor/gapps/x86_64:libjni_latinimegoogle",
+        "//vendor/gapps/x86_64:SetupWizard",
+        "//vendor/gapps/x86_64:Velvet",
+        "//vendor/gapps/common:AndroidAutoStub",
+        "//vendor/gapps/common:GoogleCalendarSyncAdapter",
+        "//vendor/gapps/common:GoogleContactsSyncAdapter",
+        "//vendor/gapps/common:GoogleFeedback",
+        "//vendor/gapps/common:GooglePartnerSetup",
+        "//vendor/gapps/common:GoogleServicesFramework",
+        "//vendor/gapps/common:PrebuiltExchange3Google",
+        "//vendor/gapps/common:com.google.android.dialer.support",
+        "//vendor/gapps/common:com.google.android.dialer.support.xml",
+        "//vendor/gapps/common:d2d_cable_migration_feature.xml",
+        "//vendor/gapps/common:default-permissions-google.xml",
+        "//vendor/gapps/common:default-permissions-mtg.xml",
+        "//vendor/gapps/common:gapps.rc",
+        "//vendor/gapps/common:gms_fsverity_cert.der",
+        "//vendor/gapps/common:google-hiddenapi-package-allowlist.xml",
+        "//vendor/gapps/common:google.xml",
+        "//vendor/gapps/common:privapp-permissions-google-product.xml",
+        "//vendor/gapps/common:privapp-permissions-google-system-ext.xml",
+        "//vendor/gapps/common:privapp-permissions-mtg.xml",
+        "//vendor/gapps/common:sysconfig-mtg.xml",
+        "//vendor/gapps/common:GoogleRestore",
+        "//vendor/gapps/common:Wellbeing",
+        "//vendor/gapps/common:wellbeing.xml",
+        "//vendor/gapps/overlay:GmsOverlay",
+        "//vendor/gapps/overlay:GmsSettingsOverlay",
+        "//vendor/gapps/overlay:GmsSettingsProviderOverlay",
+        "//vendor/gapps/overlay:GmsSetupWizardOverlay",
+    ],
+}
+
+prebuilt_media {
+    name: "loxy_bootanimation",
+    src: "prebuilt/bootanimation/bootanimation.zip",
+    filename: "bootanimation.zip",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_shutdownanimation",
+    src: "prebuilt/bootanimation/shutdownanimation.zip",
+    filename: "shutdownanimation.zip",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "init.loxy.rc",
+    src: "config/init.loxy.rc",
+    sub_dir: "init",
+    system_ext_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_extra_fluid_crystal_dark",
+    src: "prebuilt/wallpapers/extra_fluid_crystal_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_extra_prism_crystal_light",
+    src: "prebuilt/wallpapers/extra_prism_crystal_light.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_extra_spatial_ribbon_dark",
+    src: "prebuilt/wallpapers/extra_spatial_ribbon_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair01_loxy_genesis_dark",
+    src: "prebuilt/wallpapers/pair01_loxy_genesis_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair01_loxy_genesis_light",
+    src: "prebuilt/wallpapers/pair01_loxy_genesis_light.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair02_fluid_void_dark",
+    src: "prebuilt/wallpapers/pair02_fluid_void_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair02_fluid_void_light",
+    src: "prebuilt/wallpapers/pair02_fluid_void_light.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair03_prismatic_caustics_dark",
+    src: "prebuilt/wallpapers/pair03_prismatic_caustics_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair03_prismatic_caustics_light",
+    src: "prebuilt/wallpapers/pair03_prismatic_caustics_light.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair04_geometric_obsidian_dark",
+    src: "prebuilt/wallpapers/pair04_geometric_obsidian_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair04_geometric_obsidian_light",
+    src: "prebuilt/wallpapers/pair04_geometric_obsidian_light.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair05_spectral_aurora_dark",
+    src: "prebuilt/wallpapers/pair05_spectral_aurora_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair05_spectral_aurora_light",
+    src: "prebuilt/wallpapers/pair05_spectral_aurora_light.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair06_matrix_dark",
+    src: "prebuilt/wallpapers/pair06_matrix_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair06_matrix_light",
+    src: "prebuilt/wallpapers/pair06_matrix_light.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_inter_variable_italic",
+    src: "prebuilt/fonts/Inter-Variable-Italic.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_inter_variable",
+    src: "prebuilt/fonts/Inter-Variable.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_manrope_variable",
+    src: "prebuilt/fonts/Manrope-Variable.ttf",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "loxy_fonts_customization.xml",
+    src: "config/fonts_customization.xml",
+    filename: "fonts_customization.xml",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_kristal_alarm",
+    src: "prebuilt/sounds/kristal/alarm.wav",
+    sub_dir: "audio/alarms",
+    filename: "Loxy-Kristal.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_kristal_charging",
+    src: "prebuilt/sounds/kristal/charging.wav",
+    sub_dir: "audio/ui/loxy/kristal",
+    filename: "charging.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_kristal_lock",
+    src: "prebuilt/sounds/kristal/lock.wav",
+    sub_dir: "audio/ui/loxy/kristal",
+    filename: "lock.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_kristal_low_battery",
+    src: "prebuilt/sounds/kristal/low_battery.wav",
+    sub_dir: "audio/ui/loxy/kristal",
+    filename: "low_battery.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_kristal_notification",
+    src: "prebuilt/sounds/kristal/notification.wav",
+    sub_dir: "audio/notifications",
+    filename: "Loxy-Kristal.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_kristal_ringtone",
+    src: "prebuilt/sounds/kristal/ringtone.wav",
+    sub_dir: "audio/ringtones",
+    filename: "Loxy-Kristal.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_kristal_unlock",
+    src: "prebuilt/sounds/kristal/unlock.wav",
+    sub_dir: "audio/ui/loxy/kristal",
+    filename: "unlock.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_klasik_alarm",
+    src: "prebuilt/sounds/klasik/alarm.wav",
+    sub_dir: "audio/alarms",
+    filename: "Loxy-Klasik.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_klasik_charging",
+    src: "prebuilt/sounds/klasik/charging.wav",
+    sub_dir: "audio/ui/loxy/klasik",
+    filename: "charging.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_klasik_lock",
+    src: "prebuilt/sounds/klasik/lock.wav",
+    sub_dir: "audio/ui/loxy/klasik",
+    filename: "lock.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_klasik_low_battery",
+    src: "prebuilt/sounds/klasik/low_battery.wav",
+    sub_dir: "audio/ui/loxy/klasik",
+    filename: "low_battery.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_klasik_notification",
+    src: "prebuilt/sounds/klasik/notification.wav",
+    sub_dir: "audio/notifications",
+    filename: "Loxy-Klasik.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_klasik_ringtone",
+    src: "prebuilt/sounds/klasik/ringtone.wav",
+    sub_dir: "audio/ringtones",
+    filename: "Loxy-Klasik.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_klasik_unlock",
+    src: "prebuilt/sounds/klasik/unlock.wav",
+    sub_dir: "audio/ui/loxy/klasik",
+    filename: "unlock.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_minimal_alarm",
+    src: "prebuilt/sounds/minimal/alarm.wav",
+    sub_dir: "audio/alarms",
+    filename: "Loxy-Minimal.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_minimal_charging",
+    src: "prebuilt/sounds/minimal/charging.wav",
+    sub_dir: "audio/ui/loxy/minimal",
+    filename: "charging.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_minimal_lock",
+    src: "prebuilt/sounds/minimal/lock.wav",
+    sub_dir: "audio/ui/loxy/minimal",
+    filename: "lock.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_minimal_low_battery",
+    src: "prebuilt/sounds/minimal/low_battery.wav",
+    sub_dir: "audio/ui/loxy/minimal",
+    filename: "low_battery.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_minimal_notification",
+    src: "prebuilt/sounds/minimal/notification.wav",
+    sub_dir: "audio/notifications",
+    filename: "Loxy-Minimal.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_minimal_ringtone",
+    src: "prebuilt/sounds/minimal/ringtone.wav",
+    sub_dir: "audio/ringtones",
+    filename: "Loxy-Minimal.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_minimal_unlock",
+    src: "prebuilt/sounds/minimal/unlock.wav",
+    sub_dir: "audio/ui/loxy/minimal",
+    filename: "unlock.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_retro_alarm",
+    src: "prebuilt/sounds/retro/alarm.wav",
+    sub_dir: "audio/alarms",
+    filename: "Loxy-Retro.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_retro_charging",
+    src: "prebuilt/sounds/retro/charging.wav",
+    sub_dir: "audio/ui/loxy/retro",
+    filename: "charging.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_retro_lock",
+    src: "prebuilt/sounds/retro/lock.wav",
+    sub_dir: "audio/ui/loxy/retro",
+    filename: "lock.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_retro_low_battery",
+    src: "prebuilt/sounds/retro/low_battery.wav",
+    sub_dir: "audio/ui/loxy/retro",
+    filename: "low_battery.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_retro_notification",
+    src: "prebuilt/sounds/retro/notification.wav",
+    sub_dir: "audio/notifications",
+    filename: "Loxy-Retro.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_retro_ringtone",
+    src: "prebuilt/sounds/retro/ringtone.wav",
+    sub_dir: "audio/ringtones",
+    filename: "Loxy-Retro.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_retro_unlock",
+    src: "prebuilt/sounds/retro/unlock.wav",
+    sub_dir: "audio/ui/loxy/retro",
+    filename: "unlock.wav",
+    product_specific: true,
+}

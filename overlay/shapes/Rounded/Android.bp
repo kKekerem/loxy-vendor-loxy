@@ -1,0 +1,4 @@
+runtime_resource_overlay {
+    name: "LoxyShapeRoundedOverlay",
+    product_specific: true,
+}
