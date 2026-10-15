@@ -34,13 +34,19 @@ public final class LoxyMaterial {
     public static final String KEYBOARD = "keyboard";
     public static final String LOCK_WIDGET = "lock_widget";
     public static final String ISLAND = "island";
+    // Loxy Tasarım Dili surfaces (Settings and every app using LoxyDesign).
+    public static final String CARD = "card";       // grouped list cards
+    public static final String SEARCH = "search";   // search bars
+    public static final String DIALOG = "dialog";   // dialogs
+    public static final String SHEET = "sheet";     // bottom sheets
 
     public static final String[] SURFACES = {
         SHADE, NOTIF_CARD, DOCK, DRAWER, FOLDER, WIDGET, VOLUME, POWER,
-        BUTTON, SLIDER, NAVBAR, KEYBOARD, LOCK_WIDGET, ISLAND
+        BUTTON, SLIDER, NAVBAR, KEYBOARD, LOCK_WIDGET, ISLAND,
+        CARD, SEARCH, DIALOG, SHEET
     };
 
-    /** Factory default: glass for the shade, dock, drawer, volume and power menu. */
+    /** Factory default: glass for the shade, dock, drawer, volume, power menu and dialogs. */
     public static int defaultFor(String surface) {
         switch (surface) {
             case SHADE:
@@ -48,6 +54,7 @@ public final class LoxyMaterial {
             case DRAWER:
             case VOLUME:
             case POWER:
+            case DIALOG:
                 return GLASS;
             case ISLAND:
             case BUTTON:

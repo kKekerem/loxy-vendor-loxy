@@ -87,6 +87,18 @@ public final class LoxyKeys {
     public static final String EDGE_LIGHT_DURATION = "loxy_edge_duration";// ms
     /** JSON object: { "pkg": { "color": int, "anim": str, "edge": int } } */
     public static final String APP_STYLES = "loxy_app_styles";
+    /** Heads-up arrival animation: aosp|notch_detach (default notch_detach). */
+    public static final String NOTIF_ANIM = "loxy_notif_anim";
+
+    // ---------------------------------------------------------------- keyboard
+    public static final String KB_THEME = "loxy_kb_theme";      // aosp|loxy_glass|dark|light|amoled|accent
+    public static final String KB_ANIM = "loxy_kb_anim";        // none|pop|ripple|particles
+    public static final String KB_TRAIL = "loxy_kb_trail";      // 0/1 gesture glow trail
+    public static final String KB_EMOJI_ANIM = "loxy_kb_emoji_anim"; // 0/1 animated emoji
+
+    // ---------------------------------------------------------------- navigation bar
+    public static final String NAV_PILL = "loxy_nav_pill";      // aosp|thin|long|hidden
+    public static final String NAV_BUTTONS = "loxy_nav_buttons";// aosp|loxy|dots|lines
 
     // ---------------------------------------------------------------- status bar & QS
     public static final String SB_BATTERY_STYLE = "loxy_sb_battery";      // icon|pill|circle|bar|dots|text
