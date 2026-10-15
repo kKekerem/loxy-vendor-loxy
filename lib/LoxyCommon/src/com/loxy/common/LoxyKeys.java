@@ -97,8 +97,19 @@ public final class LoxyKeys {
     public static final String KB_EMOJI_ANIM = "loxy_kb_emoji_anim"; // 0/1 animated emoji
 
     // ---------------------------------------------------------------- navigation bar
-    public static final String NAV_PILL = "loxy_nav_pill";      // aosp|thin|long|hidden
+    public static final String NAV_PILL = "loxy_nav_pill";      // aosp|thin|long|hidden (default thin)
     public static final String NAV_BUTTONS = "loxy_nav_buttons";// aosp|loxy|dots|lines
+
+    // ---------------------------------------------------------------- user decisions 15 Oct (LOXY_TASARIM_DILI.md §8b)
+    public static final String DOCK_STYLE = "loxy_dock_style";          // float|edge|none (default float)
+    public static final String DRAWER_BUTTON = "loxy_drawer_button";    // 0/1 (default 1)
+    public static final String RECENTS_STYLE = "loxy_recents_style";    // stack|carousel (default stack)
+    public static final String QS_SLIDER_STYLE = "loxy_qs_slider_style";// vertical|horizontal (default vertical)
+    public static final String VOLUME_X = "loxy_volume_x";              // 0..1 fraction of the screen width
+    public static final String VOLUME_Y = "loxy_volume_y";              // 0..1 fraction of the screen height
+    public static final String NOTIF_GROUPING = "loxy_notif_grouping";  // stack|list (default stack)
+    public static final String APPLY_MODE = "loxy_apply_mode";          // instant|button (default instant)
+    public static final String SETTINGS_ICON_TINT = "loxy_settings_icon_tint"; // category|gray|accent
 
     // ---------------------------------------------------------------- status bar & QS
     public static final String SB_BATTERY_STYLE = "loxy_sb_battery";      // icon|pill|circle|bar|dots|text
@@ -137,7 +148,7 @@ public final class LoxyKeys {
     // ---------------------------------------------------------------- wallpaper, sound, perf, root
     public static final String WALL_EFFECT = "loxy_wall_effect";          // none|rain|snow|fog
     public static final String WALL_PARALLAX = "loxy_wall_parallax";      // 0/1
-    public static final String SOUND_THEME = "loxy_sound_theme";          // crystal|classic|minimal|retro
+    public static final String SOUND_THEME = "loxy_sound_theme";          // kristal|klasik|minimal|retro (default kristal)
     public static final String HAPTIC_PROFILE = "loxy_haptic_profile";    // mechanical|soft|off
     public static final String HAPTIC_AUDIO = "loxy_haptic_audio";        // 0/1 audio-coupled
     public static final String QUALITY_MODE = "loxy_quality_mode";        // auto|ultra|high|balanced|performance
