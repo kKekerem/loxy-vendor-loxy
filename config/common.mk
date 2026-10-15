@@ -80,5 +80,11 @@ PRODUCT_PRODUCT_PROPERTIES += \
     ro.loxy.version=1.0 \
     ro.loxy.codename=Genesis
 
+# Default sound theme: Kristal (LoxyServices SoundThemeController switches themes).
+PRODUCT_PRODUCT_PROPERTIES += \
+    ro.config.ringtone=Loxy-Kristal.wav \
+    ro.config.notification_sound=Loxy-Kristal.wav \
+    ro.config.alarm_alert=Loxy-Kristal.wav
+
 # SELinux additions (system_ext private policy)
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += vendor/loxy/sepolicy/private
