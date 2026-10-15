@@ -161,7 +161,6 @@ public final class LoxyKeys {
     public static final String QUALITY_TIER = "loxy_quality_tier";        // 0 ultra .. 3 performance
     public static final String ROOT_ENABLED = "loxy_root_enabled";        // default 0
     public static final String ROOT_AUTOGRANT = "loxy_root_autogrant";    // default 0
-    public static final String ROOT_HIDE = "loxy_root_hide";              // default 1
 
     // ---------------------------------------------------------------- helpers
     public static String getString(ContentResolver cr, String key, String def) {

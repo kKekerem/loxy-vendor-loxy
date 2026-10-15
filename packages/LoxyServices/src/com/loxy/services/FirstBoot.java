@@ -23,7 +23,6 @@ final class FirstBoot {
         putIfMissing(cr, LoxyKeys.UI_SCALE, String.valueOf(LoxyKeys.UI_SCALE_DEFAULT));
         putIfMissing(cr, LoxyKeys.ROOT_ENABLED, "0");
         putIfMissing(cr, LoxyKeys.ROOT_AUTOGRANT, "0");
-        putIfMissing(cr, LoxyKeys.ROOT_HIDE, "1");
         putIfMissing(cr, LoxyKeys.FP_ANIM, "pressure_ripple");
         putIfMissing(cr, LoxyKeys.CHARGE_ANIM, "energy");
         putIfMissing(cr, LoxyKeys.PBA_MS, "500");
