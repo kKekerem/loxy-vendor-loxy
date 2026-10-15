@@ -54,6 +54,8 @@ public class LoxyApp extends Application {
             }
         });
         mWorker.post(() -> {
+            // Live capsule activities (timers, navigation, screen recording).
+            LiveActivityListener.ensureGranted(this);
             try {
                 FirstBoot.applyIfNeeded(this);
                 mScale = new ScaleController(this, mWorker);
