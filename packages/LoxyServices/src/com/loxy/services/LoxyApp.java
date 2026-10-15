@@ -65,6 +65,7 @@ public class LoxyApp extends Application {
                 mQuality = new QualityGovernor(this, mWorker);
                 mQuality.start();
                 new SystemMappings(this, mWorker).start();
+                new SoundThemeController(this, mWorker).start();
             } catch (Throwable e) {
                 // Never crash-loop a persistent process.
                 Log.e(TAG, "Loxy services failed to start", e);

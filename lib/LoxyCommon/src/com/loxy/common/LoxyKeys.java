@@ -91,7 +91,7 @@ public final class LoxyKeys {
     public static final String NOTIF_ANIM = "loxy_notif_anim";
 
     // ---------------------------------------------------------------- keyboard
-    public static final String KB_THEME = "loxy_kb_theme";      // aosp|loxy_glass|dark|light|amoled|accent
+    public static final String KB_THEME = "loxy_kb_theme";      // auto|aosp|loxy_glass|dark|light|amoled|accent (default auto)
     public static final String KB_ANIM = "loxy_kb_anim";        // none|pop|ripple|particles
     public static final String KB_TRAIL = "loxy_kb_trail";      // 0/1 gesture glow trail
     public static final String KB_EMOJI_ANIM = "loxy_kb_emoji_anim"; // 0/1 animated emoji
@@ -110,6 +110,12 @@ public final class LoxyKeys {
     public static final String NOTIF_GROUPING = "loxy_notif_grouping";  // stack|list (default stack)
     public static final String APPLY_MODE = "loxy_apply_mode";          // instant|button (default instant)
     public static final String SETTINGS_ICON_TINT = "loxy_settings_icon_tint"; // category|gray|accent
+    // SystemUI (LoxySysuiKeys mirrors these)
+    public static final String QS_CONNECTIVITY = "loxy_qs_connectivity"; // 0/1 big 2x2 module (default 1)
+    public static final String QS_MEDIA_SIZE = "loxy_qs_media_size";     // large|medium|small (default large)
+    public static final String LOCK_APP_1 = "loxy_lock_app_1";           // "pkg/.Activity" or pkg; unset = hidden
+    public static final String LOCK_APP_2 = "loxy_lock_app_2";
+    public static final String ISLAND_VISIBLE = "loxy_island_visible";   // 0/1 written by LoxyServices
 
     // ---------------------------------------------------------------- status bar & QS
     public static final String SB_BATTERY_STYLE = "loxy_sb_battery";      // icon|pill|circle|bar|dots|text
