@@ -10,4 +10,6 @@
     <string name="tier_balanced">Dengeli</string>
     <string name="tier_performance">Performans</string>
     <string name="starting_phone">Telefon başlatılıyor…</string>
+    <!-- Notification access entry of the live capsule (Settings > Notification access). -->
+    <string name="island_listener_label">Canlı kapsül</string>
 </resources>

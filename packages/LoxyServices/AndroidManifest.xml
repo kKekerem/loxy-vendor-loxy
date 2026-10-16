@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.MEDIA_CONTENT_CONTROL" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <!-- Grants LiveActivityListener to itself (signature|installer, no privapp entry needed). -->
+    <uses-permission android:name="android.permission.MANAGE_NOTIFICATION_LISTENERS" />
 
     <application
         android:name=".LoxyApp"
@@ -45,5 +47,17 @@
                 <action android:name="com.loxy.services.action.APPLY_THEME" />
             </intent-filter>
         </receiver>
+
+        <!-- Live capsule activities: timers / stopwatch, navigation, screen recording.
+             Enabled for the system user at startup by LiveActivityListener.ensureGranted. -->
+        <service
+            android:name=".LiveActivityListener"
+            android:label="@string/island_listener_label"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
