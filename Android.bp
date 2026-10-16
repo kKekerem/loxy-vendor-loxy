@@ -17,6 +17,7 @@ android_filesystem_defaults {
         "init.loxy.rc",
         "LoxyClocks",
         "LoxyWallpapers",
+        "privapp-permissions-com.loxy.wallpapers.xml",
         "LoxyWidgets",
         "LoxyShapeSquircleOverlay",
         "LoxyShapeCircleOverlay",

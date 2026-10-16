@@ -12,6 +12,7 @@ PRODUCT_PACKAGES += \
     init.loxy.rc \
     LoxyClocks \
     LoxyWallpapers \
+    privapp-permissions-com.loxy.wallpapers.xml \
     LoxyWidgets \
     LoxyShapeSquircleOverlay \
     LoxyShapeCircleOverlay \
