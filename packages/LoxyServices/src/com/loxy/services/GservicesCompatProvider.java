@@ -10,10 +10,13 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
+import android.os.Binder;
 import android.os.Bundle;
+import android.os.Process;
 import android.provider.Settings;
 
 import java.util.Map;
@@ -29,6 +32,8 @@ public class GservicesCompatProvider extends ContentProvider {
     private static final String AUTHORITY_GSERVICES = "com.google.android.gsf.gservices";
     private static final String AUTHORITY_SETTINGS = "com.google.settings";
     private static final String PREFS_NAME = "loxy_gservices_store";
+    private static final String WRITE_PERMISSION =
+            "com.google.android.providers.gsf.permission.WRITE_GSERVICES";
 
     private final ConcurrentHashMap<String, String> mMain = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, String> mOverride = new ConcurrentHashMap<>();
@@ -53,6 +58,11 @@ public class GservicesCompatProvider extends ContentProvider {
                 }
             }
         }
+        // An earlier build seeded Play Protect "off"; drop that value so Google's default applies.
+        if ("false".equals(mMain.get("finsky.play_protect_enabled"))) {
+            mMain.remove("finsky.play_protect_enabled");
+            if (mPrefs != null) mPrefs.edit().remove("finsky.play_protect_enabled").apply();
+        }
         seedDefaults();
         return true;
     }
@@ -76,7 +86,7 @@ public class GservicesCompatProvider extends ContentProvider {
         mMain.putIfAbsent("checkin_interval", "43200");
         mMain.putIfAbsent("market_force_checkin", "false");
         mMain.putIfAbsent("gms:chimera:enable_module_download", "false");
-        mMain.putIfAbsent("finsky.play_protect_enabled", "false");
+        // Play Protect stays as Google ships it: never switch a user protection off silently.
         mPartner.putIfAbsent("client_id", "android-google");
         mPartner.putIfAbsent("network_location_opt_in", "1");
         mPartner.putIfAbsent("use_location_for_services", "1");
@@ -165,8 +175,25 @@ public class GservicesCompatProvider extends ContentProvider {
         return null;
     }
 
+    /**
+     * Like the real GSF provider: anyone may read, but only the system, this process or a
+     * holder of GSF's signature permission may write (otherwise any app could change the
+     * values Google Play services and the Play Store act on).
+     */
+    private void enforceWrite() {
+        int uid = Binder.getCallingUid();
+        if (uid == Process.SYSTEM_UID || uid == Process.myUid()) return;
+        Context ctx = getContext();
+        if (ctx != null && ctx.checkCallingPermission(WRITE_PERMISSION)
+                == PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        throw new SecurityException("Writing Gservices requires " + WRITE_PERMISSION);
+    }
+
     @Override
     public Uri insert(Uri uri, ContentValues values) {
+        enforceWrite();
         if (values != null) {
             applyValues(uri, values);
             notifyChanged();
@@ -176,6 +203,7 @@ public class GservicesCompatProvider extends ContentProvider {
 
     @Override
     public int bulkInsert(Uri uri, ContentValues[] values) {
+        enforceWrite();
         if (values == null) return 0;
         for (ContentValues cv : values) {
             if (cv != null) applyValues(uri, cv);
@@ -186,6 +214,7 @@ public class GservicesCompatProvider extends ContentProvider {
 
     @Override
     public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) {
+        enforceWrite();
         if (values != null) {
             applyValues(uri, values);
         }
@@ -195,6 +224,7 @@ public class GservicesCompatProvider extends ContentProvider {
 
     @Override
     public int delete(Uri uri, String selection, String[] selectionArgs) {
+        enforceWrite();
         String path = uri != null ? uri.getLastPathSegment() : null;
         if ("override".equals(path)) {
             mOverride.clear();
