@@ -15,8 +15,6 @@ PRODUCT_PACKAGES += \
     LoxyWallpapers \
     privapp-permissions-com.loxy.wallpapers.xml \
     LoxyWidgets \
-    LoxyCamera \
-    LoxyCalendar \
     LoxyShapeSquircleOverlay \
     LoxyShapeCircleOverlay \
     LoxyShapeRoundedOverlay \
