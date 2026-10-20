@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 Loxy OS
+  SPDX-License-Identifier: Apache-2.0
+
+  Live capsule colour tokens. The capsule is always dark, so these are the One UI extra dark
+  tokens of com.loxy.common.LoxyDesign (index THEME_EXTRA_DARK); keep both in sync. The accent
+  is not here: it comes from Monet through the Material 3 dynamic colour theme, and a user
+  accent (loxy_accent_color) is applied at runtime from LoxyDesign.accent().
+-->
+<resources>
+    <!-- LoxyDesign.BG[THEME_EXTRA_DARK] -->
+    <color name="island_surface">#FF000000</color>
+    <!-- LoxyDesign.TEXT_PRIMARY[THEME_EXTRA_DARK] -->
+    <color name="island_on_surface">#FFEDEDF0</color>
+    <!-- TEXT_PRIMARY at LoxyDesign.TEXT_SECONDARY_ALPHA[THEME_EXTRA_DARK] (58 %) -->
+    <color name="island_on_surface_variant">#94EDEDF0</color>
+    <!-- LoxyDesign.SWITCH_OFF[THEME_EXTRA_DARK]: control containers (One UI grey). -->
+    <color name="island_control">#FF2C2C2E</color>
+    <!-- Positive status (call in progress, answer, charging). -->
+    <color name="island_positive">#FF3DCB6C</color>
+    <color name="island_on_positive">#FF0B2614</color>
+    <!-- Negative status (end call, decline, screen recording). -->
+    <color name="island_negative">#FFF2473F</color>
+    <color name="island_on_negative">#FFFFFFFF</color>
+</resources>

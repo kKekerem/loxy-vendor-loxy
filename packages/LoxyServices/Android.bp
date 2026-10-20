@@ -6,7 +6,14 @@ android_app {
     name: "LoxyServices",
     srcs: ["src/**/*.java"],
     resource_dirs: ["res"],
-    static_libs: ["LoxyCommon"],
+    static_libs: [
+        "LoxyCommon",
+        // Live capsule controls: Material 3 components (MaterialButton, Slider,
+        // LinearProgressIndicator, ShapeableImageView) and AOSP's brightness curve.
+        "com.google.android.material_material",
+        "androidx.dynamicanimation_dynamicanimation",
+        "SettingsLibDisplayUtils",
+    ],
     platform_apis: true,
     certificate: "platform",
     privileged: true,

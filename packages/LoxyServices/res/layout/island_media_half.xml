@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 Loxy OS
+  SPDX-License-Identifier: Apache-2.0
+
+  Half capsule while media plays: artwork, title, play / pause and next.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingEnd="4dp">
+
+    <LinearLayout
+        android:id="@+id/island_start"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_vertical|start"
+        android:orientation="horizontal">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/island_art"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:background="?attr/colorSecondaryContainer"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.LoxyIsland.Art" />
+
+        <TextView
+            android:id="@+id/island_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.LoxyIsland.TitleSmall" />
+    </LinearLayout>
+
+    <Space
+        android:id="@+id/island_gap"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/island_end"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical|end"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/island_play"
+            style="@style/Widget.LoxyIsland.IconButton.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/island_media_play"
+            app:icon="@drawable/ic_island_play" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/island_next"
+            style="@style/Widget.LoxyIsland.IconButton.Standard"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/island_media_next"
+            app:icon="@drawable/ic_island_next"
+            app:iconSize="16dp" />
+    </LinearLayout>
+</LinearLayout>

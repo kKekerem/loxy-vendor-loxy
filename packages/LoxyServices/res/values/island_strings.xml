@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 Loxy OS
+  SPDX-License-Identifier: Apache-2.0
+
+  Live capsule labels. Only control names and real states: the capsule never shows content
+  that does not come from the system (calls, media sessions, notifications, settings).
+-->
+<resources>
+    <!-- Call -->
+    <string name="island_call_mute">Sessiz</string>
+    <string name="island_call_speaker">Hoparlör</string>
+    <string name="island_call_keypad">Tuş takımı</string>
+    <string name="island_call_hold">Beklet</string>
+    <string name="island_call_end">Aramayı sonlandır</string>
+    <string name="island_call_answer">Yanıtla</string>
+    <string name="island_call_decline">Reddet</string>
+    <string name="island_call_dialing">Aranıyor…</string>
+    <string name="island_call_connecting">Bağlanıyor…</string>
+    <string name="island_call_incoming">Gelen arama</string>
+    <string name="island_call_on_hold">Beklemede</string>
+    <string name="island_call_ending">Sonlanıyor…</string>
+    <string name="island_call_conference">Konferans görüşmesi</string>
+    <string name="island_call_unknown">Bilinmeyen numara</string>
+    <string name="island_call_private">Gizli numara</string>
+    <string name="island_call_payphone">Ankesörlü telefon</string>
+    <string name="island_call_open">Arama ekranını aç</string>
+
+    <!-- Media -->
+    <string name="island_media_previous">Önceki</string>
+    <string name="island_media_play">Oynat</string>
+    <string name="island_media_pause">Duraklat</string>
+    <string name="island_media_next">Sonraki</string>
+    <string name="island_media_seek">Konum</string>
+
+    <!-- Live activities -->
+    <string name="island_open_app">Aç</string>
+    <string name="island_live_running">Devam ediyor</string>
+    <string name="island_live_paused">Duraklatıldı</string>
+    <string name="island_recording">Ekran kaydı</string>
+
+    <!-- Basic controls -->
+    <string name="island_wifi">Wi-Fi</string>
+    <string name="island_bluetooth">Bluetooth</string>
+    <string name="island_dnd">Rahatsız etme</string>
+    <string name="island_flashlight">Fener</string>
+    <string name="island_ringer_normal">Ses</string>
+    <string name="island_ringer_vibrate">Titreşim</string>
+    <string name="island_ringer_silent">Sessiz</string>
+    <string name="island_brightness">Parlaklık</string>
+    <string name="island_media_volume">Medya sesi</string>
+    <string name="island_volume">Ses düzeyi</string>
+    <string name="island_charging">Şarj oluyor</string>
+</resources>

@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 Loxy OS
+  SPDX-License-Identifier: Apache-2.0
+
+  Expanded capsule when nothing is active: basic toggles, brightness and media volume.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="14dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="18dp">
+
+    <LinearLayout
+        android:id="@+id/island_toggles"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/island_wifi"
+                style="@style/Widget.LoxyIsland.IconButton.Tonal.Medium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:contentDescription="@string/island_wifi"
+                app:icon="@drawable/ic_island_wifi" />
+
+            <TextView
+                android:id="@+id/island_wifi_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:text="@string/island_wifi"
+                android:textAppearance="@style/TextAppearance.LoxyIsland.Label" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/island_bluetooth"
+                style="@style/Widget.LoxyIsland.IconButton.Tonal.Medium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:contentDescription="@string/island_bluetooth"
+                app:icon="@drawable/ic_island_bluetooth" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:text="@string/island_bluetooth"
+                android:textAppearance="@style/TextAppearance.LoxyIsland.Label" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/island_dnd"
+                style="@style/Widget.LoxyIsland.IconButton.Tonal.Medium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:contentDescription="@string/island_dnd"
+                app:icon="@drawable/ic_island_dnd" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:text="@string/island_dnd"
+                android:textAppearance="@style/TextAppearance.LoxyIsland.Label" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/island_flashlight"
+                style="@style/Widget.LoxyIsland.IconButton.Tonal.Medium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:contentDescription="@string/island_flashlight"
+                app:icon="@drawable/ic_island_flashlight" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:text="@string/island_flashlight"
+                android:textAppearance="@style/TextAppearance.LoxyIsland.Label" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/island_ringer"
+                style="@style/Widget.LoxyIsland.IconButton.Tonal.Medium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/island_ringer_normal"
+                app:icon="@drawable/ic_island_ringer" />
+
+            <TextView
+                android:id="@+id/island_ringer_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:text="@string/island_ringer_normal"
+                android:textAppearance="@style/TextAppearance.LoxyIsland.Label" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <com.google.android.material.slider.Slider
+        android:id="@+id/island_brightness"
+        style="@style/Widget.LoxyIsland.Slider"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:contentDescription="@string/island_brightness"
+        android:valueFrom="0"
+        android:valueTo="1"
+        app:trackIconActiveStart="@drawable/ic_island_brightness" />
+
+    <com.google.android.material.slider.Slider
+        android:id="@+id/island_volume"
+        style="@style/Widget.LoxyIsland.Slider"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:contentDescription="@string/island_media_volume"
+        android:stepSize="1"
+        android:valueFrom="0"
+        android:valueTo="15"
+        app:trackIconActiveStart="@drawable/ic_island_music" />
+</LinearLayout>
