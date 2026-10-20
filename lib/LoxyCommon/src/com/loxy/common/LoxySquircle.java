@@ -11,6 +11,7 @@ import android.graphics.RectF;
  * G2-continuous corners built from Lamé superellipse quadrants
  * |x/a|^n + |y/b|^n = 1 (constitution Madde 17-19). Only the corner regions are
  * superelliptic so long edges stay straight, matching the squircle token table.
+ * Supports per-corner masking for One UI grouped cards (top, middle, bottom, single).
  */
 public final class LoxySquircle {
     private LoxySquircle() {}
@@ -19,33 +20,74 @@ public final class LoxySquircle {
     public static final float N_CARD = 3.8f;
     public static final float N_TILE = 3.6f;
 
+    public static final int CORNER_NONE = 0;
+    public static final int CORNER_TOP_LEFT = 1;
+    public static final int CORNER_TOP_RIGHT = 2;
+    public static final int CORNER_BOTTOM_RIGHT = 4;
+    public static final int CORNER_BOTTOM_LEFT = 8;
+    public static final int CORNER_TOP = CORNER_TOP_LEFT | CORNER_TOP_RIGHT;
+    public static final int CORNER_BOTTOM = CORNER_BOTTOM_LEFT | CORNER_BOTTOM_RIGHT;
+    public static final int CORNER_ALL = 15;
+
     private static final int STEPS = 12;
 
     /** Adds a superelliptic rounded rect to {@code path}. */
     public static void addRect(Path path, RectF r, float radius, float n) {
+        addRect(path, r, radius, n, CORNER_ALL);
+    }
+
+    /** Adds a superelliptic rounded rect with selective corners to {@code path}. */
+    public static void addRect(Path path, RectF r, float radius, float n, int cornersMask) {
         float rad = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
-        if (rad <= 0f) {
+        if (rad <= 0f || cornersMask == CORNER_NONE) {
             path.addRect(r, Path.Direction.CW);
             return;
         }
-        // Superellipse corners extend a little further than circular ones to
-        // look optically equal; 1.28x is the usual smoothing factor.
         float c = Math.min(rad * 1.28f, Math.min(r.width(), r.height()) / 2f);
-        path.moveTo(r.left + c, r.top);
-        path.lineTo(r.right - c, r.top);
-        corner(path, r.right - c, r.top + c, c, n, 270f);
-        path.lineTo(r.right, r.bottom - c);
-        corner(path, r.right - c, r.bottom - c, c, n, 0f);
-        path.lineTo(r.left + c, r.bottom);
-        corner(path, r.left + c, r.bottom - c, c, n, 90f);
-        path.lineTo(r.left, r.top + c);
-        corner(path, r.left + c, r.top + c, c, n, 180f);
+
+        boolean tl = (cornersMask & CORNER_TOP_LEFT) != 0;
+        boolean tr = (cornersMask & CORNER_TOP_RIGHT) != 0;
+        boolean br = (cornersMask & CORNER_BOTTOM_RIGHT) != 0;
+        boolean bl = (cornersMask & CORNER_BOTTOM_LEFT) != 0;
+
+        path.moveTo(tl ? (r.left + c) : r.left, r.top);
+        path.lineTo(tr ? (r.right - c) : r.right, r.top);
+        if (tr) {
+            corner(path, r.right - c, r.top + c, c, n, 270f);
+        } else {
+            path.lineTo(r.right, r.top);
+        }
+
+        path.lineTo(r.right, br ? (r.bottom - c) : r.bottom);
+        if (br) {
+            corner(path, r.right - c, r.bottom - c, c, n, 0f);
+        } else {
+            path.lineTo(r.right, r.bottom);
+        }
+
+        path.lineTo(bl ? (r.left + c) : r.left, r.bottom);
+        if (bl) {
+            corner(path, r.left + c, r.bottom - c, c, n, 90f);
+        } else {
+            path.lineTo(r.left, r.bottom);
+        }
+
+        path.lineTo(r.left, tl ? (r.top + c) : r.top);
+        if (tl) {
+            corner(path, r.left + c, r.top + c, c, n, 180f);
+        } else {
+            path.lineTo(r.left, r.top);
+        }
         path.close();
     }
 
     public static Path rect(RectF r, float radius, float n) {
+        return rect(r, radius, n, CORNER_ALL);
+    }
+
+    public static Path rect(RectF r, float radius, float n, int cornersMask) {
         Path p = new Path();
-        addRect(p, r, radius, n);
+        addRect(p, r, radius, n, cornersMask);
         return p;
     }
 

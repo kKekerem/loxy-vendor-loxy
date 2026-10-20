@@ -16,7 +16,8 @@ import android.graphics.drawable.Drawable;
 
 /**
  * Filled superellipse background with an optional 1px specular edge (used for
- * glass surfaces). Replaces GradientDrawable's circular corners in Loxy UI.
+ * glass surfaces). Replaces GradientDrawable circular corners in Loxy UI.
+ * Supports selective corners for One UI grouped cards.
  */
 public class LoxySquircleDrawable extends Drawable {
     private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -25,11 +26,17 @@ public class LoxySquircleDrawable extends Drawable {
     private final RectF mRect = new RectF();
     private float mRadius;
     private float mN = LoxySquircle.N_CARD;
+    private int mCorners = LoxySquircle.CORNER_ALL;
     private boolean mSpecular;
 
     public LoxySquircleDrawable(int color, float radiusPx) {
+        this(color, radiusPx, LoxySquircle.CORNER_ALL);
+    }
+
+    public LoxySquircleDrawable(int color, float radiusPx, int cornersMask) {
         mFill.setColor(color);
         mRadius = radiusPx;
+        mCorners = cornersMask;
         mEdge.setStyle(Paint.Style.STROKE);
         mEdge.setStrokeWidth(1.5f);
         mEdge.setColor(0x33FFFFFF);
@@ -39,6 +46,16 @@ public class LoxySquircleDrawable extends Drawable {
         mN = n;
         rebuild(getBounds());
         return this;
+    }
+
+    public LoxySquircleDrawable setCorners(int cornersMask) {
+        mCorners = cornersMask;
+        rebuild(getBounds());
+        return this;
+    }
+
+    public int getCorners() {
+        return mCorners;
     }
 
     public LoxySquircleDrawable setSpecularEdge(boolean on) {
@@ -52,6 +69,12 @@ public class LoxySquircleDrawable extends Drawable {
         invalidateSelf();
     }
 
+    public void setRadius(float radiusPx) {
+        mRadius = radiusPx;
+        rebuild(getBounds());
+        invalidateSelf();
+    }
+
     @Override
     protected void onBoundsChange(Rect bounds) {
         rebuild(bounds);
@@ -60,7 +83,7 @@ public class LoxySquircleDrawable extends Drawable {
     private void rebuild(Rect b) {
         mPath.reset();
         mRect.set(b);
-        if (!mRect.isEmpty()) LoxySquircle.addRect(mPath, mRect, mRadius, mN);
+        if (!mRect.isEmpty()) LoxySquircle.addRect(mPath, mRect, mRadius, mN, mCorners);
     }
 
     @Override

@@ -83,7 +83,16 @@ final class ScaleController {
                 if (current.x != w || current.y != h) wm.setForcedDisplaySize(display, w, h);
             }
 
-            int target = Math.round(initialDensity * ratio * pct / 100f);
+            int effectiveInitialDensity = initialDensity;
+            // If running on a 1080p phone panel whose initial density was set low (e.g. 320),
+            // normalize phone base density to 420 dpi so 85% scale is ~356 dpi (485dp width).
+            if (nativeShort >= 1000 && nativeShort <= 1440 && initialDensity < 380) {
+                effectiveInitialDensity = 420;
+            }
+            int target = Math.round(effectiveInitialDensity * ratio * pct / 100f);
+            // Never let a phone cross sw600dp into tablet/desktop layout
+            int minPhoneDensity = (int) Math.ceil(targetShort * 160f / 560f);
+            if (target < minPhoneDensity) target = minPhoneDensity;
             target = target - (target % 2);
             int base = wm.getBaseDisplayDensity(display);
             if (pct == 100 && ratio >= 0.999f) {

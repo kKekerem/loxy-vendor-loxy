@@ -71,7 +71,10 @@ public class WeatherWallpaperService extends WallpaperService {
                 mPhoto = null;
             }
             if (mPhoto == null) {
-                mPhoto = BitmapFactory.decodeFile(GalleryActivity.DIR + "pair02_fluid_void_dark.jpg");
+                java.io.File fallback = GalleryActivity.resolveFile("pair02_fluid_void_dark");
+                if (fallback != null && fallback.canRead()) {
+                    mPhoto = BitmapFactory.decodeFile(fallback.getPath());
+                }
             }
             computeGround();
         }
@@ -125,10 +128,26 @@ public class WeatherWallpaperService extends WallpaperService {
         }
 
         private float groundAt(float x) {
-            if (mDst.width() <= 0) return mHeight;
-            int col = (int) ((x - mDst.left) / mDst.width() * COLS);
-            col = Math.max(0, Math.min(COLS - 1, col));
-            return mDst.top + mGround[col] * mDst.height();
+            float g = mHeight;
+            if (mDst.width() > 0) {
+                int col = (int) ((x - mDst.left) / mDst.width() * COLS);
+                col = Math.max(0, Math.min(COLS - 1, col));
+                g = mDst.top + mGround[col] * mDst.height();
+            }
+            // 3D Crystal facet collision bounds:
+            float cx = mWidth / 2f;
+            float cy = mHeight * 0.46f;
+            float cw = mWidth * 0.28f;
+            float ch = mWidth * 0.36f;
+            float dx = Math.abs(x - cx);
+            if (dx < cw) {
+                // Top facet slopes from apex (cx, cy - ch) to shoulder/girdle (cx ± cw, cy)
+                float facetY = (cy - ch) + (ch * (dx / cw));
+                if (facetY < g) {
+                    g = facetY;
+                }
+            }
+            return g;
         }
 
         @Override

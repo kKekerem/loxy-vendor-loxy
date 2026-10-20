@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="config_bodyFontFamily" translatable="false">sans-serif</string>
-    <string name="config_bodyFontFamilyMedium" translatable="false">sans-serif-medium</string>
+    <string name="config_bodyFontFamily" translatable="false">cursive</string>
+    <string name="config_bodyFontFamilyMedium" translatable="false">cursive</string>
     <string name="config_headlineFontFamily" translatable="false">cursive</string>
     <string name="config_headlineFontFamilyMedium" translatable="false">cursive</string>
 </resources>
