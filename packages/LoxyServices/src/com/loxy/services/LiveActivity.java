@@ -52,9 +52,17 @@ final class LiveActivity {
     private final boolean mRunning;
     private final long mFrozenMs;
 
+    final PendingIntent hangupIntent;
+
     private LiveActivity(StatusBarNotification sbn, int kind, long base, boolean wallClock,
             boolean countDown, boolean running, long frozenMs, CharSequence text,
             Drawable icon, boolean iconTinted, String iconKey) {
+        this(sbn, kind, base, wallClock, countDown, running, frozenMs, text, icon, iconTinted, iconKey, null);
+    }
+
+    private LiveActivity(StatusBarNotification sbn, int kind, long base, boolean wallClock,
+            boolean countDown, boolean running, long frozenMs, CharSequence text,
+            Drawable icon, boolean iconTinted, String iconKey, PendingIntent hangupIntent) {
         this.key = sbn.getKey();
         this.pkg = sbn.getPackageName();
         this.kind = kind;
@@ -64,6 +72,7 @@ final class LiveActivity {
         this.icon = icon;
         this.iconTinted = iconTinted;
         mIconKey = iconKey;
+        this.hangupIntent = hangupIntent;
         mBase = base;
         mWallClock = wallClock;
         mCountDown = countDown;
@@ -98,6 +107,11 @@ final class LiveActivity {
             if (!chrono) return null;
             return new LiveActivity(sbn, IslandController.KIND_REC, when, true, false, true, 0,
                     null, null, false, null);
+        }
+        if (Notification.CATEGORY_CALL.equals(n.category)
+                || "call".equals(n.category)
+                || n.isStyle(Notification.CallStyle.class)) {
+            return call(ctx, sbn, ex, when, chrono, previous);
         }
         if (chrono) {
             // Standard chronometer (clock apps using setUsesChronometer, calls, workouts...):
@@ -180,6 +194,56 @@ final class LiveActivity {
                 text == null ? null : text.toString(), icon, tinted, iconKey);
     }
 
+    private static LiveActivity call(Context ctx, StatusBarNotification sbn, Bundle ex,
+            long when, boolean chrono, LiveActivity previous) {
+        Notification n = sbn.getNotification();
+        CharSequence name = ex.getCharSequence(Notification.EXTRA_TITLE);
+        if (TextUtils.isEmpty(name)) name = ex.getCharSequence(Notification.EXTRA_CALL_PERSON);
+        if (TextUtils.isEmpty(name)) name = ex.getCharSequence(Notification.EXTRA_TEXT);
+        if (TextUtils.isEmpty(name)) name = appLabel(ctx, sbn.getPackageName());
+        if (TextUtils.isEmpty(name)) name = "Arama";
+
+        long base = (chrono && when > 0) ? when : (when > 0 ? when : sbn.getPostTime());
+
+        Drawable icon = null;
+        boolean tinted = false;
+        String iconKey = null;
+        Icon large = n.getLargeIcon();
+        if (large != null) {
+            try {
+                icon = large.loadDrawable(ctx);
+            } catch (RuntimeException ignored) {}
+            if (icon != null) icon = icon.mutate();
+        }
+        if (icon == null) {
+            Icon small = n.getSmallIcon();
+            iconKey = small == null ? null : "small:" + sbn.getPackageName() + ":" + small.toString();
+            if (iconKey != null && previous != null && iconKey.equals(previous.mIconKey)) {
+                icon = previous.icon;
+            } else {
+                icon = smallIcon(ctx, n);
+            }
+            tinted = true;
+        }
+
+        PendingIntent hangup = null;
+        if (n.actions != null) {
+            for (Notification.Action a : n.actions) {
+                if (a == null || a.actionIntent == null) continue;
+                CharSequence title = a.title;
+                String t = title != null ? title.toString().toLowerCase() : "";
+                if (t.contains("kapat") || t.contains("end") || t.contains("hang")
+                        || t.contains("reddet") || t.contains("decline") || t.contains("bitir")) {
+                    hangup = a.actionIntent;
+                    break;
+                }
+            }
+        }
+
+        return new LiveActivity(sbn, IslandController.KIND_CALL, base, true, false, true, 0,
+                name, icon, tinted, iconKey, hangup);
+    }
+
     boolean isRunning() {
         return mRunning;
     }
@@ -201,7 +265,9 @@ final class LiveActivity {
 
     /** Delay until the shown second changes, or -1 when nothing ticks. */
     long nextTickDelay() {
-        if (!mRunning || (kind != IslandController.KIND_TIMER && kind != IslandController.KIND_REC)) {
+        if (!mRunning || (kind != IslandController.KIND_TIMER
+                && kind != IslandController.KIND_REC
+                && kind != IslandController.KIND_CALL)) {
             return -1;
         }
         long now = mWallClock ? System.currentTimeMillis() : SystemClock.elapsedRealtime();

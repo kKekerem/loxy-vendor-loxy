@@ -19,7 +19,10 @@ import android.graphics.Paint;
 import android.graphics.Shader;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
+import android.util.LruCache;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -36,6 +39,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Loxy wallpaper gallery: the Loxy pairs (dark/light follow the theme
@@ -44,6 +49,9 @@ import java.io.InputStream;
  */
 public class GalleryActivity extends Activity {
     static final String DIR = "/product/media/wallpaper/loxy/";
+    private static final ExecutorService sExecutor = Executors.newFixedThreadPool(4);
+    private static final LruCache<String, Bitmap> sThumbCache = new LruCache<>(32);
+    private final Handler mMainHandler = new Handler(Looper.getMainLooper());
     static final String[] PAIRS = {
         "pair01_loxy_genesis", "pair02_fluid_void", "pair03_prismatic_caustics",
         "pair04_geometric_obsidian", "pair05_spectral_aurora", "pair06_matrix"
@@ -76,15 +84,18 @@ public class GalleryActivity extends Activity {
 
         col.addView(header(R.string.section_loxy));
         GridLayout loxy = grid();
+        int loxyIdx = 0;
         for (String pair : PAIRS) {
-            loxy.addView(tile(thumb(pair + (isDark() ? "_dark" : "_light")), v -> choosePair(pair)));
+            String variant = pair + (isDark() ? "_dark" : "_light");
+            loxy.addView(tile(variant, loxyIdx++, v -> choosePair(pair)));
         }
         col.addView(loxy);
 
         col.addView(header(R.string.section_extra));
         GridLayout extra = grid();
+        int extraIdx = 0;
         for (String name : EXTRAS) {
-            extra.addView(tile(thumb(name), v -> chooseSingle(name)));
+            extra.addView(tile(name, extraIdx++, v -> chooseSingle(name)));
         }
         col.addView(extra);
 
@@ -92,7 +103,7 @@ public class GalleryActivity extends Activity {
         GridLayout classic = grid();
         for (int i = 0; i < CLASSICS.length; i++) {
             final int idx = i;
-            classic.addView(tile(classicBitmap(idx, 240, 520), v -> chooseClassic(idx)));
+            classic.addView(tile(null, idx, v -> chooseClassic(idx)));
         }
         col.addView(classic);
 
@@ -115,10 +126,34 @@ public class GalleryActivity extends Activity {
                 == Configuration.UI_MODE_NIGHT_YES;
     }
 
+    static File resolveFile(String name) {
+        if (name == null || name.isEmpty()) return new File(DIR);
+        String cleanName = name;
+        if (cleanName.startsWith("loxy_wall_")) cleanName = cleanName.substring("loxy_wall_".length());
+        if (cleanName.endsWith(".jpg")) cleanName = cleanName.substring(0, cleanName.length() - 4);
+
+        String[] candidates = {
+            DIR + "loxy_wall_" + cleanName,
+            DIR + "loxy_wall_" + cleanName + ".jpg",
+            DIR + cleanName,
+            DIR + cleanName + ".jpg",
+            "/product/media/wallpaper/" + cleanName,
+            "/product/media/wallpaper/" + cleanName + ".jpg",
+            DIR + name,
+            DIR + name + ".jpg"
+        };
+        for (String c : candidates) {
+            File f = new File(c);
+            if (f.canRead() && f.isFile()) return f;
+        }
+        return new File(DIR + "loxy_wall_" + cleanName);
+    }
+
     private void choosePair(String pair) {
         askTarget(which -> {
             String variant = pair + (isDark() ? "_dark" : "_light");
-            try (InputStream in = new FileInputStream(DIR + variant + ".jpg")) {
+            File f = resolveFile(variant);
+            try (InputStream in = new FileInputStream(f)) {
                 int id = WallpaperManager.getInstance(this).setStream(in, null, true, which);
                 // LoxyServices swaps dark/light versions when the theme changes and
                 // stops once the wallpaper id no longer matches (picked elsewhere).
@@ -136,7 +171,8 @@ public class GalleryActivity extends Activity {
 
     private void chooseSingle(String name) {
         askTarget(which -> {
-            try (InputStream in = new FileInputStream(DIR + name + ".jpg")) {
+            File f = resolveFile(name);
+            try (InputStream in = new FileInputStream(f)) {
                 WallpaperManager.getInstance(this).setStream(in, null, true, which);
                 Settings.Secure.putString(getContentResolver(), "loxy_wall_pair", "");
                 done();
@@ -228,10 +264,14 @@ public class GalleryActivity extends Activity {
     }
 
     private Bitmap thumb(String name) {
+        Bitmap cached = sThumbCache.get(name);
+        if (cached != null && !cached.isRecycled()) return cached;
         BitmapFactory.Options o = new BitmapFactory.Options();
-        o.inSampleSize = 8;
-        File f = new File(DIR + name + ".jpg");
-        Bitmap b = f.canRead() ? BitmapFactory.decodeFile(f.getPath(), o) : null;
+        o.inSampleSize = 2;
+        o.inPreferredConfig = Bitmap.Config.RGB_565;
+        File f = resolveFile(name);
+        Bitmap b = (f != null && f.canRead()) ? BitmapFactory.decodeFile(f.getPath(), o) : null;
+        if (b != null) sThumbCache.put(name, b);
         return b != null ? b : classicBitmap(0, 240, 520);
     }
 
@@ -239,6 +279,51 @@ public class GalleryActivity extends Activity {
         GridLayout g = new GridLayout(this);
         g.setColumnCount(3);
         return g;
+    }
+
+    private View tile(String wallpaperName, int placeholderIdx, View.OnClickListener l) {
+        ImageView iv = new ImageView(this);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setClipToOutline(true);
+        iv.setBackground(new LoxySquircleDrawable(0xFF1C1C1E, dp(18)));
+        int w = (getResources().getDisplayMetrics().widthPixels - dp(32) - dp(24)) / 3;
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+        lp.width = w;
+        lp.height = Math.round(w * 2.05f);
+        lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        iv.setLayoutParams(lp);
+
+        if (wallpaperName != null) {
+            Bitmap cached = sThumbCache.get(wallpaperName);
+            if (cached != null && !cached.isRecycled()) {
+                iv.setImageBitmap(cached);
+            } else {
+                iv.setImageBitmap(classicBitmap(placeholderIdx % CLASSICS.length, 240, 520));
+                iv.setTag(wallpaperName);
+                sExecutor.execute(() -> {
+                    File f = resolveFile(wallpaperName);
+                    if (f != null && f.canRead()) {
+                        BitmapFactory.Options o = new BitmapFactory.Options();
+                        o.inSampleSize = 2; // High-res, crisp thumbnail
+                        o.inPreferredConfig = Bitmap.Config.RGB_565;
+                        Bitmap b = BitmapFactory.decodeFile(f.getPath(), o);
+                        if (b != null) {
+                            sThumbCache.put(wallpaperName, b);
+                            mMainHandler.post(() -> {
+                                if (wallpaperName.equals(iv.getTag())) {
+                                    iv.setImageBitmap(b);
+                                }
+                            });
+                        }
+                    }
+                });
+            }
+        } else {
+            iv.setImageBitmap(classicBitmap(placeholderIdx % CLASSICS.length, 240, 520));
+        }
+
+        iv.setOnClickListener(l);
+        return iv;
     }
 
     private View tile(Bitmap b, View.OnClickListener l) {

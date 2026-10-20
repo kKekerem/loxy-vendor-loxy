@@ -1,0 +1,265 @@
+/*
+ * Copyright (C) 2026 Loxy OS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package com.loxy.services;
+
+import android.content.ContentProvider;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.database.Cursor;
+import android.database.MatrixCursor;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.Settings;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Provides the standard 'com.google.android.gsf.gservices' and 'com.google.settings'
+ * ContentProvider authorities expected by GmsCore (Google Play services) and
+ * Phonesky (Google Play Store) when the prebuilt GSF APK has its internal
+ * gsfOwnsProviders flag disabled.
+ */
+public class GservicesCompatProvider extends ContentProvider {
+    private static final String AUTHORITY_GSERVICES = "com.google.android.gsf.gservices";
+    private static final String AUTHORITY_SETTINGS = "com.google.settings";
+    private static final String PREFS_NAME = "loxy_gservices_store";
+
+    private final ConcurrentHashMap<String, String> mMain = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, String> mOverride = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, String> mPartner = new ConcurrentHashMap<>();
+    private SharedPreferences mPrefs;
+
+    @Override
+    public boolean onCreate() {
+        Context ctx = getContext();
+        if (ctx != null) {
+            Context deCtx = ctx.createDeviceProtectedStorageContext();
+            mPrefs = deCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            for (Map.Entry<String, ?> entry : mPrefs.getAll().entrySet()) {
+                String k = entry.getKey();
+                String v = String.valueOf(entry.getValue());
+                if (k.startsWith("ovr:")) {
+                    mOverride.put(k.substring(4), v);
+                } else if (k.startsWith("prt:")) {
+                    mPartner.put(k.substring(4), v);
+                } else {
+                    mMain.put(k, v);
+                }
+            }
+        }
+        seedDefaults();
+        return true;
+    }
+
+    private void seedDefaults() {
+        if (!mMain.containsKey("android_id")) {
+            long id = 3849201948573920184L;
+            try {
+                Context ctx = getContext();
+                if (ctx != null) {
+                    String aid = Settings.Secure.getString(ctx.getContentResolver(), Settings.Secure.ANDROID_ID);
+                    if (aid != null && !aid.isEmpty()) {
+                        id = Math.abs(Long.parseUnsignedLong(aid.substring(0, Math.min(15, aid.length())), 16));
+                        if (id == 0) id = 3849201948573920184L;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            mMain.put("android_id", Long.toString(id));
+        }
+        mMain.putIfAbsent("checkin_interval", "43200");
+        mMain.putIfAbsent("market_force_checkin", "false");
+        mMain.putIfAbsent("gms:chimera:enable_module_download", "false");
+        mMain.putIfAbsent("finsky.play_protect_enabled", "false");
+        mPartner.putIfAbsent("client_id", "android-google");
+        mPartner.putIfAbsent("network_location_opt_in", "1");
+        mPartner.putIfAbsent("use_location_for_services", "1");
+        mPartner.putIfAbsent("data_store_version", "3");
+    }
+
+    @Override
+    public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs,
+            String sortOrder) {
+        if (uri == null) return new MatrixCursor(new String[]{"key", "value"});
+        String auth = uri.getAuthority();
+        String path = uri.getLastPathSegment();
+        if (AUTHORITY_SETTINGS.equals(auth) || "partner".equals(path)) {
+            MatrixCursor c = new MatrixCursor(new String[]{"_id", "name", "value"});
+            int id = 1;
+            if (selectionArgs != null && selectionArgs.length > 0) {
+                for (String key : selectionArgs) {
+                    if (key == null) continue;
+                    String val = mPartner.get(key);
+                    if (val != null) {
+                        c.addRow(new Object[]{id++, key, val});
+                    }
+                }
+            } else {
+                for (Map.Entry<String, String> e : mPartner.entrySet()) {
+                    c.addRow(new Object[]{id++, e.getKey(), e.getValue()});
+                }
+            }
+            return c;
+        }
+
+        MatrixCursor cursor = new MatrixCursor(new String[]{"key", "value"});
+        if ("prefix".equals(path)) {
+            if (selectionArgs != null) {
+                for (Map.Entry<String, String> e : mMain.entrySet()) {
+                    String k = e.getKey();
+                    for (String prefix : selectionArgs) {
+                        if (prefix != null && k.startsWith(prefix)) {
+                            String v = mOverride.getOrDefault(k, e.getValue());
+                            cursor.addRow(new Object[]{k, v});
+                            break;
+                        }
+                    }
+                }
+                for (Map.Entry<String, String> e : mOverride.entrySet()) {
+                    String k = e.getKey();
+                    if (mMain.containsKey(k)) continue;
+                    for (String prefix : selectionArgs) {
+                        if (prefix != null && k.startsWith(prefix)) {
+                            cursor.addRow(new Object[]{k, e.getValue()});
+                            break;
+                        }
+                    }
+                }
+            }
+            return cursor;
+        }
+
+        if ("override".equals(path)) {
+            for (Map.Entry<String, String> e : mOverride.entrySet()) {
+                cursor.addRow(new Object[]{e.getKey(), e.getValue()});
+            }
+            return cursor;
+        }
+
+        if (selectionArgs != null && selectionArgs.length > 0) {
+            for (String key : selectionArgs) {
+                if (key == null) continue;
+                String val = mOverride.get(key);
+                if (val == null) val = mMain.get(key);
+                if (val != null) {
+                    cursor.addRow(new Object[]{key, val});
+                }
+            }
+        } else {
+            for (Map.Entry<String, String> e : mMain.entrySet()) {
+                String k = e.getKey();
+                cursor.addRow(new Object[]{k, mOverride.getOrDefault(k, e.getValue())});
+            }
+        }
+        return cursor;
+    }
+
+    @Override
+    public String getType(Uri uri) {
+        return null;
+    }
+
+    @Override
+    public Uri insert(Uri uri, ContentValues values) {
+        if (values != null) {
+            applyValues(uri, values);
+            notifyChanged();
+        }
+        return uri;
+    }
+
+    @Override
+    public int bulkInsert(Uri uri, ContentValues[] values) {
+        if (values == null) return 0;
+        for (ContentValues cv : values) {
+            if (cv != null) applyValues(uri, cv);
+        }
+        notifyChanged();
+        return values.length;
+    }
+
+    @Override
+    public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) {
+        if (values != null) {
+            applyValues(uri, values);
+        }
+        notifyChanged();
+        return 1;
+    }
+
+    @Override
+    public int delete(Uri uri, String selection, String[] selectionArgs) {
+        String path = uri != null ? uri.getLastPathSegment() : null;
+        if ("override".equals(path)) {
+            mOverride.clear();
+        }
+        notifyChanged();
+        return 1;
+    }
+
+    @Override
+    public Bundle call(String method, String arg, Bundle extras) {
+        return new Bundle();
+    }
+
+    private void applyValues(Uri uri, ContentValues values) {
+        String auth = uri != null ? uri.getAuthority() : "";
+        String path = uri != null ? uri.getLastPathSegment() : "";
+        SharedPreferences.Editor ed = mPrefs != null ? mPrefs.edit() : null;
+        if (AUTHORITY_SETTINGS.equals(auth) || "partner".equals(path)) {
+            String name = values.getAsString("name");
+            String val = values.getAsString("value");
+            if (name != null && val != null) {
+                mPartner.put(name, val);
+                if (ed != null) ed.putString("prt:" + name, val);
+            }
+        } else if ("override".equals(path)) {
+            for (String k : values.keySet()) {
+                String v = values.getAsString(k);
+                if (v != null) {
+                    mOverride.put(k, v);
+                    if (ed != null) ed.putString("ovr:" + k, v);
+                } else {
+                    mOverride.remove(k);
+                    if (ed != null) ed.remove("ovr:" + k);
+                }
+            }
+        } else {
+            if (values.containsKey("name") && values.containsKey("value") && values.size() == 2) {
+                String k = values.getAsString("name");
+                String v = values.getAsString("value");
+                if (k != null && v != null) {
+                    mMain.put(k, v);
+                    if (ed != null) ed.putString(k, v);
+                }
+            } else {
+                for (String k : values.keySet()) {
+                    String v = values.getAsString(k);
+                    if (v != null) {
+                        mMain.put(k, v);
+                        if (ed != null) ed.putString(k, v);
+                    }
+                }
+            }
+        }
+        if (ed != null) ed.apply();
+    }
+
+    private void notifyChanged() {
+        try {
+            Context ctx = getContext();
+            if (ctx != null) {
+                ContentResolver cr = ctx.getContentResolver();
+                cr.notifyChange(Uri.parse("content://" + AUTHORITY_GSERVICES), null);
+                ctx.sendBroadcast(new Intent("com.google.gservices.intent.action.GSERVICES_CHANGED"));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One UI 7 Tokens: 24dp squircle cards, 28dp dialogs, 24dp pill buttons -->
+    <dimen name="config_buttonCornerRadius">24dp</dimen>
+    <dimen name="config_dialogCornerRadius">28dp</dimen>
+    <dimen name="dialog_corner_radius">28dp</dimen>
+    <dimen name="control_corner_material">24dp</dimen>
+
+    <!-- Refined AOSP / M3 Controls Proportions -->
+    <dimen name="seekbar_track_background_height_material">8dp</dimen>
+    <dimen name="seekbar_track_progress_height_material">8dp</dimen>
+    <dimen name="progress_bar_height_material">6dp</dimen>
+    <dimen name="progress_bar_corner_material">100dp</dimen>
+
+    <!-- One UI 7 Layout Hierarchy -->
+    <dimen name="oneui_viewing_area_height">240dp</dimen>
+    <dimen name="oneui_bottom_bar_height">56dp</dimen>
+    <dimen name="oneui_bottom_bar_radius">28dp</dimen>
+    <dimen name="oneui_category_chip_height">36dp</dimen>
+    <dimen name="oneui_category_chip_radius">18dp</dimen>
+    <dimen name="oneui_card_corner_radius">24dp</dimen>
+</resources>

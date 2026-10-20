@@ -23,12 +23,6 @@ import com.loxy.common.SolarCalculator;
 
 /**
  * Light / Dark / Extra Dark / Solar adaptive theme engine.
- *
- * Solar mode (default): the darkness level follows the real sun (0 at solar
- * noon, 100 after civil twilight). The wallpaper dim follows it continuously,
- * so the screen darkens gradually through the afternoon. The app-wide theme
- * (light -> dark -> extra dark) only switches while the screen is off, so no
- * app ever restarts or flickers in front of the user.
  */
 final class ThemeController {
     private static final long TICK_MS = 5 * 60 * 1000L;
@@ -37,9 +31,8 @@ final class ThemeController {
     static final int EFFECTIVE_EXTRA_DARK = 2;
     static final String WALL_PAIR = "loxy_wall_pair";
     static final String WALL_APPLIED = "loxy_wall_applied";
-    /** Wallpaper id of the last Loxy pair image; a different id = picked elsewhere. */
     static final String WALL_ID = "loxy_wall_id";
-    static final String DEFAULT_PAIR = "pair02_fluid_void";
+    static final String DEFAULT_PAIR = "pair01_loxy_genesis";
     private static final String WALL_DIR = "/product/media/wallpaper/loxy/";
 
     private final Context mContext;
@@ -77,6 +70,8 @@ final class ThemeController {
                 UserHandle.USER_ALL);
         mResolver.registerContentObserver(LoxyKeys.uri(LoxyKeys.SOLAR_MANUAL_LOCATION), false,
                 observer, UserHandle.USER_ALL);
+        mResolver.registerContentObserver(LoxyKeys.uri(WALL_PAIR), false, observer,
+                UserHandle.USER_ALL);
 
         IntentFilter f = new IntentFilter();
         f.addAction(Intent.ACTION_SCREEN_OFF);
@@ -103,10 +98,6 @@ final class ThemeController {
         mHandler.postDelayed(mTick, TICK_MS);
     }
 
-    /**
-     * @param applyNow apply a theme switch immediately (user changed the mode
-     *                 or boot). Otherwise solar switches wait for screen-off.
-     */
     void refresh(boolean applyNow) {
         String mode = LoxyKeys.getString(mResolver, LoxyKeys.THEME_MODE, LoxyKeys.THEME_MODE_DEFAULT);
         int effective;
@@ -118,33 +109,34 @@ final class ThemeController {
                 break;
             case "dark":
                 effective = EFFECTIVE_DARK;
-                dim = 0.12f;
+                dim = 0.08f;
                 break;
             case "extra_dark":
                 effective = EFFECTIVE_EXTRA_DARK;
-                dim = 0.28f;
+                dim = 0.22f;
                 break;
             default: { // solar
                 int level = solarLevel();
                 Settings.Secure.putInt(mResolver, LoxyKeys.SOLAR_LEVEL, level);
                 effective = level >= 85 ? EFFECTIVE_EXTRA_DARK
                         : level >= 58 ? EFFECTIVE_DARK : EFFECTIVE_LIGHT;
-                // Continuous darkening of the wallpaper: 0 at noon -> 0.32 at night.
-                dim = 0.32f * (level / 100f);
+                dim = 0.26f * (level / 100f);
                 break;
             }
         }
         setWallpaperDim(dim);
         if (applyNow || "solar".equals(mode) && !mPower.isInteractive()) {
             applyEffective(effective);
+            applyWallpaperVariant(effective != EFFECTIVE_LIGHT);
         } else if (effective != mAppliedEffective) {
-            mPendingEffective = effective; // applied on the next screen-off
+            mPendingEffective = effective;
         }
     }
 
     private void applyPendingNow() {
         if (mPendingEffective >= 0 && mPendingEffective != mAppliedEffective) {
             applyEffective(mPendingEffective);
+            applyWallpaperVariant(mPendingEffective != EFFECTIVE_LIGHT);
         }
         mPendingEffective = -1;
     }
@@ -163,12 +155,9 @@ final class ThemeController {
             UiModeManager ui = mContext.getSystemService(UiModeManager.class);
             ui.setNightMode(effective == EFFECTIVE_LIGHT
                     ? UiModeManager.MODE_NIGHT_NO : UiModeManager.MODE_NIGHT_YES);
-            // SystemUI's ThemeOverlayController regenerates the dynamic palette
-            // with near-black surfaces when this flag is set.
             Settings.Secure.putInt(mResolver, LoxyKeys.EXTRA_DARK_ACTIVE,
                     effective == EFFECTIVE_EXTRA_DARK ? 1 : 0);
             mAppliedEffective = effective;
-            applyWallpaperVariant(effective != EFFECTIVE_LIGHT);
             Log.i(LoxyApp.TAG, "Theme effective=" + effective);
         } catch (Throwable t) {
             Log.w(LoxyApp.TAG, "Unable to apply theme", t);
@@ -177,27 +166,44 @@ final class ThemeController {
 
     /** Swap the Loxy wallpaper pair to its dark / light version (home + lock). */
     private void applyWallpaperVariant(boolean dark) {
-        String pair = LoxyKeys.getString(mResolver, WALL_PAIR, "");
-        if (pair.isEmpty()) return; // user picked something else
+        String pair = LoxyKeys.getString(mResolver, WALL_PAIR, DEFAULT_PAIR);
+        if (pair.isEmpty()) return;
         String variant = pair + (dark ? "_dark" : "_light");
         if (variant.equals(Settings.Secure.getString(mResolver, WALL_APPLIED))) return;
-        java.io.File f = new java.io.File(WALL_DIR + variant + ".jpg");
-        if (!f.canRead()) return;
+        java.io.File f = resolveWallpaperFile(variant);
+        if (f == null || !f.canRead()) return;
         WallpaperManager wm = WallpaperManager.getInstance(mContext);
-        int known = Settings.Secure.getInt(mResolver, WALL_ID, -1);
-        if (known != -1 && wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM) != known) {
-            // Changed through another picker: stop following the theme.
-            Settings.Secure.putString(mResolver, WALL_PAIR, "");
-            return;
-        }
         try (java.io.InputStream in = new java.io.FileInputStream(f)) {
             int id = wm.setStream(in, null, true,
                     WallpaperManager.FLAG_SYSTEM | WallpaperManager.FLAG_LOCK);
             Settings.Secure.putInt(mResolver, WALL_ID, id);
             Settings.Secure.putString(mResolver, WALL_APPLIED, variant);
-        } catch (Exception e) {
+            Log.i(LoxyApp.TAG, "Applied theme wallpaper variant=" + variant + " id=" + id);
+        } catch (Throwable e) {
             Log.w(LoxyApp.TAG, "Unable to apply wallpaper " + variant, e);
         }
+    }
+
+    private static java.io.File resolveWallpaperFile(String name) {
+        if (name == null || name.isEmpty()) return null;
+        String cleanName = name;
+        if (cleanName.startsWith("loxy_wall_")) cleanName = cleanName.substring("loxy_wall_".length());
+        if (cleanName.endsWith(".jpg")) cleanName = cleanName.substring(0, cleanName.length() - 4);
+        String[] candidates = {
+            WALL_DIR + "loxy_wall_" + cleanName,
+            WALL_DIR + "loxy_wall_" + cleanName + ".jpg",
+            WALL_DIR + cleanName,
+            WALL_DIR + cleanName + ".jpg",
+            "/product/media/wallpaper/" + cleanName,
+            "/product/media/wallpaper/" + cleanName + ".jpg",
+            WALL_DIR + name,
+            WALL_DIR + name + ".jpg"
+        };
+        for (String c : candidates) {
+            java.io.File f = new java.io.File(c);
+            if (f.canRead() && f.isFile()) return f;
+        }
+        return new java.io.File(WALL_DIR + "loxy_wall_" + cleanName);
     }
 
     private float mLastDim = -1f;

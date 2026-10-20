@@ -41,16 +41,16 @@ public final class LoxyDesign {
 
     // ----------------------------------------------------------------- colour
     /** Neutral surfaces [light, dark, extra dark]; tinted 6-8 % by the accent. */
-    public static final int[] BG = {0xFFF2F2F7, 0xFF101114, 0xFF000000};
-    public static final int[] CARD = {0xFFFFFFFF, 0xFF1C1D21, 0xFF0E0E10};
-    public static final int[] CARD_PRESSED = {0xFFE8E8ED, 0xFF2A2B30, 0xFF1C1C1E};
-    public static final int[] SEPARATOR = {0x1A000000, 0x14FFFFFF, 0x12FFFFFF};
+    public static final int[] BG = {0xFFF2F2F7, 0xFF0D0E12, 0xFF000000};
+    public static final int[] CARD = {0xFFFFFFFF, 0xFF0F1015, 0xFF050507};
+    public static final int[] CARD_PRESSED = {0xFFE8E8ED, 0xFF181A22, 0xFF181A22};
+    public static final int[] SEPARATOR = {0x1A000000, 0x14FFFFFF, 0x10FFFFFF};
     public static final int[] TEXT_PRIMARY = {0xFF0B0B0F, 0xFFF2F2F5, 0xFFEDEDF0};
     public static final float[] TEXT_SECONDARY_ALPHA = {0.60f, 0.62f, 0.58f};
     public static final float[] TEXT_TERTIARY_ALPHA = {0.38f, 0.40f, 0.38f};
     /** Switch track when off. */
     public static final int[] SWITCH_OFF = {0xFFE3E3E8, 0xFF3A3B40, 0xFF2C2C2E};
-    public static final float[] SURFACE_TINT = {0.06f, 0.08f, 0.06f};
+    public static final float[] SURFACE_TINT = {0f, 0f, 0f};
     /** Fallback accent when there is neither a user colour nor Monet. */
     public static final int ACCENT_FALLBACK = 0xFF38BDF8;
 
@@ -103,7 +103,17 @@ public final class LoxyDesign {
     public static int accent(Context c) {
         try {
             String user = LoxyKeys.getString(c.getContentResolver(), LoxyKeys.ACCENT_COLOR, "");
-            if (!user.isEmpty() && !"auto".equals(user)) return Color.parseColor(user);
+            if (!user.isEmpty() && !"auto".equals(user)) {
+                if (user.startsWith("#")) {
+                    return Color.parseColor(user);
+                } else {
+                    try {
+                        return (int) Long.parseLong(user, 16);
+                    } catch (NumberFormatException e) {
+                        return (int) Long.parseLong(user);
+                    }
+                }
+            }
         } catch (RuntimeException ignored) {
             // malformed value: fall through to Monet
         }
@@ -132,6 +142,8 @@ public final class LoxyDesign {
     // ------------------------------------------------------------------- type
     /** Default family (Roboto Flex); the user's font overlay may replace it. */
     public static final String FONT_FAMILY = "roboto-flex";
+    public static final float TYPE_VIEWING_TITLE = 34f; // sp, One UI Viewing Area large title
+    public static final float TYPE_VIEWING_SUBTITLE = 14f; // sp, One UI Viewing Area subtitle
     public static final float TYPE_LARGE_TITLE = 28f;   // sp, weight 650
     public static final float TYPE_TITLE = 20f;         // sp, weight 600
     public static final float TYPE_BAR_TITLE = 17f;     // sp, weight 600 (collapsed bar)
@@ -148,11 +160,22 @@ public final class LoxyDesign {
     /** G2 squircle radii (dp); draw them with LoxySquircle / LoxySquircleDrawable. */
     public static final float RADIUS_XS = 8f;
     public static final float RADIUS_S = 12f;
-    public static final float RADIUS_M = 18f;   // grouped cards
-    public static final float RADIUS_L = 26f;   // dialogs, notification card
+    public static final float RADIUS_M = 24f;   // One UI 7 grouped squircle cards (22-24dp)
+    public static final float RADIUS_CARD = 24f;
+    public static final float RADIUS_DIALOG = 28f; // One UI 7 dialogs
+    public static final float RADIUS_L = 28f;   // dialogs, notification card
     public static final float RADIUS_XL = 34f;  // bottom sheets, big panels
+    public static final float RADIUS_BOTTOM_BAR = 28f; // One UI 7 pill bottom bar
+    public static final float RADIUS_CHIP = 18f; // One UI 7 category chip
 
     // ---------------------------------------------------------------- spacing
+    // ----------------------------------------------------------- One UI layout
+    public static final float VIEWING_AREA_RATIO = 0.38f;     // Top ~38% of screen
+    public static final float VIEWING_AREA_MIN_HEIGHT = 160f; // dp
+    public static final float VIEWING_AREA_MAX_HEIGHT = 280f; // dp
+    public static final float BOTTOM_BAR_HEIGHT = 56f;        // dp, pill bottom bar
+    public static final float CHIP_HEIGHT = 36f;              // dp, category chips
+
     public static final float ROW_ONE_LINE = 52f;
     public static final float ROW_TWO_LINE = 64f;
     public static final float PAGE_MARGIN = 16f;
@@ -165,12 +188,18 @@ public final class LoxyDesign {
 
     // ------------------------------------------------------------- components
     public static final float SEARCH_HEIGHT = 44f;
-    public static final float SWITCH_WIDTH = 46f;
-    public static final float SWITCH_HEIGHT = 28f;
-    public static final float SWITCH_KNOB = 24f;
-    public static final float SLIDER_TRACK = 6f;
-    public static final float SLIDER_KNOB = 22f;
-    public static final float SLIDER_KNOB_PRESSED = 26f;
+    // Interactive controls: refined AOSP / Material 3 specifications
+    public static final float CONTROL_TOUCH_TARGET = 48f;     // dp min touch target
+    public static final float RADIO_BUTTON_SIZE = 20f;        // dp refined AOSP radio
+    public static final float CHECKBOX_SIZE = 18f;            // dp refined AOSP checkbox
+    public static final float SWITCH_WIDTH = 52f;             // dp M3 switch track width
+    public static final float SWITCH_HEIGHT = 32f;            // dp M3 switch track height
+    public static final float SWITCH_THUMB_ON = 24f;          // dp M3 thumb when checked
+    public static final float SWITCH_THUMB_OFF = 16f;         // dp M3 thumb when unchecked
+    public static final float SWITCH_KNOB = 24f;              // legacy alias
+    public static final float SLIDER_TRACK = 8f;              // dp refined AOSP/M3 slider track
+    public static final float SLIDER_KNOB = 20f;              // dp refined AOSP/M3 slider thumb
+    public static final float SLIDER_KNOB_PRESSED = 24f;      // dp pressed thumb
     public static final float BUTTON_HEIGHT = 44f;
     public static final float PRESS_SCALE = 0.97f;
 

@@ -11,6 +11,7 @@ package {
 android_filesystem_defaults {
     name: "loxy_system_image_defaults",
     deps: [
+        "LoxyFrameworkThemeOverlay",
         "LoxyServices",
         "privapp-permissions-loxy.xml",
         "default-permissions-loxy.xml",
