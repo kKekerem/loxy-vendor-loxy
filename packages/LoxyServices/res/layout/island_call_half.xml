@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 Loxy OS
+  SPDX-License-Identifier: Apache-2.0
+
+  Half capsule during a call: who, how long, mute and end (answer / decline while ringing).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingEnd="4dp">
+
+    <LinearLayout
+        android:id="@+id/island_start"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_vertical|start"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/island_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.LoxyIsland.TitleSmall" />
+
+        <Chronometer
+            android:id="@+id/island_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.LoxyIsland.Label"
+            android:textColor="@color/island_positive" />
+
+        <TextView
+            android:id="@+id/island_state"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.LoxyIsland.Label"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <Space
+        android:id="@+id/island_gap"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/island_end"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical|end"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/island_mute"
+            style="@style/Widget.LoxyIsland.IconButton.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:checkable="true"
+            android:contentDescription="@string/island_call_mute"
+            app:icon="@drawable/ic_island_mic" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/island_answer"
+            style="@style/Widget.LoxyIsland.IconButton.Filled"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/island_call_answer"
+            android:visibility="gone"
+            app:backgroundTint="@color/island_positive"
+            app:icon="@drawable/ic_island_call"
+            app:iconTint="@color/island_on_positive" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/island_hangup"
+            style="@style/Widget.LoxyIsland.IconButton.Filled"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/island_call_end"
+            app:backgroundTint="?attr/colorError"
+            app:icon="@drawable/ic_island_call_end"
+            app:iconTint="?attr/colorOnError" />
+    </LinearLayout>
+</LinearLayout>

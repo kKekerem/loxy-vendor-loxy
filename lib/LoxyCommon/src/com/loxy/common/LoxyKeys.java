@@ -110,6 +110,9 @@ public final class LoxyKeys {
     public static final String NOTIF_GROUPING = "loxy_notif_grouping";  // stack|list (default stack)
     public static final String APPLY_MODE = "loxy_apply_mode";          // instant|button (default instant)
     public static final String SETTINGS_ICON_TINT = "loxy_settings_icon_tint"; // category|gray|accent
+    // Component variants (20 Oct): styles of the stock Material components, see LoxyDesign.
+    public static final String SWITCH_STYLE = "loxy_switch_style";       // m3|pill (default m3)
+    public static final String SLIDER_STYLE = "loxy_slider_style";       // thick|m3|thin (default thick)
     // SystemUI (LoxySysuiKeys mirrors these)
     public static final String QS_CONNECTIVITY = "loxy_qs_connectivity"; // 0/1 big 2x2 module (default 1)
     public static final String QS_MEDIA_SIZE = "loxy_qs_media_size";     // large|medium|small (default large)

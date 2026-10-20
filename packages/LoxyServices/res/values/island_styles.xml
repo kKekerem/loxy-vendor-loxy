@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 Loxy OS
+  SPDX-License-Identifier: Apache-2.0
+
+  Live capsule theme: Material 3 (Expressive) components from the Material Components for
+  Android library, coloured with the One UI extra dark tokens (island_colors.xml) and the
+  Monet accent. Weights follow LoxyDesign (titles 600, body 400).
+-->
+<resources>
+    <style name="Theme.LoxyIsland" parent="Theme.Material3Expressive.DynamicColors.Dark.NoActionBar">
+        <item name="colorSurface">@color/island_surface</item>
+        <item name="colorOnSurface">@color/island_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/island_on_surface_variant</item>
+        <item name="colorSurfaceContainerLowest">@color/island_surface</item>
+        <item name="colorSurfaceContainerLow">@color/island_control</item>
+        <item name="colorSurfaceContainer">@color/island_control</item>
+        <item name="colorSurfaceContainerHigh">@color/island_control</item>
+        <item name="colorSurfaceContainerHighest">@color/island_control</item>
+        <item name="colorSecondaryContainer">@color/island_control</item>
+        <item name="colorOnSecondaryContainer">@color/island_on_surface</item>
+        <item name="colorError">@color/island_negative</item>
+        <item name="colorOnError">@color/island_on_negative</item>
+        <item name="android:textColorPrimary">@color/island_on_surface</item>
+        <item name="android:textColorSecondary">@color/island_on_surface_variant</item>
+    </style>
+
+    <!-- Text -->
+    <style name="TextAppearance.LoxyIsland.Title" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="TextAppearance.LoxyIsland.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="TextAppearance.LoxyIsland.Body" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textFontWeight">400</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <style name="TextAppearance.LoxyIsland.Label" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textFontWeight">500</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <style name="TextAppearance.LoxyIsland.Time" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="TextAppearance.LoxyIsland.TimeLarge" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:textSize">26sp</item>
+        <item name="android:textFontWeight">500</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <!-- Icon buttons (Material 3 Expressive). Small = 40dp container, Medium = 56dp. -->
+    <style name="Widget.LoxyIsland.IconButton.Tonal" parent="Widget.Material3Expressive.Button.IconButton.Tonal">
+        <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.IconButton.Small</item>
+    </style>
+
+    <style name="Widget.LoxyIsland.IconButton.Tonal.Medium">
+        <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium</item>
+    </style>
+
+    <style name="Widget.LoxyIsland.IconButton.Filled" parent="Widget.Material3Expressive.Button.IconButton.Filled">
+        <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.IconButton.Small</item>
+    </style>
+
+    <style name="Widget.LoxyIsland.IconButton.Filled.Medium">
+        <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium</item>
+    </style>
+
+    <style name="Widget.LoxyIsland.IconButton.Filled.MediumWide">
+        <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium.Wide</item>
+    </style>
+
+    <style name="Widget.LoxyIsland.IconButton.Standard" parent="Widget.Material3Expressive.Button.IconButton.Standard">
+        <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.IconButton.Small</item>
+    </style>
+
+    <style name="Widget.LoxyIsland.IconButton.Standard.Medium">
+        <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium</item>
+    </style>
+
+    <!-- Text buttons for live activity actions. -->
+    <style name="Widget.LoxyIsland.Button.Tonal" parent="Widget.Material3Expressive.Button.TonalButton">
+        <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.Small</item>
+    </style>
+
+    <!-- Thick One UI style slider: Material 3 Expressive medium slider (40dp track, icon inside). -->
+    <style name="Widget.LoxyIsland.Slider" parent="Widget.Material3Expressive.Slider.Medium">
+        <item name="labelBehavior">gone</item>
+        <item name="tickVisible">false</item>
+    </style>
+
+    <!-- Media position: thin Material 3 Expressive slider. -->
+    <style name="Widget.LoxyIsland.Slider.Seek" parent="Widget.Material3Expressive.Slider.Xsmall">
+        <item name="labelBehavior">gone</item>
+        <item name="tickVisible">false</item>
+    </style>
+
+    <!-- Volume / brightness level in the idle capsule. -->
+    <style name="Widget.LoxyIsland.LinearProgress" parent="Widget.Material3.LinearProgressIndicator">
+        <item name="trackThickness">6dp</item>
+        <item name="trackCornerRadius">3dp</item>
+    </style>
+
+    <!-- Rounded artwork / app icons. -->
+    <style name="ShapeAppearance.LoxyIsland.Art" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">8dp</item>
+    </style>
+
+    <style name="ShapeAppearance.LoxyIsland.ArtLarge" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">14dp</item>
+    </style>
+
+    <style name="ShapeAppearance.LoxyIsland.Circle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+</resources>

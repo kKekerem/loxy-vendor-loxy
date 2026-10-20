@@ -33,17 +33,29 @@ public final class LiveActivityListener extends NotificationListenerService {
     }
 
     /**
-     * The live activity the capsule should show: recording > timer > navigation (the kind
-     * values are ordered that way), the newest one on ties.
+     * The live activity the capsule should show apart from calls: recording > timer >
+     * navigation (the kind values are ordered that way), the newest one on ties.
      */
     static LiveActivity top() {
         LiveActivity best = null;
         for (int i = 0; i < sActive.size(); i++) {
             LiveActivity a = sActive.valueAt(i);
+            if (a.kind == IslandController.KIND_CALL) continue;
             if (best == null || a.kind > best.kind
                     || (a.kind == best.kind && a.postTime > best.postTime)) {
                 best = a;
             }
+        }
+        return best;
+    }
+
+    /** The newest call notification (Notification.CallStyle or category "call"), or null. */
+    static LiveActivity topCall() {
+        LiveActivity best = null;
+        for (int i = 0; i < sActive.size(); i++) {
+            LiveActivity a = sActive.valueAt(i);
+            if (a.kind != IslandController.KIND_CALL) continue;
+            if (best == null || a.postTime > best.postTime) best = a;
         }
         return best;
     }
