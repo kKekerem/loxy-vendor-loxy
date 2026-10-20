@@ -85,7 +85,6 @@ android_filesystem_defaults {
         "//vendor/gapps/x86_64:GmsCore",
         "//vendor/gapps/x86_64:Phonesky",
         "//vendor/gapps/x86_64:libjni_latinimegoogle",
-        "//vendor/gapps/x86_64:SetupWizard",
         "//vendor/gapps/x86_64:Velvet",
         "//vendor/gapps/common:AndroidAutoStub",
         "//vendor/gapps/common:GoogleCalendarSyncAdapter",
@@ -113,7 +112,6 @@ android_filesystem_defaults {
         "//vendor/gapps/overlay:GmsOverlay",
         "//vendor/gapps/overlay:GmsSettingsOverlay",
         "//vendor/gapps/overlay:GmsSettingsProviderOverlay",
-        "//vendor/gapps/overlay:GmsSetupWizardOverlay",
     ],
 }
 
