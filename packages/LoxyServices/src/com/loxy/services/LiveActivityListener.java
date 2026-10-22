@@ -138,7 +138,7 @@ public final class LiveActivityListener extends NotificationListenerService {
     public void onNotificationPosted(StatusBarNotification sbn, RankingMap rankingMap) {
         if (sbn == null) return;
         if (!mHidden.contains(sbn.getKey())) ActivityLog.get(this).posted(sbn);
-        if (apply(sbn, rankingMap)) changed();
+        if (apply(sbn, rankingMap, true)) changed();
     }
 
     @Override
@@ -169,14 +169,18 @@ public final class LiveActivityListener extends NotificationListenerService {
                 if (sbn == null) continue;
                 LiveActivity prev = old.get(sbn.getKey());
                 if (prev != null) sActive.put(sbn.getKey(), prev); // icon reuse in apply()
-                apply(sbn, ranking);
+                // Notifications already in the shade do not flash the edges again.
+                apply(sbn, ranking, false);
             }
         }
         changed();
     }
 
-    /** Applies the rules to {@code sbn} and updates the live activity map; true if it changed. */
-    private boolean apply(StatusBarNotification sbn, RankingMap rankingMap) {
+    /**
+     * Applies the rules to {@code sbn} and updates the live activity map; true if it changed.
+     * {@code posted}: a new post (a highlight may flash the edges), not a re-evaluation.
+     */
+    private boolean apply(StatusBarNotification sbn, RankingMap rankingMap, boolean posted) {
         String key = sbn.getKey();
         String pkg = sbn.getPackageName();
         IslandRules rules = mRules != null ? mRules : IslandRules.get(this);
@@ -199,7 +203,7 @@ public final class LiveActivityListener extends NotificationListenerService {
         }
         if (a == null) return sActive.remove(key) != null;
         sActive.put(key, a);
-        if (highlighted && mFlashed.add(key)) flashEdges(a);
+        if (highlighted && mFlashed.add(key) && posted) flashEdges(a);
         return true;
     }
 
