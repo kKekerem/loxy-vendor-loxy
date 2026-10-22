@@ -142,12 +142,58 @@ public final class LoxyKeys {
     public static final String ICON_RECOLOR = "loxy_icon_recolor";        // off|mono|duotone|glass
     public static final String ICON_PACK = "loxy_icon_pack";              // package name or ""
     public static final String ICON_ANIM = "loxy_icon_anim";              // 0/1
+    public static final String HOME_LOCK = "loxy_home_lock";              // 0/1 lock the home layout
+
+    // ------------------------------------------------ icon glass renderer (LOXY_SIMGE_VE_ANIMASYON_SARTNAMESI.md §1)
+    public static final String ICON_MODE = "loxy_icon_mode";  // default|dark|clear_light|clear_dark|tinted|duo|trio
+    public static final String ICON_COLOR_BG = "loxy_icon_color_bg";        // "accent1_600" style role or "#RRGGBB"
+    public static final String ICON_COLOR_GLYPH = "loxy_icon_color_glyph";
+    public static final String ICON_COLOR_DETAIL = "loxy_icon_color_detail";
+    public static final String ICON_GLASS = "loxy_icon_glass";              // 0/1 glass coat in default mode (1)
+    public static final String ICON_SPECULAR = "loxy_icon_specular";        // off|auto|inside|outside (auto)
+    public static final String ICON_HL_TOP = "loxy_icon_hl_top";            // 0..100 (60)
+    public static final String ICON_HL_BOTTOM = "loxy_icon_hl_bottom";      // 0..100 (35)
+    public static final String ICON_EDGE_DEF = "loxy_icon_edge_def";        // 0..100 (50)
+    public static final String ICON_REFRACTION = "loxy_icon_refraction";    // -100..100 (30)
+    public static final String ICON_REFR_HEIGHT = "loxy_icon_refr_height";  // 0..100 (40)
+    public static final String ICON_DISPERSION = "loxy_icon_dispersion";    // 0..100 (15)
+    public static final String ICON_TRANSLUCENCY = "loxy_icon_translucency";// 0..100 (40)
+    public static final String ICON_FROST = "loxy_icon_frost";              // 0..100 (30)
+    public static final String ICON_SHADOW = "loxy_icon_shadow";            // none|neutral|chromatic (neutral)
+    public static final String ICON_SHADOW_AMT = "loxy_icon_shadow_amt";    // 0..100 (35)
+    public static final String ICON_DEPTH = "loxy_icon_depth";              // 0..100 (40) layer separation
+    public static final String ICON_LIGHT_ANGLE = "loxy_icon_light_angle";  // 0..359 (90 = from above)
+    public static final String ICON_TILT = "loxy_icon_tilt";                // 0..100 (0) gyro shimmer/parallax
+    public static final String GLASS_LIQUID = "loxy_glass_liquid";          // 0..100 (70) system glass intensity
 
     // ---------------------------------------------------------------- motion
     public static final String MOTION_APP_OPEN = "loxy_motion_open";      // variant id
     public static final String MOTION_APP_CLOSE = "loxy_motion_close";
     public static final String MOTION_SPEED = "loxy_motion_speed";        // 50..200 %
     public static final String MOTION_BOUNCE = "loxy_motion_bounce";      // 0..100
+    // Home Up style tuning (floats stored as strings)
+    public static final String MOTION_MOVE_DAMPING = "loxy_motion_move_damping";     // 0.50..1.00 (1.00)
+    public static final String MOTION_MOVE_STIFFNESS = "loxy_motion_move_stiffness"; // 100..1500 (224)
+    public static final String MOTION_SCALE_DAMPING = "loxy_motion_scale_damping";   // 0.50..1.00 (0.93)
+    public static final String MOTION_SCALE_STIFFNESS = "loxy_motion_scale_stiffness"; // 100..1500 (300)
+    public static final String MOTION_WALL_SCALE = "loxy_motion_wall_scale";         // 1.00..1.40 (1.06)
+    public static final String MOTION_HOME_SCALE = "loxy_motion_home_scale";         // 0.80..1.00 (0.92)
+    public static final String MOTION_CORNER = "loxy_motion_corner";                 // 0..100 (100)
+    public static final String MOTION_ICON_BLUR = "loxy_motion_icon_blur";           // 0/1 (0)
+    public static final String MOTION_WALL_BLUR = "loxy_motion_wall_blur";           // 0/1 (1)
+    public static final String MOTION_BLUR_LEVEL = "loxy_motion_blur_level";         // 0..100 (40)
+
+    // ---------------------------------------------------------------- live capsule, every app
+    public static final String ISLAND_APPS = "loxy_island_apps";      // JSON {pkg: show|compact|hide}, default show
+    public static final String ISLAND_SPLIT = "loxy_island_split";    // 0/1 two activities side by side (1)
+
+    // ---------------------------------------------------------------- Good Lock equivalents
+    public static final String NOTIF_FILTERS = "loxy_notif_filters";  // JSON [{kw, action: hide|silent|highlight}]
+    public static final String ACTIVITY_LOG = "loxy_activity_log";    // 0/1 notification/vibration/settings log
+    public static final String EDGE_GESTURES = "loxy_edge_gestures";  // JSON {left_up: action, ...}, empty = off
+    public static final String SETTINGS_LAYOUT = "loxy_settings_layout"; // JSON {hidden: [keys], order: [keys]}
+    public static final String SAVED_THEMES = "loxy_saved_themes";    // JSON [{name, keys: {k: v}}]
+    public static final String UNLOCK_EFFECT = "loxy_unlock_effect";  // none|swirl|curtain|ripple|mosaic|wave
 
     // ---------------------------------------------------------------- boot
     public static final String BOOT_FLOW = "loxy_boot_flow";              // stable|instant
