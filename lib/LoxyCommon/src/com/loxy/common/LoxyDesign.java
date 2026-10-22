@@ -127,8 +127,8 @@ public final class LoxyDesign {
     }
 
     /**
-     * The accent: the user's loxy_accent_color, else Monet (wallpaper) accent,
-     * else Loxy cyan.
+     * The accent: the user's loxy_accent_color, else the Monet (wallpaper) accent, else
+     * {@link #ACCENT_FALLBACK} (One UI blue).
      */
     public static int accent(Context c) {
         try {
@@ -150,11 +150,11 @@ public final class LoxyDesign {
      * Parses a stored loxy_accent_color value. Returns 0 for "follow the wallpaper"
      * ("", "auto", "0" or anything malformed).
      *
-     * <p>Settings writes the colour as a DECIMAL ARGB int string (for example
-     * "-13125128"), so decimal is tried first. "#RRGGBB" / "#AARRGGBB" go through
-     * {@link Color#parseColor}. Hex without '#' is only a fallback: a 6 or 8 digit string
-     * whose decimal value has no alpha byte (an opaque ARGB int is always negative or above
-     * 0xFEFFFFFF) is read as hex.
+     * <p>Writers use {@code Settings.Secure.putInt} (a DECIMAL ARGB int string, for example
+     * "-13125128") or "#RRGGBB" (the Loxy UI accent row), so a leading '#' goes through
+     * {@link Color#parseColor} and everything else is tried as decimal first. Hex without '#'
+     * is only a fallback: a 6 or 8 digit string whose decimal value has no alpha byte (an
+     * opaque ARGB int is always negative or above 0xFEFFFFFF) is read as hex.
      */
     public static int parseAccent(String value) {
         if (value == null) return 0;
