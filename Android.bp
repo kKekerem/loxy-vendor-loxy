@@ -36,6 +36,7 @@ android_filesystem_defaults {
         "loxy_bootanimation",
         "loxy_shutdownanimation",
         "loxy_fonts_customization.xml",
+        "Lawnicons",
         "loxy_wall_extra_fluid_crystal_dark",
         "loxy_wall_extra_prism_crystal_light",
         "loxy_wall_extra_spatial_ribbon_dark",
@@ -264,6 +265,17 @@ prebuilt_etc {
     src: "config/fonts_customization.xml",
     filename: "fonts_customization.xml",
     product_specific: true,
+}
+
+// Lawnicons 2.19.0 (Apache-2.0), the bundled icon pack. Kept with its own signature.
+android_app_import {
+    name: "Lawnicons",
+    apk: "prebuilt/apps/Lawnicons/Lawnicons.apk",
+    presigned: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
 }
 
 prebuilt_media {

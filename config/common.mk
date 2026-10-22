@@ -31,6 +31,7 @@ PRODUCT_PACKAGES += \
     loxy_bootanimation \
     loxy_shutdownanimation \
     loxy_fonts_customization.xml \
+    Lawnicons \
     loxy_wall_extra_fluid_crystal_dark \
     loxy_wall_extra_prism_crystal_light \
     loxy_wall_extra_spatial_ribbon_dark \
