@@ -114,6 +114,45 @@
         <item name="trackCornerRadius">3dp</item>
     </style>
 
+    <!-- Progress rings of Live Updates (Material 3 circular indicator, no track gap). -->
+    <style name="Widget.LoxyIsland.Ring.Compact" parent="Widget.Material3.CircularProgressIndicator.ExtraSmall">
+        <item name="indicatorSize">16dp</item>
+        <item name="trackThickness">2.5dp</item>
+        <item name="indicatorInset">0dp</item>
+        <item name="indicatorTrackGapSize">0dp</item>
+        <item name="trackColor">@color/island_control</item>
+    </style>
+
+    <style name="Widget.LoxyIsland.Ring.Half" parent="Widget.LoxyIsland.Ring.Compact">
+        <item name="indicatorSize">26dp</item>
+        <item name="trackThickness">3dp</item>
+    </style>
+
+    <style name="Widget.LoxyIsland.Ring.Full" parent="Widget.LoxyIsland.Ring.Compact">
+        <item name="indicatorSize">40dp</item>
+        <item name="trackThickness">4dp</item>
+    </style>
+
+    <!-- Notification actions in the capsule: a Material 3 Expressive button group that moves
+         buttons which do not fit into its overflow menu. -->
+    <style name="Widget.LoxyIsland.ButtonGroup" parent="Widget.Material3Expressive.MaterialButtonGroup">
+        <item name="overflowMode">menu</item>
+    </style>
+
+    <!-- App name above a Live Update title. -->
+    <style name="TextAppearance.LoxyIsland.App" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textFontWeight">500</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <!-- Short status text of a Live Update in the expanded capsule ("%45", "3 dk"). -->
+    <style name="TextAppearance.LoxyIsland.Status" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
     <!-- Rounded artwork / app icons. -->
     <style name="ShapeAppearance.LoxyIsland.Art" parent="">
         <item name="cornerFamily">rounded</item>
