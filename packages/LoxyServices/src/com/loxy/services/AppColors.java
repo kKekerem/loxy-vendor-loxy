@@ -28,7 +28,7 @@ import java.util.Map;
  * Main thread only.
  */
 final class AppColors {
-    private static final int SAMPLE = 48;
+    private static final int ICON_PX = 48;
     private static final int MAX_CACHED = 96;
     /** Package -> dominant icon colour (raw, 0 = none). */
     private static final ArrayMap<String, Integer> sIconColors = new ArrayMap<>();
@@ -75,13 +75,13 @@ final class AppColors {
         // Draw a copy: the original drawable may be shown by an ImageView with its own bounds.
         Drawable.ConstantState cs = icon.getConstantState();
         Drawable d = cs != null ? cs.newDrawable().mutate() : icon;
-        Bitmap b = Bitmap.createBitmap(SAMPLE, SAMPLE, Bitmap.Config.ARGB_8888);
+        Bitmap b = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888);
         try {
             Canvas c = new Canvas(b);
-            d.setBounds(0, 0, SAMPLE, SAMPLE);
+            d.setBounds(0, 0, ICON_PX, ICON_PX);
             d.draw(c);
-            int[] px = new int[SAMPLE * SAMPLE];
-            b.getPixels(px, 0, SAMPLE, 0, 0, SAMPLE, SAMPLE);
+            int[] px = new int[ICON_PX * ICON_PX];
+            b.getPixels(px, 0, ICON_PX, 0, 0, ICON_PX, ICON_PX);
             int n = 0;
             for (int p : px) {
                 if (Color.alpha(p) >= 250) px[n++] = p;
