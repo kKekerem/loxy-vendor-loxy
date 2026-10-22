@@ -29,7 +29,7 @@ import android.net.Uri;
  *            {"type":"theme","name":"saved theme name"}      loxy_saved_themes entry
  *            {"type":"wallpaper","pair":"pair00_pearl_wave"}
  *            {"type":"screenshot"} {"type":"lock"}
- *            {"type":"media","key":"play_pause|next|previous"}
+ *            {"type":"media","key":"play_pause|play|pause|next|previous"}
  *            {"type":"wait","seconds":1..600}
  *            {"type":"system","action":"back|home|recents|notifications|quick_settings"}
  * automation {"id":"a…","name":"…","enabled":true,"shortcut":"s…",
@@ -157,6 +157,8 @@ public final class ShortcutsContract {
     public static final String RINGER_SILENT = "silent";
 
     public static final String MEDIA_PLAY_PAUSE = "play_pause";
+    public static final String MEDIA_PLAY = "play";
+    public static final String MEDIA_PAUSE = "pause";
     public static final String MEDIA_NEXT = "next";
     public static final String MEDIA_PREVIOUS = "previous";
 

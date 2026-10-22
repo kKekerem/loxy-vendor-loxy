@@ -286,6 +286,12 @@ final class ShortcutSteps {
             case ShortcutsContract.MEDIA_PREVIOUS:
                 code = KeyEvent.KEYCODE_MEDIA_PREVIOUS;
                 break;
+            case ShortcutsContract.MEDIA_PLAY:
+                code = KeyEvent.KEYCODE_MEDIA_PLAY;
+                break;
+            case ShortcutsContract.MEDIA_PAUSE:
+                code = KeyEvent.KEYCODE_MEDIA_PAUSE;
+                break;
             default:
                 code = KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
                 break;
