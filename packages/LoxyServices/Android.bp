@@ -4,7 +4,11 @@ package {
 
 android_app {
     name: "LoxyServices",
-    srcs: ["src/**/*.java"],
+    srcs: [
+        "src/**/*.java",
+        // Kestirmeler data / run contract, shared with com.loxy.shortcuts.
+        ":LoxyShortcutsContract",
+    ],
     resource_dirs: ["res"],
     static_libs: [
         "LoxyCommon",

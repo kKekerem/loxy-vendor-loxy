@@ -5,7 +5,6 @@
 package com.loxy.services;
 
 import android.annotation.SuppressLint;
-import android.app.StatusBarManager;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -13,27 +12,17 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.database.ContentObserver;
 import android.graphics.PixelFormat;
-import android.hardware.camera2.CameraAccessException;
-import android.hardware.camera2.CameraCharacteristics;
-import android.hardware.camera2.CameraManager;
-import android.hardware.input.InputManager;
 import android.os.Handler;
-import android.os.PowerManager;
-import android.os.SystemClock;
 import android.os.UserHandle;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
-import android.view.InputDevice;
-import android.view.KeyCharacterMap;
-import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
 
-import com.android.internal.util.ScreenshotHelper;
 import com.loxy.common.LoxyKeys;
 
 import org.json.JSONException;
@@ -42,14 +31,14 @@ import org.json.JSONObject;
 /**
  * One Hand Operation+ equivalent: swipe up or down along the left / right screen edge to run
  * an action. loxy_edge_gestures = JSON {"left_up", "left_down", "right_up", "right_down"} with
- * none | back | home | recents | notifications | quick_settings | screenshot | flashlight | lock.
+ * none | back | home | recents | notifications | quick_settings | screenshot | flashlight | lock
+ * or "shortcut:&lt;id&gt;" (a Kestirmeler shortcut). The actions run through {@link LoxyActions}.
  *
  * While at least one action is set, a thin invisible strip is added on that side, only over
  * the middle 40 % of the screen height. The strips react to vertical swipes only: SystemUI's
  * back gesture reads the same touches through its input monitor and takes over (pilfers) any
  * horizontal swipe, so Back keeps working everywhere, including inside the strips. With every
- * action off the strips are removed. Runs as the system uid: key injection (INJECT_EVENTS),
- * the shade (EXPAND_STATUS_BAR), SystemUI's screenshot service and goToSleep (DEVICE_POWER).
+ * action off the strips are removed.
  */
 final class EdgeGestureController {
     private static final String TAG = "LoxyEdgeGestures";
@@ -59,43 +48,28 @@ final class EdgeGestureController {
     static final String RIGHT_UP = "right_up";
     static final String RIGHT_DOWN = "right_down";
 
-    static final String NONE = "none";
-    static final String BACK = "back";
-    static final String HOME = "home";
-    static final String RECENTS = "recents";
-    static final String NOTIFICATIONS = "notifications";
-    static final String QUICK_SETTINGS = "quick_settings";
-    static final String SCREENSHOT = "screenshot";
-    static final String FLASHLIGHT = "flashlight";
-    static final String LOCK = "lock";
-
     /** Strip width: narrow, inside the system back gesture inset. */
     private static final float STRIP_DP = 14f;
     /** The strips cover the middle 40 % of the screen height. */
     private static final float BAND = 0.40f;
     /** Vertical travel that arms the action (released past it, the action runs). */
     private static final float TRIGGER_DP = 36f;
-    /** The screenshot waits for the finger to leave and the haptic to finish. */
-    private static final long SCREENSHOT_DELAY_MS = 250;
 
     private final Context mContext;
     private final Handler mHandler;
     private final ContentResolver mResolver;
     private final WindowManager mWm;
+    private final LoxyActions mRunner;
     private final ArrayMap<String, String> mActions = new ArrayMap<>();
     private Strip mLeft;
     private Strip mRight;
-
-    private CameraManager mCamera;
-    private String mTorchId;
-    private boolean mTorchOn;
-    private boolean mTorchCallback;
 
     EdgeGestureController(Context context, Handler mainHandler) {
         mContext = context;
         mHandler = mainHandler;
         mResolver = context.getContentResolver();
         mWm = context.getSystemService(WindowManager.class);
+        mRunner = LoxyActions.get(context);
     }
 
     void start() {
@@ -132,8 +106,8 @@ final class EdgeGestureController {
             try {
                 JSONObject o = new JSONObject(json);
                 for (String slot : new String[] {LEFT_UP, LEFT_DOWN, RIGHT_UP, RIGHT_DOWN}) {
-                    String a = o.optString(slot, NONE);
-                    if (isAction(a)) mActions.put(slot, a);
+                    String a = o.optString(slot, LoxyActions.NONE);
+                    if (LoxyActions.isAction(a)) mActions.put(slot, a);
                 }
             } catch (JSONException e) {
                 Log.w(TAG, "Invalid " + LoxyKeys.EDGE_GESTURES, e);
@@ -143,22 +117,8 @@ final class EdgeGestureController {
         boolean right = mActions.containsKey(RIGHT_UP) || mActions.containsKey(RIGHT_DOWN);
         mLeft = setStrip(mLeft, true, left);
         mRight = setStrip(mRight, false, right);
-        if (mActions.containsValue(FLASHLIGHT)) ensureTorch();
-    }
-
-    private static boolean isAction(String a) {
-        switch (a) {
-            case BACK:
-            case HOME:
-            case RECENTS:
-            case NOTIFICATIONS:
-            case QUICK_SETTINGS:
-            case SCREENSHOT:
-            case FLASHLIGHT:
-            case LOCK:
-                return true;
-            default:
-                return false;
+        if (mActions.containsValue(LoxyActions.FLASHLIGHT)) {
+            mRunner.prepare(LoxyActions.FLASHLIGHT);
         }
     }
 
@@ -189,105 +149,7 @@ final class EdgeGestureController {
     private void perform(String slot) {
         String action = mActions.get(slot);
         if (action == null) return;
-        try {
-            switch (action) {
-                case BACK:
-                    injectKey(KeyEvent.KEYCODE_BACK);
-                    break;
-                case HOME:
-                    injectKey(KeyEvent.KEYCODE_HOME);
-                    break;
-                case RECENTS:
-                    injectKey(KeyEvent.KEYCODE_APP_SWITCH);
-                    break;
-                case NOTIFICATIONS: {
-                    StatusBarManager sbm = mContext.getSystemService(StatusBarManager.class);
-                    if (sbm != null) sbm.expandNotificationsPanel();
-                    break;
-                }
-                case QUICK_SETTINGS: {
-                    StatusBarManager sbm = mContext.getSystemService(StatusBarManager.class);
-                    if (sbm != null) sbm.expandSettingsPanel();
-                    break;
-                }
-                case SCREENSHOT:
-                    mHandler.postDelayed(this::takeScreenshot, SCREENSHOT_DELAY_MS);
-                    break;
-                case FLASHLIGHT:
-                    toggleTorch();
-                    break;
-                case LOCK: {
-                    PowerManager pm = mContext.getSystemService(PowerManager.class);
-                    if (pm != null) pm.goToSleep(SystemClock.uptimeMillis());
-                    break;
-                }
-                default:
-                    break;
-            }
-        } catch (RuntimeException e) {
-            Log.w(TAG, "Edge action " + action + " failed", e);
-        }
-    }
-
-    /** A virtual key press, as a navigation bar button would send it. */
-    private void injectKey(int code) {
-        InputManager im = mContext.getSystemService(InputManager.class);
-        if (im == null) return;
-        long now = SystemClock.uptimeMillis();
-        int flags = KeyEvent.FLAG_FROM_SYSTEM | KeyEvent.FLAG_VIRTUAL_HARD_KEY;
-        KeyEvent down = new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0, 0,
-                KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags, InputDevice.SOURCE_KEYBOARD);
-        KeyEvent up = KeyEvent.changeAction(down, KeyEvent.ACTION_UP);
-        im.injectInputEvent(down, InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
-        im.injectInputEvent(up, InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
-    }
-
-    /** SystemUI's screenshot service, the same path the power + volume chord uses. */
-    private void takeScreenshot() {
-        try {
-            new ScreenshotHelper(mContext).takeScreenshot(
-                    WindowManager.ScreenshotSource.SCREENSHOT_OTHER, mHandler, null);
-        } catch (RuntimeException e) {
-            Log.w(TAG, "Screenshot failed", e);
-        }
-    }
-
-    private void ensureTorch() {
-        if (mTorchCallback) return;
-        mCamera = mContext.getSystemService(CameraManager.class);
-        if (mCamera == null) return;
-        try {
-            for (String id : mCamera.getCameraIdList()) {
-                CameraCharacteristics cc = mCamera.getCameraCharacteristics(id);
-                Boolean flash = cc.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
-                Integer facing = cc.get(CameraCharacteristics.LENS_FACING);
-                if (Boolean.TRUE.equals(flash) && facing != null
-                        && facing == CameraCharacteristics.LENS_FACING_BACK) {
-                    mTorchId = id;
-                    break;
-                }
-            }
-            if (mTorchId == null) return;
-            mCamera.registerTorchCallback(new CameraManager.TorchCallback() {
-                @Override
-                public void onTorchModeChanged(String cameraId, boolean enabled) {
-                    if (cameraId.equals(mTorchId)) mTorchOn = enabled;
-                }
-            }, mHandler);
-            mTorchCallback = true;
-        } catch (CameraAccessException | RuntimeException e) {
-            Log.w(TAG, "No flashlight", e);
-        }
-    }
-
-    private void toggleTorch() {
-        ensureTorch();
-        if (mCamera == null || mTorchId == null) return;
-        try {
-            mCamera.setTorchMode(mTorchId, !mTorchOn);
-        } catch (CameraAccessException | RuntimeException e) {
-            Log.w(TAG, "Unable to switch the flashlight", e);
-        }
+        mRunner.perform(action, "edge:" + slot);
     }
 
     // -------------------------------------------------------------------- strip

@@ -9,7 +9,15 @@
         android:label="@string/activity_log_permission"
         android:protectionLevel="signature" />
 
+    <!-- Kestirmeler (com.loxy.shortcuts) <-> LoxyServices: run shortcuts, read its data, the
+         bridge provider. Platform-signed apps only. -->
+    <permission
+        android:name="com.loxy.permission.SHORTCUTS"
+        android:label="@string/shortcuts_permission"
+        android:protectionLevel="signature" />
+
     <uses-permission android:name="com.loxy.permission.READ_ACTIVITY_LOG" />
+    <uses-permission android:name="com.loxy.permission.SHORTCUTS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-permission android:name="android.permission.MODIFY_DAY_NIGHT_MODE" />
@@ -46,6 +54,14 @@
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <uses-permission android:name="android.permission.DEVICE_POWER" />
     <uses-permission android:name="com.android.systemui.permission.SELF" />
+    <!-- Kestirmeler steps and automations: mobile data, the foreground app (app opened), exact
+         alarms that fire in idle (time of day), the Wi-Fi SSID (network joined). -->
+    <uses-permission android:name="android.permission.MODIFY_PHONE_STATE" />
+    <uses-permission android:name="android.permission.REAL_GET_TASKS" />
+    <uses-permission android:name="android.permission.MANAGE_ACTIVITY_TASKS" />
+    <uses-permission android:name="android.permission.UPDATE_DEVICE_STATS" />
+    <uses-permission android:name="android.permission.NETWORK_SETTINGS" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name=".LoxyApp"
@@ -110,6 +126,23 @@
             android:directBootAware="true"
             android:readPermission="com.loxy.permission.READ_ACTIVITY_LOG"
             android:writePermission="com.loxy.permission.READ_ACTIVITY_LOG" />
+        <!-- Kestirmeler: run a shortcut (id or draft steps). -->
+        <receiver
+            android:name=".ShortcutReceiver"
+            android:exported="true"
+            android:permission="com.loxy.permission.SHORTCUTS">
+            <intent-filter>
+                <action android:name="com.loxy.services.action.RUN_SHORTCUT" />
+            </intent-filter>
+        </receiver>
+        <!-- Kestirmeler editor: saved Wi-Fi networks, paired Bluetooth devices, hardware.
+             call() checks com.loxy.permission.SHORTCUTS itself. -->
+        <provider
+            android:name=".ShortcutBridgeProvider"
+            android:authorities="com.loxy.services.bridge"
+            android:exported="true"
+            android:readPermission="com.loxy.permission.SHORTCUTS"
+            android:writePermission="com.loxy.permission.SHORTCUTS" />
         <provider
             android:name=".GservicesCompatProvider"
             android:authorities="com.google.android.gsf.gservices;com.google.settings"
