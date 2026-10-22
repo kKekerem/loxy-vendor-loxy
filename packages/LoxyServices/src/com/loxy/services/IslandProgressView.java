@@ -24,9 +24,10 @@ import java.util.List;
  * LinearProgressIndicator for plain progress, or one per Notification.ProgressStyle segment
  * (weighted by its length, in its own colour, filled up to the overall progress), with the
  * style's points as small round ShapeableImageViews on top. Value changes run on the
- * indicator's own spring (setProgressCompat). Nothing is drawn by hand.
+ * indicator's own spring (setProgressCompat). Nothing is drawn by hand. Public: the capsule
+ * layouts inflate it by class name.
  */
-final class IslandProgressView extends FrameLayout {
+public final class IslandProgressView extends FrameLayout {
     private static final int SCALE = 1000;
     private final float mDensity;
     private final LinearLayout mBar;
