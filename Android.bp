@@ -40,6 +40,8 @@ android_filesystem_defaults {
         "loxy_wall_extra_fluid_crystal_dark",
         "loxy_wall_extra_prism_crystal_light",
         "loxy_wall_extra_spatial_ribbon_dark",
+        "loxy_wall_pair00_pearl_wave_dark",
+        "loxy_wall_pair00_pearl_wave_light",
         "loxy_wall_pair01_loxy_genesis_dark",
         "loxy_wall_pair01_loxy_genesis_light",
         "loxy_wall_pair02_fluid_void_dark",
@@ -154,6 +156,20 @@ prebuilt_media {
 prebuilt_media {
     name: "loxy_wall_extra_spatial_ribbon_dark",
     src: "prebuilt/wallpapers/extra_spatial_ribbon_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair00_pearl_wave_dark",
+    src: "prebuilt/wallpapers/pair00_pearl_wave_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair00_pearl_wave_light",
+    src: "prebuilt/wallpapers/pair00_pearl_wave_light.jpg",
     sub_dir: "wallpaper/loxy",
     product_specific: true,
 }

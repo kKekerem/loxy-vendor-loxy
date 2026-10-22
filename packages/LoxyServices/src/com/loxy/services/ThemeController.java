@@ -32,7 +32,7 @@ final class ThemeController {
     static final String WALL_PAIR = "loxy_wall_pair";
     static final String WALL_APPLIED = "loxy_wall_applied";
     static final String WALL_ID = "loxy_wall_id";
-    static final String DEFAULT_PAIR = "pair01_loxy_genesis";
+    static final String DEFAULT_PAIR = "pair00_pearl_wave";
     private static final String WALL_DIR = "/product/media/wallpaper/loxy/";
 
     private final Context mContext;
