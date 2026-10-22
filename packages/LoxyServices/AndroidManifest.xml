@@ -3,6 +3,13 @@
     package="com.loxy.services"
     android:sharedUserId="android.uid.system">
 
+    <!-- Nice Catch activity log: only apps signed with the platform key (Settings) read it. -->
+    <permission
+        android:name="com.loxy.permission.READ_ACTIVITY_LOG"
+        android:label="@string/activity_log_permission"
+        android:protectionLevel="signature" />
+
+    <uses-permission android:name="com.loxy.permission.READ_ACTIVITY_LOG" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-permission android:name="android.permission.MODIFY_DAY_NIGHT_MODE" />
@@ -33,6 +40,12 @@
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.CONTROL_DISPLAY_BRIGHTNESS" />
+    <!-- Edge gestures: back / home / recents keys, the shade, SystemUI's screenshot service,
+         flashlight and screen off (all signature level, granted by the platform key). -->
+    <uses-permission android:name="android.permission.INJECT_EVENTS" />
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <uses-permission android:name="android.permission.DEVICE_POWER" />
+    <uses-permission android:name="com.android.systemui.permission.SELF" />
 
     <application
         android:name=".LoxyApp"
@@ -88,6 +101,15 @@
                 <action android:name="android.telecom.InCallService" />
             </intent-filter>
         </service>
+        <!-- Nice Catch activity log: content://com.loxy.services.log/events (read by Settings;
+             delete clears it). Rows live in device protected storage. -->
+        <provider
+            android:name=".ActivityLogProvider"
+            android:authorities="com.loxy.services.log"
+            android:exported="true"
+            android:directBootAware="true"
+            android:readPermission="com.loxy.permission.READ_ACTIVITY_LOG"
+            android:writePermission="com.loxy.permission.READ_ACTIVITY_LOG" />
         <provider
             android:name=".GservicesCompatProvider"
             android:authorities="com.google.android.gsf.gservices;com.google.settings"
