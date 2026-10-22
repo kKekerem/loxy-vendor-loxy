@@ -7,4 +7,4 @@ on early-init
     setprop ro.loxy.version 1.0
     setprop ro.loxy.codename Genesis
     # Default wallpaper before LoxyServices applies the theme-matched variant.
-    setprop ro.config.wallpaper /product/media/wallpaper/loxy/pair01_loxy_genesis_dark.jpg
+    setprop ro.config.wallpaper /product/media/wallpaper/loxy/pair00_pearl_wave_light.jpg

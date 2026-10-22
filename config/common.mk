@@ -35,6 +35,8 @@ PRODUCT_PACKAGES += \
     loxy_wall_extra_fluid_crystal_dark \
     loxy_wall_extra_prism_crystal_light \
     loxy_wall_extra_spatial_ribbon_dark \
+    loxy_wall_pair00_pearl_wave_dark \
+    loxy_wall_pair00_pearl_wave_light \
     loxy_wall_pair01_loxy_genesis_dark \
     loxy_wall_pair01_loxy_genesis_light \
     loxy_wall_pair02_fluid_void_dark \
