@@ -12,4 +12,6 @@
     <string name="starting_phone">Telefon başlatılıyor…</string>
     <!-- Notification access entry of the live capsule (Settings > Notification access). -->
     <string name="island_listener_label">Canlı kapsül</string>
+    <!-- Signature permission that guards the activity log provider. -->
+    <string name="activity_log_permission">Loxy etkinlik günlüğünü okuma</string>
 </resources>
