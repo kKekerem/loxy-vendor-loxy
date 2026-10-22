@@ -12,3 +12,6 @@ $(call inherit-product, vendor/loxy/config/common.mk)
 
 # Google apps (MindTheGapps, real copy at vendor/gapps)
 $(call inherit-product-if-exists, vendor/gapps/x86_64/x86_64-vendor.mk)
+
+# Optional Loxy apps (only when their sources exist)
+$(call inherit-product-if-exists, vendor/loxy/config/loxy_optional.mk)
