@@ -94,16 +94,37 @@ final class IslandControls {
             }
         }, f, null, mHandler, Context.RECEIVER_EXPORTED);
 
-        ContentObserver brightness = new ContentObserver(mHandler) {
-            @Override
-            public void onChange(boolean selfChange) {
-                if (!mTrackingBrightness) changed();
+        // AOSP 17 has no screen_brightness_float setting: brightness changes (slider, auto
+        // brightness, other apps) arrive as display brightness events.
+        if (mDisplays != null) {
+            try {
+                mDisplays.registerDisplayListener(new DisplayManager.DisplayListener() {
+                    @Override
+                    public void onDisplayAdded(int displayId) {
+                    }
+
+                    @Override
+                    public void onDisplayRemoved(int displayId) {
+                    }
+
+                    @Override
+                    public void onDisplayChanged(int displayId) {
+                        if (displayId == Display.DEFAULT_DISPLAY && !mTrackingBrightness) {
+                            changed();
+                        }
+                    }
+                }, mHandler, DisplayManager.EVENT_TYPE_DISPLAY_BRIGHTNESS);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Brightness events unavailable", e);
             }
-        };
+        }
         mResolver.registerContentObserver(Settings.System.getUriFor(
-                Settings.System.SCREEN_BRIGHTNESS_FLOAT), false, brightness, UserHandle.USER_ALL);
-        mResolver.registerContentObserver(Settings.System.getUriFor(
-                Settings.System.SCREEN_BRIGHTNESS), false, brightness, UserHandle.USER_ALL);
+                Settings.System.SCREEN_BRIGHTNESS), false, new ContentObserver(mHandler) {
+                    @Override
+                    public void onChange(boolean selfChange) {
+                        if (!mTrackingBrightness) changed();
+                    }
+                }, UserHandle.USER_ALL);
         mResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ZEN_MODE),
                 false, new ContentObserver(mHandler) {
                     @Override
