@@ -38,6 +38,16 @@
     <string name="island_live_running">Devam ediyor</string>
     <string name="island_live_paused">Duraklatıldı</string>
     <string name="island_recording">Ekran kaydı</string>
+    <!-- A ringing alarm without its own title. -->
+    <string name="island_alarm">Alarm</string>
+    <!-- Determinate progress of a Live Update, Turkish percent sign first: "%45". -->
+    <string name="island_percent">%%<xliff:g id="percent" example="45" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">%1$d</xliff:g></string>
+    <!-- Content description of the second activity's bubble in the split capsule. -->
+    <string name="island_bubble">İkinci etkinlik: <xliff:g id="app" example="Saat" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">%1$s</xliff:g></string>
+
+    <!-- Short alerts -->
+    <string name="island_bt_connected">Bağlandı</string>
+    <string name="island_battery_low">Pil zayıf</string>
 
     <!-- Basic controls -->
     <string name="island_wifi">Wi-Fi</string>

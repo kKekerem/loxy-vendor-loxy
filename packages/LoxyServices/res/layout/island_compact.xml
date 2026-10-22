@@ -54,6 +54,16 @@
         android:gravity="center_vertical|end"
         android:orientation="horizontal">
 
+        <!-- Progress ring of a Live Update / download (Material 3 circular indicator). -->
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/island_ring"
+            style="@style/Widget.LoxyIsland.Ring.Compact"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
+
         <Chronometer
             android:id="@+id/island_time"
             android:layout_width="wrap_content"

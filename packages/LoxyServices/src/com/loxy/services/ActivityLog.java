@@ -91,13 +91,7 @@ final class ActivityLog {
     /** Listener (main) thread: the title last logged for each live notification key. */
     private final ArrayMap<String, String> mPostedTitles = new ArrayMap<>();
 
-    private final Runnable mNotify = () -> {
-        try {
-            mResolver.notifyChange(ActivityLogProvider.EVENTS_URI, null);
-        } catch (RuntimeException ignored) {
-            // nobody listening
-        }
-    };
+    private final Runnable mNotify = this::notifyChanged;
     private final Runnable mPeriodicPrune = new Runnable() {
         @Override
         public void run() {
@@ -149,6 +143,15 @@ final class ActivityLog {
 
     boolean enabled() {
         return mEnabled;
+    }
+
+    /** Settings' log page observes the provider Uri. */
+    private void notifyChanged() {
+        try {
+            mResolver.notifyChange(ActivityLogProvider.EVENTS_URI, null);
+        } catch (RuntimeException ignored) {
+            // nobody listening
+        }
     }
 
     /** Readable database for the provider (any thread). */

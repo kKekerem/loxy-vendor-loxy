@@ -11,7 +11,6 @@ import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.ImageDecoder;
-import android.graphics.drawable.Drawable;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Handler;
@@ -31,7 +30,9 @@ import android.widget.TextView;
 import androidx.dynamicanimation.animation.SpringForce;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonGroup;
 import com.google.android.material.imageview.ShapeableImageView;
+import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.slider.Slider;
 import com.loxy.common.LoxyDesign;
@@ -45,10 +46,11 @@ import java.util.concurrent.Executors;
 
 /**
  * The content of the live capsule for one (kind, stage) pair, built from Material 3 components
- * (MaterialButton icon buttons, Slider, LinearProgressIndicator, ShapeableImageView) and the
- * AOSP Chronometer. Colours come from the island theme (One UI extra dark tokens) and the
- * Loxy accent; motion is spring based. The panel only shows what {@link IslandController.Content}
- * carries, which is always read from the system.
+ * (MaterialButton icon buttons, MaterialButtonGroup, Slider, Linear / CircularProgressIndicator,
+ * ShapeableImageView) and the AOSP Chronometer. Colours come from the island theme (One UI
+ * extra dark tokens), the Loxy accent and the app's own colour; motion is spring based. The
+ * panel only shows what {@link IslandController.Content} carries, which is always read from
+ * the system.
  */
 final class IslandPanel {
     /** What the panel's controls do; implemented by IslandController. */
@@ -82,6 +84,9 @@ final class IslandPanel {
         IslandControls controls();
     }
 
+    /** The half capsule offers this many notification actions; the full one all of them. */
+    private static final int HALF_ACTIONS = 2;
+
     private static final ExecutorService sLoader = Executors.newSingleThreadExecutor();
 
     final View root;
@@ -97,6 +102,7 @@ final class IslandPanel {
     private final int mOnSurface;
     private final int mOnSurfaceVariant;
     private final int mPositive;
+    private final int mNegative;
 
     // Header wings around the camera.
     private final View mStart;
@@ -108,6 +114,8 @@ final class IslandPanel {
     private final TextView mTitle;
     private final TextView mState;
     private final TextView mText;
+    private final TextView mApp;
+    private final TextView mBody;
     private final TextView mElapsed;
     private final TextView mRemaining;
     private final TextView mRingerLabel;
@@ -117,6 +125,8 @@ final class IslandPanel {
     private final ShapeableImageView mArt;
     private final ShapeableImageView mAvatar;
     private final LinearProgressIndicator mLevel;
+    private final CircularProgressIndicator mRing;
+    private final IslandProgressView mProgress;
     private final MaterialButton mMute;
     private final MaterialButton mSpeaker;
     private final MaterialButton mKeypad;
@@ -138,12 +148,15 @@ final class IslandPanel {
     private final View mControlsRow;
     private final View mTimesRow;
     private final ViewGroup mActions;
+    /** Action buttons this panel added to {@link #mActions} (the group owns its overflow). */
+    private final List<View> mActionButtons = new ArrayList<>();
 
     private final LoxySpringValue mPulse;
     private IslandController.Content mContent;
     private boolean mSeeking;
     private Uri mPhotoUri;
     private List<Notification.Action> mBoundActions;
+    private int mBoundActionColor;
     private boolean mAttached = true;
     private final Runnable mPositionTick = this::tickPosition;
 
@@ -164,6 +177,10 @@ final class IslandPanel {
                 case IslandController.KIND_REC:
                 case IslandController.KIND_NAV:
                     layout = half ? R.layout.island_live_half : R.layout.island_live_full;
+                    break;
+                case IslandController.KIND_GENERIC:
+                case IslandController.KIND_ALARM:
+                    layout = half ? R.layout.island_generic_half : R.layout.island_generic_full;
                     break;
                 default:
                     layout = half ? R.layout.island_controls_half
@@ -188,6 +205,7 @@ final class IslandPanel {
         mOnSurface = ctx.getColor(R.color.island_on_surface);
         mOnSurfaceVariant = ctx.getColor(R.color.island_on_surface_variant);
         mPositive = ctx.getColor(R.color.island_positive);
+        mNegative = ctx.getColor(R.color.island_negative);
 
         mStart = root.findViewById(R.id.island_start);
         mGap = root.findViewById(R.id.island_gap);
@@ -198,6 +216,8 @@ final class IslandPanel {
         mTitle = root.findViewById(R.id.island_title);
         mState = root.findViewById(R.id.island_state);
         mText = root.findViewById(R.id.island_text);
+        mApp = root.findViewById(R.id.island_app);
+        mBody = root.findViewById(R.id.island_body);
         mElapsed = root.findViewById(R.id.island_elapsed);
         mRemaining = root.findViewById(R.id.island_remaining);
         mRingerLabel = root.findViewById(R.id.island_ringer_label);
@@ -207,6 +227,8 @@ final class IslandPanel {
         mArt = root.findViewById(R.id.island_art);
         mAvatar = root.findViewById(R.id.island_avatar);
         mLevel = root.findViewById(R.id.island_level);
+        mRing = root.findViewById(R.id.island_ring);
+        mProgress = root.findViewById(R.id.island_progress);
         mMute = root.findViewById(R.id.island_mute);
         mSpeaker = root.findViewById(R.id.island_speaker);
         mKeypad = root.findViewById(R.id.island_keypad);
@@ -289,11 +311,14 @@ final class IslandPanel {
         }
     }
 
+    private boolean isLiveKind() {
+        return kind == IslandController.KIND_TIMER || kind == IslandController.KIND_REC
+                || kind == IslandController.KIND_NAV || kind == IslandController.KIND_GENERIC
+                || kind == IslandController.KIND_ALARM;
+    }
+
     private void wireLive() {
-        if (kind == IslandController.KIND_TIMER || kind == IslandController.KIND_REC
-                || kind == IslandController.KIND_NAV) {
-            button(mOpen, v -> mHost.openLive());
-        }
+        if (isLiveKind()) button(mOpen, v -> mHost.openLive());
     }
 
     private void wireControls() {
@@ -440,11 +465,18 @@ final class IslandPanel {
         LinearLayout.LayoutParams e = (LinearLayout.LayoutParams) copy(mEndLp);
         e.width = Math.max(0, endW);
         e.weight = 0;
+        e.setMarginStart(0);
         mEnd.setLayoutParams(e);
     }
 
     boolean hasWings() {
         return mStart != null && mGap != null && mEnd != null;
+    }
+
+    /** True when the panel's height follows its content in the half stage too. */
+    boolean wrapsHeight() {
+        return stage == IslandController.STAGE_HALF && (kind == IslandController.KIND_GENERIC
+                || kind == IslandController.KIND_ALARM);
     }
 
     private static ViewGroup.LayoutParams copy(ViewGroup.LayoutParams lp) {
@@ -474,6 +506,10 @@ final class IslandPanel {
             case IslandController.KIND_NAV:
                 bindLive(c);
                 break;
+            case IslandController.KIND_GENERIC:
+            case IslandController.KIND_ALARM:
+                bindGeneric(c);
+                break;
             default:
                 bindControls();
                 break;
@@ -494,11 +530,17 @@ final class IslandPanel {
         if (mTime != null) mTime.stop();
     }
 
+    /** App colour of {@code c} for accents (progress, compact text), or the Loxy accent. */
+    private int appColor(IslandController.Content c) {
+        return c != null && c.color != 0 ? c.color : mAccent;
+    }
+
     private void bindCompact(IslandController.Content c) {
         show(mArt, false);
         show(mTime, false);
         show(mText, false);
         show(mLevel, false);
+        show(mRing, false);
         show(mEndIcon, false);
         show(mIcon, true);
         mIcon.setImageTintList(null);
@@ -538,6 +580,17 @@ final class IslandPanel {
                 bindLiveIcon(mIcon, c.live);
                 if (c.live != null) showText(mText, c.live.text, mOnSurface);
                 break;
+            case IslandController.KIND_GENERIC:
+                bindLiveIcon(mIcon, c.live);
+                bindCompactStatus(c);
+                break;
+            case IslandController.KIND_ALARM:
+                setIcon(mIcon, R.drawable.ic_island_alarm, appColor(c));
+                if (c.live != null) {
+                    CharSequence t = !TextUtils.isEmpty(c.live.body) ? c.live.body : c.live.title;
+                    showText(mText, t, appColor(c));
+                }
+                break;
             case IslandController.KIND_LEVEL:
                 setIcon(mIcon, c.brightness ? R.drawable.ic_island_brightness
                         : (c.muted || c.level <= 0.001f ? R.drawable.ic_island_volume_off
@@ -551,10 +604,89 @@ final class IslandPanel {
                 setIcon(mIcon, R.drawable.ic_island_charging, mPositive);
                 showText(mText, percent(c.chargePct), mPositive);
                 break;
+            case IslandController.KIND_BATTERY_LOW:
+                setIcon(mIcon, R.drawable.ic_island_battery_alert, mNegative);
+                showText(mText, percent(c.chargePct), mNegative);
+                break;
+            case IslandController.KIND_BT: {
+                setIcon(mIcon, R.drawable.ic_island_headset, mAccent);
+                CharSequence t = c.btName;
+                if (c.btBattery >= 0) {
+                    t = TextUtils.isEmpty(t) ? percent(c.btBattery)
+                            : t + "  " + percent(c.btBattery);
+                }
+                if (TextUtils.isEmpty(t)) t = mCtx.getString(R.string.island_bt_connected);
+                showText(mText, t, mOnSurface);
+                break;
+            }
+            case IslandController.KIND_RINGER: {
+                int icon;
+                int label;
+                if (c.ringerMode == AudioManager.RINGER_MODE_SILENT) {
+                    icon = R.drawable.ic_island_ringer_mute;
+                    label = R.string.island_ringer_silent;
+                } else if (c.ringerMode == AudioManager.RINGER_MODE_VIBRATE) {
+                    icon = R.drawable.ic_island_ringer_vibrate;
+                    label = R.string.island_ringer_vibrate;
+                } else {
+                    icon = R.drawable.ic_island_ringer;
+                    label = R.string.island_ringer_normal;
+                }
+                boolean silentish = c.ringerMode != AudioManager.RINGER_MODE_NORMAL;
+                setIcon(mIcon, icon, silentish ? mNegative : mOnSurface);
+                showText(mText, mCtx.getString(label), silentish ? mNegative : mOnSurface);
+                break;
+            }
             default:
                 show(mIcon, false);
                 break;
         }
+    }
+
+    /**
+     * The trailing side of a generic activity in the compact capsule: its short critical text,
+     * else a progress ring (with the percentage), else its chronometer, else the title.
+     */
+    private void bindCompactStatus(IslandController.Content c) {
+        LiveActivity a = c.live;
+        if (a == null) return;
+        int color = appColor(c);
+        if (!TextUtils.isEmpty(a.shortText)) {
+            showText(mText, a.shortText, color);
+            return;
+        }
+        if (a.hasProgress) {
+            bindRing(mRing, a, color);
+            float f = a.progressFraction();
+            if (f >= 0f) showText(mText, percent(Math.round(f * 100f)), color);
+            return;
+        }
+        if (a.hasTime()) {
+            bindLiveTime(mTime, a, color);
+            return;
+        }
+        showText(mText, a.title, color);
+    }
+
+    private void bindRing(CircularProgressIndicator ring, LiveActivity a, int color) {
+        if (ring == null) return;
+        if (a == null || !a.hasProgress) {
+            show(ring, false);
+            return;
+        }
+        ring.setIndicatorColor(color);
+        ring.setTrackColor(mControl);
+        boolean indeterminate = a.progressFraction() < 0f;
+        if (ring.isIndeterminate() != indeterminate) {
+            // Material switches the mode only while the indicator is not shown.
+            ring.setVisibility(View.INVISIBLE);
+            ring.setIndeterminate(indeterminate);
+        }
+        ring.setMax(1000);
+        if (!indeterminate) {
+            ring.setProgressCompat(Math.round(a.progressFraction() * 1000f), true);
+        }
+        show(ring, true);
     }
 
     // ------------------------------------------------------------------ call
@@ -798,34 +930,120 @@ final class IslandPanel {
             }
         } else {
             bindLiveTime(mTime, live, kind == IslandController.KIND_REC
-                    ? mCtx.getColor(R.color.island_negative) : mOnSurface);
+                    ? mNegative : mOnSurface);
             if (mState != null) {
                 showText(mState, mCtx.getString(live.isRunning() ? R.string.island_live_running
                         : R.string.island_live_paused), mOnSurfaceVariant);
             }
         }
-        if (mActions != null) bindActions(live);
+        if (mActions != null) bindActions(live, Integer.MAX_VALUE, mAccent);
     }
 
-    private void bindActions(LiveActivity live) {
-        if (live.actions == mBoundActions) return;
-        mBoundActions = live.actions;
-        // Keep the "open" button (last child); rebuild the notification's actions before it.
-        for (int i = mActions.getChildCount() - 1; i >= 0; i--) {
-            View child = mActions.getChildAt(i);
-            if (child != mOpen) mActions.removeViewAt(i);
+    /** Generic template (any app) and the ringing alarm, half and full stages. */
+    private void bindGeneric(IslandController.Content c) {
+        LiveActivity a = c.live;
+        if (a == null) return;
+        int color = appColor(c);
+        boolean full = stage == IslandController.STAGE_FULL;
+        if (kind == IslandController.KIND_ALARM) {
+            setIcon(mIcon, R.drawable.ic_island_alarm, color);
+        } else {
+            bindLiveIcon(mIcon, a);
         }
+        CharSequence title = a.title;
+        if (kind == IslandController.KIND_ALARM && TextUtils.isEmpty(title)) {
+            title = mCtx.getString(R.string.island_alarm);
+        }
+        setText(mTitle, title);
+        if (mApp != null) {
+            CharSequence app = a.label;
+            if (!TextUtils.isEmpty(a.subText)) app = joinDetail(app, a.subText);
+            showText(mApp, app, mOnSurfaceVariant);
+        }
+        // Half: one line of text under the title. Full: the whole text below the header.
+        if (full) {
+            showText(mBody, a.body, mOnSurfaceVariant);
+        } else {
+            showText(mState, !TextUtils.isEmpty(a.body) ? a.body : a.subText, mOnSurfaceVariant);
+        }
+
+        // Status on the other side of the camera: short text > percent / ring > time.
+        show(mRing, false);
+        show(mText, false);
+        if (mTime != null) {
+            mTime.stop();
+            show(mTime, false);
+        }
+        float f = a.progressFraction();
+        if (!TextUtils.isEmpty(a.shortText)) {
+            showText(mText, a.shortText, color);
+        } else if (a.hasProgress && a.segLengths.length == 0 && !full) {
+            bindRing(mRing, a, color);
+            if (f >= 0f) showText(mText, percent(Math.round(f * 100f)), color);
+        } else if (a.hasProgress && f >= 0f) {
+            showText(mText, percent(Math.round(f * 100f)), color);
+        } else if (a.hasTime()) {
+            bindLiveTime(mTime, a, color);
+        }
+
+        // The bar: always in full; in half only for segmented ProgressStyle (the ring shows
+        // plain progress there).
+        if (mProgress != null) {
+            boolean bar = a.hasProgress && (full || a.segLengths.length > 0);
+            if (bar) {
+                mProgress.setThickness(Math.round((full ? 8 : 5) * mDensity));
+                mProgress.bind(a, color, mControl);
+            } else {
+                show(mProgress, false);
+            }
+        }
+        if (mActions != null) bindActions(a, full ? Integer.MAX_VALUE : HALF_ACTIONS, color);
+    }
+
+    /**
+     * Shows up to {@code max} of the notification's own actions (its title and PendingIntent)
+     * as Material 3 tonal buttons; the "open" button stays last when the layout has one.
+     */
+    private void bindActions(LiveActivity live, int max, int color) {
+        if (live.actions == mBoundActions && color == mBoundActionColor) {
+            updateActionsVisibility(live);
+            return;
+        }
+        mBoundActions = live.actions;
+        mBoundActionColor = color;
+        for (View v : mActionButtons) mActions.removeView(v);
+        mActionButtons.clear();
         LayoutInflater inflater = LayoutInflater.from(mCtx);
         int index = 0;
+        int count = 0;
+        boolean group = mActions instanceof MaterialButtonGroup;
         for (Notification.Action a : live.actions) {
+            if (count++ >= max) break;
             MaterialButton b = (MaterialButton) inflater.inflate(R.layout.island_action_button,
                     mActions, false);
             b.setText(a.title);
+            if (group && b.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                // The button group spaces its children itself.
+                ((ViewGroup.MarginLayoutParams) b.getLayoutParams()).setMarginEnd(0);
+            }
+            if (index == 0 && kind != IslandController.KIND_TIMER
+                    && kind != IslandController.KIND_REC && kind != IslandController.KIND_NAV) {
+                // The first action carries the app colour (One UI: one emphasised action).
+                b.setBackgroundTintList(ColorStateList.valueOf(color));
+                b.setTextColor(onColor(color));
+            }
             final PendingIntent pi = a.actionIntent;
             button(b, v -> mHost.sendLiveAction(pi));
             mActions.addView(b, index++);
+            mActionButtons.add(b);
         }
-        show(mOpen, live.contentIntent != null);
+        updateActionsVisibility(live);
+    }
+
+    private void updateActionsVisibility(LiveActivity live) {
+        boolean open = mOpen != null && live.contentIntent != null;
+        show(mOpen, open);
+        show(mActions, open || !mActionButtons.isEmpty());
     }
 
     private void bindLiveIcon(ImageView v, LiveActivity live) {
@@ -938,9 +1156,9 @@ final class IslandPanel {
         if (v != null) v.setVisibility(visible ? View.VISIBLE : View.GONE);
     }
 
-    private static String percent(int pct) {
-        // Turkish puts the percent sign first.
-        return "%" + pct;
+    private String percent(int pct) {
+        // Turkish puts the percent sign first ("%45").
+        return mCtx.getString(R.string.island_percent, pct);
     }
 
     private static float clamp(float v, float lo, float hi) {
