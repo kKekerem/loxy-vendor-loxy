@@ -12,5 +12,9 @@
         <!-- Live capsule: non-UI in-call service and the brightness slider. -->
         <permission name="android.permission.CONTROL_INCALL_EXPERIENCE"/>
         <permission name="android.permission.CONTROL_DISPLAY_BRIGHTNESS"/>
+        <!-- Kestirmeler: mobile data step, app-opened trigger, idle-proof time trigger. -->
+        <permission name="android.permission.MODIFY_PHONE_STATE"/>
+        <permission name="android.permission.REAL_GET_TASKS"/>
+        <permission name="android.permission.UPDATE_DEVICE_STATS"/>
     </privapp-permissions>
 </permissions>

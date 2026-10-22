@@ -15,7 +15,8 @@ import android.util.Log;
 /**
  * Persistent Loxy system process (runs as the system uid, starts at boot).
  * Hosts the theme / solar engine, UI scale, boot animation staging, the
- * adaptive quality governor, the live capsule, edge gestures and the activity
+ * adaptive quality governor, the live capsule, edge gestures, back tap, wake
+ * gestures, the Kestirmeler shortcut runner / automation engine and the activity
  * log. All settings UI lives in Settings; this process only applies what the
  * user chose there (Settings.Secure loxy_* keys).
  */
@@ -59,7 +60,25 @@ public class LoxyApp extends Application {
             } catch (Throwable e) {
                 Log.e(TAG, "Edge gestures failed to start", e);
             }
+            try {
+                // Back tap (loxy_back_tap): accelerometer while the screen is on.
+                new BackTapController(this, main).start();
+            } catch (Throwable e) {
+                Log.e(TAG, "Back tap failed to start", e);
+            }
+            try {
+                // Lift to wake and double tap to wake (loxy_lift_to_wake, loxy_double_tap_wake).
+                new WakeGestureController(this, main).start();
+            } catch (Throwable e) {
+                Log.e(TAG, "Wake gestures failed to start", e);
+            }
         });
+        try {
+            // Kestirmeler automations (data in com.loxy.shortcuts, engine here).
+            new AutomationEngine(this).start();
+        } catch (Throwable e) {
+            Log.e(TAG, "Automations failed to start", e);
+        }
         try {
             // Nice Catch equivalent (loxy_activity_log): settings observers on its own thread.
             ActivityLog.get(this).start();
