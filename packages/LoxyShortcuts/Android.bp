@@ -9,27 +9,28 @@ filegroup {
     srcs: ["contract/**/*.java"],
 }
 
-// Kestirmeler (Shortcuts): named action sequences and automations. Material 3 components,
-// One UI look (LoxyDesign). Owns the data (content://com.loxy.shortcuts.data); LoxyServices
-// runs it. Needs no privileged permission, so it is not privileged and has no privapp list.
-android_app {
-    name: "LoxyShortcuts",
-    srcs: [
-        "src/**/*.java",
-        ":LoxyShortcutsContract",
-    ],
-    resource_dirs: ["res"],
-    static_libs: [
-        "LoxyCommon",
-        "androidx.core_core",
-        "androidx.appcompat_appcompat",
-        "androidx.coordinatorlayout_coordinatorlayout",
-        "com.google.android.material_material",
-    ],
-    platform_apis: true,
-    certificate: "platform",
-    product_specific: true,
-    optimize: {
-        enabled: false,
-    },
-}
+// Kestirmeler (Shortcuts) app: NOT WRITTEN YET (stopped by the user on 22 Oct to save
+// the usage limit). The module is commented out until src/, res/ and AndroidManifest.xml
+// exist; config/loxy_optional.mk adds it to the product only when the manifest exists.
+//
+// android_app {
+//     name: "LoxyShortcuts",
+//     srcs: [
+//         "src/**/*.java",
+//         ":LoxyShortcutsContract",
+//     ],
+//     resource_dirs: ["res"],
+//     static_libs: [
+//         "LoxyCommon",
+//         "androidx.core_core",
+//         "androidx.appcompat_appcompat",
+//         "androidx.coordinatorlayout_coordinatorlayout",
+//         "com.google.android.material_material",
+//     ],
+//     platform_apis: true,
+//     certificate: "platform",
+//     product_specific: true,
+//     optimize: {
+//         enabled: false,
+//     },
+// }
