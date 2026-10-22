@@ -5,6 +5,7 @@
 package com.loxy.services;
 
 import android.app.Notification;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Person;
 import android.content.Context;
@@ -22,24 +23,32 @@ import android.widget.RemoteViews;
 import java.lang.reflect.Field;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
- * One ongoing notification shown as a "live activity" in the capsule: screen recording,
- * a timer / stopwatch (or any other ongoing chronometer), navigation, and calls of apps that do
- * not go through Telecom (Notification.CallStyle). Everything comes from the notification itself.
+ * One notification shown as a "live activity" in the capsule. Any app can bring one:
+ *  - Live Updates: promoted ongoing notifications (FLAG_PROMOTED_ONGOING) and
+ *    Notification.ProgressStyle with its segments and points;
+ *  - ongoing / foreground service notifications, with or without progress or a chronometer;
+ *  - notifications a NotiStar "highlight" filter matched.
+ * Special templates: screen recording, timer / stopwatch (any ongoing chronometer), navigation,
+ * calls of apps that do not go through Telecom (Notification.CallStyle) and a ringing alarm.
+ * Everything else uses the generic template. All values come from the notification itself.
  * Immutable; a new instance is parsed for every post of the notification.
  */
 final class LiveActivity {
     /** SystemUI's screen recorder (RecordingService / ScreenRecordingServiceNotificationInteractor). */
     static final String SYSUI_PACKAGE = "com.android.systemui";
     static final String SCREEN_RECORD_CHANNEL = "screen_record";
-    /** At most this many notification actions are offered in the expanded capsule. */
-    private static final int MAX_ACTIONS = 3;
+    /** Notification.Builder keeps at most 3 action buttons; CallStyle may add its own. */
+    private static final int MAX_ACTIONS = 5;
+    /** Importance unknown (no ranking available). */
+    static final int IMPORTANCE_UNKNOWN = Integer.MIN_VALUE;
 
     final String key;
     final String pkg;
-    /** {@link IslandController#KIND_REC}, KIND_TIMER, KIND_NAV or KIND_CALL. */
+    /** {@link IslandController#KIND_REC}, KIND_TIMER, KIND_NAV, KIND_CALL, KIND_ALARM, KIND_GENERIC. */
     final int kind;
     final long postTime;
     final PendingIntent contentIntent;
@@ -50,9 +59,36 @@ final class LiveActivity {
     final Drawable icon;
     /** True for a monochrome notification icon tinted white (drawn without a squircle clip). */
     final boolean iconTinted;
-    /** The notification's own actions with a title and an intent (at most {@link #MAX_ACTIONS}). */
+    /** The notification's own actions with a title and an intent (no inline reply). */
     final List<Notification.Action> actions;
     private final String mIconKey;
+
+    // Generic template (filled for every kind).
+    /** EXTRA_TITLE, or the app label. */
+    final CharSequence title;
+    /** EXTRA_BIG_TEXT, else EXTRA_TEXT. */
+    final CharSequence body;
+    final CharSequence subText;
+    /** Notification.Builder#setShortCriticalText: what a status chip shows. */
+    final CharSequence shortText;
+    final boolean hasProgress;
+    final int progress;
+    final int progressMax;
+    final boolean indeterminate;
+    /** ProgressStyle segments (lengths in progress units) and their colours (0 = app colour). */
+    final int[] segLengths;
+    final int[] segColors;
+    /** ProgressStyle points (positions in progress units) and their colours (0 = app colour). */
+    final int[] pointPositions;
+    final int[] pointColors;
+    /** App colour for the dark capsule (notification colour or icon colour), 0 = use accent. */
+    final int color;
+    /** FLAG_PROMOTED_ONGOING: the system made this a Live Update. */
+    final boolean promoted;
+    /** A NotiStar "highlight" keyword matched. */
+    final boolean highlighted;
+    /** loxy_island_apps says "compact": never opens beyond the compact capsule. */
+    final boolean compactOnly;
 
     // Chronometer: the shown value is (now - base), or (base - now) when counting down.
     private final long mBase;
@@ -79,8 +115,24 @@ final class LiveActivity {
         this.label = b.label;
         this.icon = b.icon;
         this.iconTinted = b.iconTinted;
-        this.actions = b.actions;
+        this.actions = Collections.unmodifiableList(b.actions);
         mIconKey = b.iconKey;
+        this.title = b.title;
+        this.body = b.body;
+        this.subText = b.subText;
+        this.shortText = b.shortText;
+        this.hasProgress = b.hasProgress;
+        this.progress = b.progress;
+        this.progressMax = b.progressMax;
+        this.indeterminate = b.indeterminate;
+        this.segLengths = b.segLengths;
+        this.segColors = b.segColors;
+        this.pointPositions = b.pointPositions;
+        this.pointColors = b.pointColors;
+        this.color = b.color;
+        this.promoted = b.promoted;
+        this.highlighted = b.highlighted;
+        this.compactOnly = b.compactOnly;
         mBase = b.base;
         mWallClock = b.wallClock;
         mCountDown = b.countDown;
@@ -94,14 +146,31 @@ final class LiveActivity {
     }
 
     private static final class Builder {
-        StatusBarNotification sbn;
+        final Context ctx;
+        final StatusBarNotification sbn;
         int kind;
         CharSequence text;
         CharSequence label;
         Drawable icon;
         boolean iconTinted;
         String iconKey;
-        List<Notification.Action> actions = new ArrayList<>();
+        final List<Notification.Action> actions = new ArrayList<>();
+        CharSequence title;
+        CharSequence body;
+        CharSequence subText;
+        CharSequence shortText;
+        boolean hasProgress;
+        int progress;
+        int progressMax;
+        boolean indeterminate;
+        int[] segLengths = new int[0];
+        int[] segColors = new int[0];
+        int[] pointPositions = new int[0];
+        int[] pointColors = new int[0];
+        int color;
+        boolean promoted;
+        boolean highlighted;
+        boolean compactOnly;
         long base;
         boolean wallClock = true;
         boolean countDown;
@@ -113,11 +182,26 @@ final class LiveActivity {
         PendingIntent answer;
         PendingIntent decline;
 
-        Builder(Context ctx, StatusBarNotification sbn, int kind) {
+        Builder(Context ctx, StatusBarNotification sbn, int kind, boolean highlighted,
+                boolean compactOnly) {
+            this.ctx = ctx;
             this.sbn = sbn;
             this.kind = kind;
+            this.highlighted = highlighted;
+            this.compactOnly = compactOnly;
             this.label = appLabel(ctx, sbn.getPackageName());
             Notification n = sbn.getNotification();
+            Bundle ex = n.extras != null ? n.extras : Bundle.EMPTY;
+            promoted = (n.flags & Notification.FLAG_PROMOTED_ONGOING) != 0;
+            CharSequence t = ex.getCharSequence(Notification.EXTRA_TITLE);
+            if (TextUtils.isEmpty(t)) t = ex.getCharSequence(Notification.EXTRA_TITLE_BIG);
+            title = TextUtils.isEmpty(t) ? label : t;
+            CharSequence big = ex.getCharSequence(Notification.EXTRA_BIG_TEXT);
+            body = !TextUtils.isEmpty(big) ? big : ex.getCharSequence(Notification.EXTRA_TEXT);
+            subText = ex.getCharSequence(Notification.EXTRA_SUB_TEXT);
+            String critical = ex.getString(Notification.EXTRA_SHORT_CRITICAL_TEXT);
+            shortText = TextUtils.isEmpty(critical) ? null : critical;
+            progress(n, ex);
             if (n.actions != null) {
                 for (Notification.Action a : n.actions) {
                     if (a == null || a.actionIntent == null || TextUtils.isEmpty(a.title)) continue;
@@ -127,6 +211,49 @@ final class LiveActivity {
                     if (actions.size() >= MAX_ACTIONS) break;
                 }
             }
+        }
+
+        /** Progress from the standard extras; ProgressStyle adds segments and points. */
+        private void progress(Notification n, Bundle ex) {
+            int max = ex.getInt(Notification.EXTRA_PROGRESS_MAX, 0);
+            int value = ex.getInt(Notification.EXTRA_PROGRESS, 0);
+            indeterminate = ex.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false);
+            boolean style = false;
+            try {
+                style = n.isStyle(Notification.ProgressStyle.class);
+            } catch (RuntimeException ignored) {
+                // not a ProgressStyle
+            }
+            if (style) {
+                List<Notification.ProgressStyle.Segment> segs =
+                        Notification.ProgressStyle.getProgressSegmentsFromBundleList(
+                                ex.getParcelableArrayList(Notification.EXTRA_PROGRESS_SEGMENTS,
+                                        Bundle.class));
+                List<Notification.ProgressStyle.Point> pts =
+                        Notification.ProgressStyle.getProgressPointsFromBundleList(
+                                ex.getParcelableArrayList(Notification.EXTRA_PROGRESS_POINTS,
+                                        Bundle.class));
+                segLengths = new int[segs.size()];
+                segColors = new int[segs.size()];
+                int sum = 0;
+                for (int i = 0; i < segs.size(); i++) {
+                    segLengths[i] = segs.get(i).getLength();
+                    segColors[i] = AppColors.forDarkSurface(segs.get(i).getColor());
+                    sum += Math.max(0, segLengths[i]);
+                }
+                pointPositions = new int[pts.size()];
+                pointColors = new int[pts.size()];
+                for (int i = 0; i < pts.size(); i++) {
+                    pointPositions[i] = pts.get(i).getPosition();
+                    pointColors[i] = AppColors.forDarkSurface(pts.get(i).getColor());
+                }
+                if (max <= 0) max = sum > 0 ? sum : 100;
+                hasProgress = true;
+            } else {
+                hasProgress = max > 0 || indeterminate;
+            }
+            progressMax = Math.max(0, max);
+            progress = Math.max(0, Math.min(value, Math.max(0, max)));
         }
 
         Builder time(long base, boolean wallClock, boolean countDown, boolean running,
@@ -141,6 +268,11 @@ final class LiveActivity {
         }
 
         LiveActivity build() {
+            Notification n = sbn.getNotification();
+            // Only the launcher icon speaks for the app (not a caller photo or a manoeuvre).
+            boolean appIcon = !iconTinted && iconKey != null && iconKey.startsWith("app:");
+            color = AppColors.resolve(ctx, sbn.getPackageName(), n.color,
+                    appIcon ? icon : null);
             return new LiveActivity(this);
         }
     }
@@ -148,20 +280,23 @@ final class LiveActivity {
     /**
      * Parses {@code sbn}; returns null when it is not a live activity. {@code previous} is the
      * last parsed version of the same notification (its icon is reused when unchanged).
+     * {@code importance} is the channel importance from the listener's ranking (or
+     * {@link #IMPORTANCE_UNKNOWN}); {@code highlighted} makes any notification an activity.
      */
-    static LiveActivity from(Context ctx, StatusBarNotification sbn, LiveActivity previous) {
+    static LiveActivity from(Context ctx, StatusBarNotification sbn, LiveActivity previous,
+            int importance, boolean highlighted, boolean compactOnly) {
         Notification n = sbn.getNotification();
         if (n == null) return null;
         String pkg = sbn.getPackageName();
         if (ctx.getPackageName().equals(pkg)) return null;
-        if ((n.flags & (Notification.FLAG_ONGOING_EVENT | Notification.FLAG_FOREGROUND_SERVICE))
-                == 0) {
-            return null;
-        }
         if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return null;
         Bundle ex = n.extras != null ? n.extras : Bundle.EMPTY;
         // Media sessions have their own capsule content (artwork + controls).
         if (ex.containsKey(Notification.EXTRA_MEDIA_SESSION)) return null;
+        boolean ongoing = (n.flags & Notification.FLAG_ONGOING_EVENT) != 0;
+        boolean fgs = (n.flags & Notification.FLAG_FOREGROUND_SERVICE) != 0;
+        boolean promoted = (n.flags & Notification.FLAG_PROMOTED_ONGOING) != 0;
+        if (!ongoing && !fgs && !promoted && !highlighted) return null;
 
         // getWhen() maps the legacy "0" to the creation time, like SystemUI's chronometer does.
         long when = n.getWhen();
@@ -170,21 +305,22 @@ final class LiveActivity {
             // Only the running recording carries a chronometer; "processing" and error
             // notifications on the same channel are not live activities.
             if (!chrono) return null;
-            return new Builder(ctx, sbn, IslandController.KIND_REC)
+            return new Builder(ctx, sbn, IslandController.KIND_REC, highlighted, compactOnly)
                     .time(when, true, false, true, 0).build();
         }
         if (Notification.CATEGORY_CALL.equals(n.category)
                 || n.isStyle(Notification.CallStyle.class)) {
-            return call(ctx, sbn, ex, when, chrono, previous);
+            return call(ctx, sbn, ex, when, chrono, previous, highlighted, compactOnly);
         }
         if (chrono) {
             // Standard chronometer (clock apps using setUsesChronometer, workouts...):
             // the base is the notification's when field (wall clock).
             boolean down = ex.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN, false);
-            return timer(ctx, sbn, ex, when, true, down, true, previous);
+            return timer(ctx, sbn, ex, when, true, down, true, previous, highlighted,
+                    compactOnly);
         }
         if (Notification.CATEGORY_NAVIGATION.equals(n.category)) {
-            return navigation(ctx, sbn, ex, previous);
+            return navigation(ctx, sbn, ex, previous, highlighted, compactOnly);
         }
         // AOSP DeskClock (timers: category "alarm", stopwatch: no category) does not use the
         // chronometer extras; it puts a Chronometer into a custom content view instead.
@@ -192,14 +328,46 @@ final class LiveActivity {
         if (c == null) c = chronometerIn(n.bigContentView);
         if (c == null) c = chronometerIn(n.headsUpContentView);
         if (c != null) {
-            return timer(ctx, sbn, ex, c.base, c.wallClock, c.countDown, c.started, previous);
+            return timer(ctx, sbn, ex, c.base, c.wallClock, c.countDown, c.started, previous,
+                    highlighted, compactOnly);
         }
-        return null;
+        // A ringing alarm: DeskClock's alarm notification is an ongoing "alarm" with a full
+        // screen intent (or insistent sound) and Snooze / Dismiss actions.
+        if (Notification.CATEGORY_ALARM.equals(n.category)
+                && (n.fullScreenIntent != null || (n.flags & Notification.FLAG_INSISTENT) != 0)) {
+            Builder b = new Builder(ctx, sbn, IslandController.KIND_ALARM, highlighted,
+                    compactOnly);
+            b.text = b.title;
+            appIconInto(ctx, sbn, previous, b);
+            return b.build();
+        }
+        return generic(ctx, sbn, previous, importance, highlighted, compactOnly);
+    }
+
+    /** Any other app: the generic template. */
+    private static LiveActivity generic(Context ctx, StatusBarNotification sbn,
+            LiveActivity previous, int importance, boolean highlighted, boolean compactOnly) {
+        String pkg = sbn.getPackageName();
+        if (!highlighted) {
+            // Plain ongoing notifications of the platform itself are status, not activities
+            // (USB debugging, charging over USB, SystemUI's own services).
+            if ("android".equals(pkg) || SYSUI_PACKAGE.equals(pkg)) return null;
+            // Minimised channels stay out of sight in the shade, so they do here too.
+            if (importance != IMPORTANCE_UNKNOWN
+                    && importance < NotificationManager.IMPORTANCE_LOW) {
+                return null;
+            }
+        }
+        Builder b = new Builder(ctx, sbn, IslandController.KIND_GENERIC, highlighted, compactOnly);
+        if (TextUtils.isEmpty(b.title) && TextUtils.isEmpty(b.body)) return null;
+        b.text = b.title;
+        appIconInto(ctx, sbn, previous, b);
+        return b.build();
     }
 
     private static LiveActivity timer(Context ctx, StatusBarNotification sbn, Bundle ex,
             long base, boolean wallClock, boolean countDown, boolean running,
-            LiveActivity previous) {
+            LiveActivity previous, boolean highlighted, boolean compactOnly) {
         long frozen = 0;
         if (!running) {
             // A stopped Chronometer keeps the value it had when the notification was shown.
@@ -208,7 +376,7 @@ final class LiveActivity {
                             - Math.max(0L, System.currentTimeMillis() - sbn.getPostTime());
             frozen = countDown ? base - nowAtPost : nowAtPost - base;
         }
-        Builder b = new Builder(ctx, sbn, IslandController.KIND_TIMER)
+        Builder b = new Builder(ctx, sbn, IslandController.KIND_TIMER, highlighted, compactOnly)
                 .time(base, wallClock, countDown, running, frozen);
         CharSequence title = ex.getCharSequence(Notification.EXTRA_TITLE);
         b.text = TextUtils.isEmpty(title) ? null : title;
@@ -217,9 +385,9 @@ final class LiveActivity {
     }
 
     private static LiveActivity navigation(Context ctx, StatusBarNotification sbn, Bundle ex,
-            LiveActivity previous) {
+            LiveActivity previous, boolean highlighted, boolean compactOnly) {
         Notification n = sbn.getNotification();
-        Builder b = new Builder(ctx, sbn, IslandController.KIND_NAV);
+        Builder b = new Builder(ctx, sbn, IslandController.KIND_NAV, highlighted, compactOnly);
         CharSequence text = ex.getCharSequence(Notification.EXTRA_TITLE);
         if (TextUtils.isEmpty(text)) text = ex.getCharSequence(Notification.EXTRA_TEXT);
         if (TextUtils.isEmpty(text)) text = b.label;
@@ -239,9 +407,10 @@ final class LiveActivity {
     }
 
     private static LiveActivity call(Context ctx, StatusBarNotification sbn, Bundle ex,
-            long when, boolean chrono, LiveActivity previous) {
+            long when, boolean chrono, LiveActivity previous, boolean highlighted,
+            boolean compactOnly) {
         Notification n = sbn.getNotification();
-        Builder b = new Builder(ctx, sbn, IslandController.KIND_CALL);
+        Builder b = new Builder(ctx, sbn, IslandController.KIND_CALL, highlighted, compactOnly);
         CharSequence name = null;
         Person person = ex.getParcelable(Notification.EXTRA_CALL_PERSON, Person.class);
         if (person != null) name = person.getName();
@@ -303,6 +472,29 @@ final class LiveActivity {
         b.iconTinted = true;
     }
 
+    /**
+     * Capsule priority: a higher value is shown first (calls, a ringing alarm, highlighted
+     * notifications, recording, timers, navigation, Live Updates / progress, then plain
+     * ongoing notifications). Media sits between the last two (IslandController).
+     */
+    int priority() {
+        switch (kind) {
+            case IslandController.KIND_CALL:
+                return 100;
+            case IslandController.KIND_ALARM:
+                return 90;
+            case IslandController.KIND_REC:
+                return 70;
+            case IslandController.KIND_TIMER:
+                return highlighted ? 80 : 60;
+            case IslandController.KIND_NAV:
+                return highlighted ? 80 : 50;
+            default:
+                if (highlighted) return 80;
+                return (promoted || hasProgress) ? 40 : 20;
+        }
+    }
+
     boolean hasTime() {
         return mHasTime;
     }
@@ -313,6 +505,12 @@ final class LiveActivity {
 
     boolean isCountDown() {
         return mCountDown;
+    }
+
+    /** Progress 0..1, or -1 when there is no determinate progress. */
+    float progressFraction() {
+        if (!hasProgress || indeterminate || progressMax <= 0) return -1f;
+        return Math.max(0f, Math.min(1f, progress / (float) progressMax));
     }
 
     /** The value a Chronometer would show right now, in ms. */
