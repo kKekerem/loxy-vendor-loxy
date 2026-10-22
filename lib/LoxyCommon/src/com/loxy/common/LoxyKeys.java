@@ -195,6 +195,17 @@ public final class LoxyKeys {
     public static final String SAVED_THEMES = "loxy_saved_themes";    // JSON [{name, keys: {k: v}}]
     public static final String UNLOCK_EFFECT = "loxy_unlock_effect";  // none|swirl|curtain|ripple|mosaic|wave
 
+    // ---------------------------------------------------------------- 22 Oct: animations, wake, back tap, shortcuts
+    public static final String FACE_ANIM = "loxy_face_anim";          // face unlock animation variant id (>= 5 variants)
+    public static final String BUTTON_ANIM = "loxy_button_anim";      // hardware button press effect variant id, "off"
+    public static final String LIFT_TO_WAKE = "loxy_lift_to_wake";    // 0/1 (1)
+    public static final String LIFT_SENSITIVITY = "loxy_lift_sensitivity"; // 0..100 (50)
+    public static final String DOUBLE_TAP_WAKE = "loxy_double_tap_wake";   // 0/1 (1) where the hardware allows it
+    public static final String BACK_TAP = "loxy_back_tap";            // JSON {"double": action, "triple": action}
+    public static final String BACK_TAP_SENSITIVITY = "loxy_back_tap_sensitivity"; // 0..100 (50)
+    public static final String BADGE_STYLE = "loxy_badge_style";      // number|dot|off (number, like One UI)
+    // Gesture/back-tap actions may also be "shortcut:<id>" to run a Kestirmeler (Shortcuts app) shortcut.
+
     // ---------------------------------------------------------------- boot
     public static final String BOOT_FLOW = "loxy_boot_flow";              // stable|instant
     public static final String BOOTANIM_CHOICE = "loxy_bootanim";         // builtin|custom
