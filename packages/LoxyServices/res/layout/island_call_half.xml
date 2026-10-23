@@ -12,7 +12,7 @@
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="16dp"
-    android:paddingEnd="4dp">
+    android:paddingEnd="12dp">
 
     <LinearLayout
         android:id="@+id/island_start"
@@ -65,8 +65,13 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/island_mute"
             style="@style/Widget.LoxyIsland.IconButton.Tonal"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:insetLeft="0dp"
+            android:insetTop="0dp"
+            android:insetRight="0dp"
+            android:insetBottom="0dp"
+            app:cornerRadius="20dp"
             android:checkable="true"
             android:contentDescription="@string/island_call_mute"
             app:icon="@drawable/ic_island_mic" />
@@ -74,8 +79,14 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/island_answer"
             style="@style/Widget.LoxyIsland.IconButton.Filled"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:insetLeft="0dp"
+            android:insetTop="0dp"
+            android:insetRight="0dp"
+            android:insetBottom="0dp"
+            app:cornerRadius="20dp"
             android:contentDescription="@string/island_call_answer"
             android:visibility="gone"
             app:backgroundTint="@color/island_positive"
@@ -85,8 +96,14 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/island_hangup"
             style="@style/Widget.LoxyIsland.IconButton.Filled"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:insetLeft="0dp"
+            android:insetTop="0dp"
+            android:insetRight="0dp"
+            android:insetBottom="0dp"
+            app:cornerRadius="20dp"
             android:contentDescription="@string/island_call_end"
             app:backgroundTint="?attr/colorError"
             app:icon="@drawable/ic_island_call_end"
