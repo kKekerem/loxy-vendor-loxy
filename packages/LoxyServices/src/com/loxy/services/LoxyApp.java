@@ -96,6 +96,8 @@ public class LoxyApp extends Application {
                 mTheme.start();
                 // Subject layer of the lock wallpaper for the glass clock's depth effect.
                 new DepthMaskController(this, mWorker).start();
+                // The Loxy accent (blue by default) as the dynamic colour seed.
+                new AccentController(this, mWorker).start();
                 mBootAnim = new BootAnimStager(this, mWorker);
                 mBootAnim.start();
                 mQuality = new QualityGovernor(this, mWorker);

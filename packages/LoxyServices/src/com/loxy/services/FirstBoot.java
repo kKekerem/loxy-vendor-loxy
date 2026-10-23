@@ -13,11 +13,11 @@ import com.loxy.common.LoxyKeys;
 
 /** One-time factory defaults that cannot be expressed as resource overlays. */
 final class FirstBoot {
-    private static final int BOOT_VERSION = 3;
+    private static final int BOOT_VERSION = 4;
     /** Default accent (user decision 23 Oct): blue in light and dark mode, 0xFF387AFF. */
     static final int DEFAULT_ACCENT = 0xFF387AFF;
-    /** Default icon pack (user decision 23 Oct): Delta Icons on One UI squircles. */
-    static final String DEFAULT_ICON_PACK = "website.leifs.delta.foss";
+    /** Default icon pack (user decision 23 Oct): none, the apps' own icons on One UI squircles. */
+    static final String DEFAULT_ICON_PACK = "";
     private FirstBoot() {}
 
     static void applyIfNeeded(Context context) {
@@ -51,6 +51,9 @@ final class FirstBoot {
         // Always-on display by default: the power key goes to AOD, the proximity sensor (pocket)
         // turns the screen fully off (SystemUI DozeTriggers pauses AOD while covered).
         putIfMissing(cr, Settings.Secure.DOZE_ALWAYS_ON, "1");
+        // AOD shows the dimmed wallpaper behind the clock (iOS-like AOD <-> lock screen).
+        putIfMissing(cr, Settings.Secure.DOZE_ALWAYS_ON_WALLPAPER_ENABLED, "1");
+        putIfMissing(cr, LoxyKeys.AOD_STYLE, "dim_wallpaper");
         // The Loxy glass clock (real glass numerals with the depth effect) on the lock screen.
         if (Settings.Secure.getString(cr, LoxyKeys.CLOCK_STYLE) == null) {
             Settings.Secure.putString(cr, LoxyKeys.CLOCK_STYLE, "LOXY_GLASS");
@@ -85,10 +88,10 @@ final class FirstBoot {
                 json.put(font, "com.loxy.overlay.font.flex");
                 changed = true;
             }
-            // CONTENT keeps the accent itself as the primary colour and a blue secondary.
+            // VIBRANT: the accent (blue by default) stays vivid; AccentController keeps it.
             final String style = "android.theme.customization.theme_style";
             if (!json.has(style)) {
-                json.put(style, "CONTENT");
+                json.put(style, "VIBRANT");
                 changed = true;
             }
             if (changed) Settings.Secure.putString(cr, key, json.toString());

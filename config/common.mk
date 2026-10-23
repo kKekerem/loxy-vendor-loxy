@@ -32,7 +32,6 @@ PRODUCT_PACKAGES += \
     loxy_shutdownanimation \
     loxy_fonts_customization.xml \
     Lawnicons \
-    DeltaIcons \
     GoogleDialer \
     GoogleContacts \
     GoogleMessages \

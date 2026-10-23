@@ -37,7 +37,6 @@ android_filesystem_defaults {
         "loxy_shutdownanimation",
         "loxy_fonts_customization.xml",
         "Lawnicons",
-        "DeltaIcons",
         "GoogleDialer",
         "GoogleContacts",
         "GoogleMessages",
