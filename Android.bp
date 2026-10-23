@@ -284,10 +284,13 @@ prebuilt_etc {
 }
 
 // Lawnicons 2.19.0 (Apache-2.0), the bundled icon pack. Kept with its own signature.
+// targetSdk >= 30: signed with APK signature v2, so the build must not touch it
+// (preprocessed: already zipaligned, no compressed JNI libs).
 android_app_import {
     name: "Lawnicons",
     apk: "prebuilt/apps/Lawnicons/Lawnicons.apk",
     presigned: true,
+    preprocessed: true,
     product_specific: true,
     dex_preopt: {
         enabled: false,
