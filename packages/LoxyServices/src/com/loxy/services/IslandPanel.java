@@ -473,6 +473,14 @@ final class IslandPanel {
         return mStart != null && mGap != null && mEnd != null;
     }
 
+    /** Natural (unclipped) width of the start wing, e.g. the caller and the call time. */
+    int startNaturalWidth() {
+        if (mStart == null || mStart.getVisibility() == View.GONE) return 0;
+        int unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        mStart.measure(unspecified, unspecified);
+        return mStart.getMeasuredWidth();
+    }
+
     /** Natural (unclipped) width of the end wing, e.g. the "Gelen arama" label; 0 if none. */
     int endNaturalWidth() {
         if (mEnd == null || mEnd.getVisibility() == View.GONE) return 0;

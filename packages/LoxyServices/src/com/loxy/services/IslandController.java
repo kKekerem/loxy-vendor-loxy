@@ -685,13 +685,18 @@ final class IslandController implements LiveActivityListener.Callback,
     private List<Content> activities() {
         List<Content> list = new ArrayList<>();
         Content call = new Content();
-        if (fillCall(call) && shows(KIND_CALL)) {
+        boolean inCall = fillCall(call);
+        if (inCall && shows(KIND_CALL)) {
             call.id = "call";
             call.priority = CALL_PRIORITY;
             list.add(call);
         }
+        // During a call the dialer's own ongoing call notification is the same call: never show
+        // it a second time (as a split bubble) next to the call itself.
+        String dialer = inCall ? defaultDialer() : null;
         for (LiveActivity a : LiveActivityListener.activities()) {
             if (a.kind == KIND_CALL) continue; // the top call notification is in fillCall
+            if (dialer != null && dialer.equals(a.pkg)) continue;
             if (!shows(a.kind)) continue;
             Content c = new Content();
             c.kind = a.kind;
@@ -712,6 +717,16 @@ final class IslandController implements LiveActivityListener.Callback,
             list.add(at, media);
         }
         return list;
+    }
+
+    private String defaultDialer() {
+        try {
+            android.telecom.TelecomManager tm =
+                    mContext.getSystemService(android.telecom.TelecomManager.class);
+            return tm == null ? null : tm.getDefaultDialerPackage();
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private static Content find(List<Content> list, String id) {
@@ -1699,7 +1714,17 @@ final class IslandController implements LiveActivityListener.Callback,
             } else if (mStage == STAGE_HALF) {
                 w = compactWidth(gap) * HALF_SCALE;
                 // Wide enough for the controls (a call: name, time, mute and end buttons).
-                if (mPanel != null) w = Math.max(w, mPanel.naturalWidth());
+                // Around a camera hole the content is split into two wings: each side of the
+                // camera must hold the wider wing, so the island stays centred on the camera.
+                if (mPanel != null) {
+                    if (gap > 0 && mPanel.hasWings()) {
+                        float wing = Math.max(mPanel.startNaturalWidth(), mPanel.endNaturalWidth());
+                        float pads = mPanel.root.getPaddingLeft() + mPanel.root.getPaddingRight();
+                        w = Math.max(w, gap + 2 * (wing + GAP_PAD * d) + pads);
+                    } else {
+                        w = Math.max(w, mPanel.naturalWidth());
+                    }
+                }
                 w = Math.min(w, sw - 2 * FULL_MARGIN * d);
                 h = Math.max(idleHeight(), HALF_HEIGHT * d);
             } else {
