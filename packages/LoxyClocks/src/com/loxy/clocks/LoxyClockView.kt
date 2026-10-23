@@ -43,6 +43,24 @@ class LoxyClockView(
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val datePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+    private val chargePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+
+    // Charging line under the large clock (AOD and lock screen): state, %, power, time to full.
+    private var plugged = false
+    private var batteryLevel = 0
+    private val batteryReceiver =
+        object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context, i: android.content.Intent) {
+                val wasPlugged = plugged
+                plugged = i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0
+                val l = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, 0)
+                val sc = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+                batteryLevel = l * 100 / sc
+                if (wasPlugged != plugged) requestLayout()
+                invalidate()
+            }
+        }
     private val path = Path()
     private val bounds = Rect()
 
@@ -101,12 +119,26 @@ class LoxyClockView(
             cr.registerContentObserver(Settings.Secure.getUriFor(k), false, observer)
         }
         if (style == LoxyClockStyle.GLASS) LoxyGlassBackdrop.get(context).addListener(backdropChanged)
+        if (large) {
+            context.registerReceiver(
+                batteryReceiver,
+                android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED),
+                Context.RECEIVER_NOT_EXPORTED,
+            )
+        }
         reload()
     }
 
     override fun onDetachedFromWindow() {
         context.contentResolver.unregisterContentObserver(observer)
         Choreographer.getInstance().removeFrameCallback(ledCallback)
+        if (large) {
+            try {
+                context.unregisterReceiver(batteryReceiver)
+            } catch (e: IllegalArgumentException) {
+                // not registered
+            }
+        }
         if (style == LoxyClockStyle.GLASS) {
             LoxyGlassBackdrop.get(context).removeListener(backdropChanged)
             numerals.release()
@@ -221,7 +253,7 @@ class LoxyClockView(
         var w = 0f
         for (l in ls) w = max(w, textPaint.measureText(l))
         val fm = textPaint.fontMetrics
-        var h = (fm.descent - fm.ascent) * ls.size
+        var h = (fm.descent - fm.ascent) * ls.size + dateBlock() + chargeBlock()
         if (style == LoxyClockStyle.DOTS) {
             w = dotWidth(time, textSize())
             h = textSize()
@@ -252,16 +284,92 @@ class LoxyClockView(
         }
     }
 
+    /** Date line above the large clock (iOS / One UI), e.g. "Friday, 23 October". */
+    private fun dateText(): String {
+        val pattern =
+            android.text.format.DateFormat.getBestDateTimePattern(
+                java.util.Locale.getDefault(),
+                "EEEEdMMMM",
+            )
+        return android.text.format.DateFormat.format(pattern, System.currentTimeMillis())
+            .toString()
+    }
+
+    private fun dateSize() = max(15f * density, textSize() * 0.13f)
+
+    /** Height the date line takes above the large clock (0 for the small clock). */
+    private fun dateBlock() = if (large) dateSize() * 1.7f else 0f
+
+    /** "Şarj oluyor · %64 · 18 W · 35 dk'da dolu" while plugged in, else null. */
+    private fun chargeText(): String? {
+        if (!large || !plugged) return null
+        val bm = context.getSystemService(android.os.BatteryManager::class.java)
+        val sticky =
+            context.registerReceiver(
+                null,
+                android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED),
+            )
+        val mv = sticky?.getIntExtra(android.os.BatteryManager.EXTRA_VOLTAGE, 0) ?: 0
+        val ua = bm?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: 0
+        val watts = kotlin.math.abs(ua.toLong()) * mv / 1e9f
+        val sb = StringBuilder("Şarj oluyor · %").append(batteryLevel)
+        if (watts >= 0.5f) sb.append(" · ").append(Math.round(watts)).append(" W")
+        val toFull = bm?.computeChargeTimeRemaining() ?: -1L
+        if (toFull > 0 && batteryLevel < 100) {
+            val min = (toFull / 60000L).toInt().coerceAtLeast(1)
+            sb.append(" · ")
+            if (min >= 60) sb.append(min / 60).append(" sa ").append(min % 60).append(" dk'da dolu")
+            else sb.append(min).append(" dk'da dolu")
+        }
+        return sb.toString()
+    }
+
+    private fun chargeBlock() = if (large && plugged) dateSize() * 1.9f else 0f
+
+    private fun drawCharge(canvas: Canvas, aod: Boolean, centerX: Float, baseline: Float) {
+        val t = chargeText() ?: return
+        chargePaint.typeface = Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 500, false)
+        chargePaint.textSize = dateSize() * 0.92f
+        chargePaint.color = Color.argb(if (aod) 190 else 235, 120, 230, 150)
+        chargePaint.textAlign = if (position == "left") Paint.Align.LEFT else Paint.Align.CENTER
+        val x = if (position == "left") 8 * density else centerX
+        canvas.drawText(t, x, baseline, chargePaint)
+    }
+
+    private fun drawDate(canvas: Canvas, aod: Boolean, centerX: Float, baseline: Float) {
+        datePaint.typeface = Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 500, false)
+        datePaint.textSize = dateSize()
+        datePaint.color = Color.argb(if (aod) 175 else 235, 255, 255, 255)
+        datePaint.textAlign = if (position == "left") Paint.Align.LEFT else Paint.Align.CENTER
+        val x = if (position == "left") 8 * density else centerX
+        canvas.drawText(dateText(), x, baseline, datePaint)
+    }
+
     private fun drawText(canvas: Canvas, aod: Boolean) {
         textPaint.typeface = typeface()
         textPaint.textSize = textSize()
         textPaint.shader = null
         textPaint.maskFilter = null
         val ls = lines()
+        val pad = 8 * density
+        // Fit the width: a wide time ("09:39") must never be clipped by the clock area.
+        var widest = 0f
+        for (l in ls) widest = max(widest, textPaint.measureText(l))
+        val room = width - 2 * pad
+        if (widest > room && room > 0f) textPaint.textSize = textPaint.textSize * room / widest
         val fm = textPaint.fontMetrics
         val lineH = fm.descent - fm.ascent
         val totalH = lineH * ls.size
-        var y = (height - totalH) / 2f - fm.ascent
+        // The large clock sits at the top of its area with the date above it (iOS / One UI);
+        // the small clock stays centred in its row.
+        var y =
+            if (large) pad + dateBlock() - fm.ascent - fm.descent * 0.2f
+            else (height - totalH) / 2f - fm.ascent
+        if (large) {
+            drawDate(canvas, aod, width / 2f, pad + dateSize())
+            drawCharge(canvas, aod, width / 2f,
+                y + (ls.size - 1) * lineH + fm.descent + dateSize() * 1.5f)
+        }
         val color = baseColor()
         val alpha = (255 * alphaPct / 100f).toInt()
         if (!aod && style == LoxyClockStyle.GLASS && glass) {
@@ -270,7 +378,7 @@ class LoxyClockView(
             var yy = y
             for (i in ls.indices) {
                 val tw = textPaint.measureText(ls[i])
-                xs[i] = if (position == "left") 8 * density else (width - tw) / 2f
+                xs[i] = if (position == "left") pad else (width - tw) / 2f
                 ys[i] = yy
                 yy += lineH
             }
@@ -280,19 +388,15 @@ class LoxyClockView(
         }
         for (l in ls) {
             val tw = textPaint.measureText(l)
-            val x = if (position == "left") 8 * density else (width - tw) / 2f
+            val x = if (position == "left") pad else (width - tw) / 2f
             if (aod) {
-                // AOD: thin outline only (OLED friendly) or dimmed solid.
-                if (aodStyle == "black" || style == LoxyClockStyle.GLASS) {
-                    strokePaint.strokeWidth = 1.6f * density
-                    strokePaint.color = Color.argb(200, 230, 230, 235)
-                    strokePaint.textSize = textPaint.textSize
-                    strokePaint.typeface = textPaint.typeface
-                    canvas.drawText(l, x, y, strokePaint)
-                } else {
-                    textPaint.color = Color.argb(150, Color.red(color), Color.green(color), Color.blue(color))
-                    canvas.drawText(l, x, y, textPaint)
-                }
+                // AOD: the same clock, solid and dimmed, in the same place as on the lock screen,
+                // so waking up only brightens it (iOS). No outlines: the variable font's
+                // overlapping contours show through a stroke.
+                val a = if (aodStyle == "black") 170 else 215
+                val c = if (style == LoxyClockStyle.GLASS) Color.rgb(240, 240, 245) else color
+                textPaint.color = Color.argb(a, Color.red(c), Color.green(c), Color.blue(c))
+                canvas.drawText(l, x, y, textPaint)
             } else if (style == LoxyClockStyle.GLASS && glass) {
                 // Liquid glass numerals: translucent vertical gradient body,
                 // bright specular rim and a soft tinted refraction glow.
@@ -306,14 +410,6 @@ class LoxyClockView(
                     Shader.TileMode.CLAMP)
                 canvas.drawText(l, x, y, textPaint)
                 textPaint.shader = null
-                strokePaint.strokeWidth = 1.4f * density
-                strokePaint.textSize = textPaint.textSize
-                strokePaint.typeface = textPaint.typeface
-                strokePaint.shader = LinearGradient(0f, y + fm.ascent, 0f, y + fm.descent,
-                    Color.argb(min(255, alpha + 60), 255, 255, 255), Color.argb(40, 255, 255, 255),
-                    Shader.TileMode.CLAMP)
-                canvas.drawText(l, x, y, strokePaint)
-                strokePaint.shader = null
             } else {
                 textPaint.color = Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
                 if (style == LoxyClockStyle.CYBER) {
