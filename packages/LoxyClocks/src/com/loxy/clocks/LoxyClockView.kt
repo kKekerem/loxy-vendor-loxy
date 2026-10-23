@@ -74,6 +74,10 @@ class LoxyClockView(
         override fun onChange(selfChange: Boolean) = reload()
     }
 
+    // Real glass numerals over the lock wallpaper, with the depth effect (LoxyGlassNumerals).
+    private val numerals = LoxyGlassNumerals(this)
+    private val backdropChanged = Runnable { invalidate() }
+
     private var ledStart = 0L
     private var ledTick = 0L
     private val ledCallback = object : Choreographer.FrameCallback {
@@ -96,12 +100,17 @@ class LoxyClockView(
         for (k in WATCHED) {
             cr.registerContentObserver(Settings.Secure.getUriFor(k), false, observer)
         }
+        if (style == LoxyClockStyle.GLASS) LoxyGlassBackdrop.get(context).addListener(backdropChanged)
         reload()
     }
 
     override fun onDetachedFromWindow() {
         context.contentResolver.unregisterContentObserver(observer)
         Choreographer.getInstance().removeFrameCallback(ledCallback)
+        if (style == LoxyClockStyle.GLASS) {
+            LoxyGlassBackdrop.get(context).removeListener(backdropChanged)
+            numerals.release()
+        }
         super.onDetachedFromWindow()
     }
 
@@ -255,6 +264,20 @@ class LoxyClockView(
         var y = (height - totalH) / 2f - fm.ascent
         val color = baseColor()
         val alpha = (255 * alphaPct / 100f).toInt()
+        if (!aod && style == LoxyClockStyle.GLASS && glass) {
+            val xs = FloatArray(ls.size)
+            val ys = FloatArray(ls.size)
+            var yy = y
+            for (i in ls.indices) {
+                val tw = textPaint.measureText(ls[i])
+                xs[i] = if (position == "left") 8 * density else (width - tw) / 2f
+                ys[i] = yy
+                yy += lineH
+            }
+            // Real glass (refracting the wallpaper) with depth; the gradient below is the
+            // fallback until the wallpaper is loaded.
+            if (numerals.draw(canvas, ls, xs, ys, textPaint, alpha / 255f, color)) return
+        }
         for (l in ls) {
             val tw = textPaint.measureText(l)
             val x = if (position == "left") 8 * density else (width - tw) / 2f

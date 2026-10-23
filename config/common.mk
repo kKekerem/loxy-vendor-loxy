@@ -42,6 +42,24 @@ PRODUCT_PACKAGES += \
     privapp-permissions-loxy-google.xml \
     default-permissions-loxy-google.xml \
     sysconfig-loxy-google.xml \
+    loxy_depth_extra_fluid_crystal_dark \
+    loxy_depth_extra_prism_crystal_light \
+    loxy_depth_extra_spatial_ribbon_dark \
+    loxy_depth_pair00_pearl_wave_dark \
+    loxy_depth_pair00_pearl_wave_light \
+    loxy_depth_pair01_loxy_genesis_dark \
+    loxy_depth_pair01_loxy_genesis_light \
+    loxy_depth_pair02_fluid_void_dark \
+    loxy_depth_pair02_fluid_void_light \
+    loxy_depth_pair03_prismatic_caustics_dark \
+    loxy_depth_pair03_prismatic_caustics_light \
+    loxy_depth_pair04_geometric_obsidian_dark \
+    loxy_depth_pair04_geometric_obsidian_light \
+    loxy_depth_pair05_spectral_aurora_dark \
+    loxy_depth_pair05_spectral_aurora_light \
+    loxy_depth_pair06_matrix_dark \
+    loxy_depth_pair06_matrix_light \
+    loxy_deeplab_v3.tflite \
     loxy_wall_extra_fluid_crystal_dark \
     loxy_wall_extra_prism_crystal_light \
     loxy_wall_extra_spatial_ribbon_dark \

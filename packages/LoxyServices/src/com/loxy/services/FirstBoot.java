@@ -51,6 +51,13 @@ final class FirstBoot {
         // Always-on display by default: the power key goes to AOD, the proximity sensor (pocket)
         // turns the screen fully off (SystemUI DozeTriggers pauses AOD while covered).
         putIfMissing(cr, Settings.Secure.DOZE_ALWAYS_ON, "1");
+        // The Loxy glass clock (real glass numerals with the depth effect) on the lock screen.
+        if (Settings.Secure.getString(cr, LoxyKeys.CLOCK_STYLE) == null) {
+            Settings.Secure.putString(cr, LoxyKeys.CLOCK_STYLE, "LOXY_GLASS");
+            Settings.Secure.putString(cr, "lock_screen_custom_clock_face",
+                    "{\"clockId\":\"LOXY_GLASS\",\"_applied_timestamp\":"
+                            + System.currentTimeMillis() + "}");
+        }
         Settings.Secure.putString(cr, LoxyKeys.SB_BATTERY_STYLE, "pill");
         Settings.Secure.putString(cr, LoxyKeys.SB_BATTERY_PERCENT, "1");
         // Default wallpaper pair: Loxy Genesis (Black + Crystal / White + Crystal follow theme).
