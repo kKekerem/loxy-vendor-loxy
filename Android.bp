@@ -37,6 +37,16 @@ android_filesystem_defaults {
         "loxy_shutdownanimation",
         "loxy_fonts_customization.xml",
         "Lawnicons",
+        "DeltaIcons",
+        "GoogleDialer",
+        "GoogleContacts",
+        "GoogleMessages",
+        "GoogleCalendar",
+        "GooglePhotos",
+        "GoogleClock",
+        "privapp-permissions-loxy-google.xml",
+        "default-permissions-loxy-google.xml",
+        "sysconfig-loxy-google.xml",
         "loxy_wall_extra_fluid_crystal_dark",
         "loxy_wall_extra_prism_crystal_light",
         "loxy_wall_extra_spatial_ribbon_dark",
@@ -292,6 +302,123 @@ android_app_import {
     presigned: true,
     preprocessed: true,
     product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+// Delta Icons 2.20.0 FOSS (GPL-3.0 code, CC BY-SA 4.0 icons), the default colored icon pack.
+android_app_import {
+    name: "DeltaIcons",
+    apk: "prebuilt/apps/DeltaIcons/DeltaIcons.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-loxy-google.xml",
+    src: "config/google/privapp-permissions-loxy-google.xml",
+    sub_dir: "permissions",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "default-permissions-loxy-google.xml",
+    src: "config/google/default-permissions-loxy-google.xml",
+    sub_dir: "default-permissions",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "sysconfig-loxy-google.xml",
+    src: "config/google/sysconfig-loxy-google.xml",
+    sub_dir: "sysconfig",
+    product_specific: true,
+}
+
+android_app_import {
+    name: "GoogleDialer",
+    apk: "prebuilt/google/GoogleDialer.apk",
+    presigned: true,
+    preprocessed: true,
+    privileged: true,
+    product_specific: true,
+    overrides: ["Dialer"],
+    enforce_uses_libs: false,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "GoogleContacts",
+    apk: "prebuilt/google/GoogleContacts.apk",
+    presigned: true,
+    preprocessed: true,
+    privileged: false,
+    product_specific: true,
+    overrides: ["Contacts"],
+    enforce_uses_libs: false,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "GoogleMessages",
+    apk: "prebuilt/google/GoogleMessages.apk",
+    presigned: true,
+    preprocessed: true,
+    privileged: true,
+    product_specific: true,
+    overrides: ["messaging"],
+    enforce_uses_libs: false,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "GoogleCalendar",
+    apk: "prebuilt/google/GoogleCalendar.apk",
+    presigned: true,
+    preprocessed: true,
+    privileged: false,
+    product_specific: true,
+    overrides: ["Calendar"],
+    enforce_uses_libs: false,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "GooglePhotos",
+    apk: "prebuilt/google/GooglePhotos.apk",
+    presigned: true,
+    preprocessed: true,
+    privileged: false,
+    product_specific: true,
+    overrides: ["Gallery2"],
+    enforce_uses_libs: false,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "GoogleClock",
+    apk: "prebuilt/google/GoogleClock.apk",
+    presigned: true,
+    preprocessed: true,
+    privileged: true,
+    product_specific: true,
+    overrides: ["DeskClock"],
+    enforce_uses_libs: false,
     dex_preopt: {
         enabled: false,
     },

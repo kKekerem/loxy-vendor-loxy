@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy OS: system config entries of the Google system apps (from the Google Play emulator
+     image, product/etc/sysconfig/google.xml). -->
+<config>
+    <allow-ignore-location-settings package="com.google.android.dialer" attributionTag="*" />
+    <app-link package="com.google.android.calendar" />
+    <app-link package="com.google.android.apps.photos" />
+</config>
