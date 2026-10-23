@@ -21,6 +21,9 @@ android_app {
         "tensorflowlite_java",
     ],
     jni_libs: ["libtensorflowlite_jni"],
+    // Inside the APK (uncompressed), not in /system/lib64: the GSI system image only holds
+    // its own files (generic_system.mk artifact path requirement).
+    use_embedded_native_libs: true,
     platform_apis: true,
     certificate: "platform",
     privileged: true,
