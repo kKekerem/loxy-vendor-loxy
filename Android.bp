@@ -47,6 +47,24 @@ android_filesystem_defaults {
         "privapp-permissions-loxy-google.xml",
         "default-permissions-loxy-google.xml",
         "sysconfig-loxy-google.xml",
+        "loxy_depth_extra_fluid_crystal_dark",
+        "loxy_depth_extra_prism_crystal_light",
+        "loxy_depth_extra_spatial_ribbon_dark",
+        "loxy_depth_pair00_pearl_wave_dark",
+        "loxy_depth_pair00_pearl_wave_light",
+        "loxy_depth_pair01_loxy_genesis_dark",
+        "loxy_depth_pair01_loxy_genesis_light",
+        "loxy_depth_pair02_fluid_void_dark",
+        "loxy_depth_pair02_fluid_void_light",
+        "loxy_depth_pair03_prismatic_caustics_dark",
+        "loxy_depth_pair03_prismatic_caustics_light",
+        "loxy_depth_pair04_geometric_obsidian_dark",
+        "loxy_depth_pair04_geometric_obsidian_light",
+        "loxy_depth_pair05_spectral_aurora_dark",
+        "loxy_depth_pair05_spectral_aurora_light",
+        "loxy_depth_pair06_matrix_dark",
+        "loxy_depth_pair06_matrix_light",
+        "loxy_deeplab_v3.tflite",
         "loxy_wall_extra_fluid_crystal_dark",
         "loxy_wall_extra_prism_crystal_light",
         "loxy_wall_extra_spatial_ribbon_dark",
@@ -265,6 +283,134 @@ prebuilt_media {
     name: "loxy_wall_pair06_matrix_light",
     src: "prebuilt/wallpapers/pair06_matrix_light.jpg",
     sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_extra_fluid_crystal_dark",
+    src: "prebuilt/wallpapers/depth/extra_fluid_crystal_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_extra_prism_crystal_light",
+    src: "prebuilt/wallpapers/depth/extra_prism_crystal_light.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_extra_spatial_ribbon_dark",
+    src: "prebuilt/wallpapers/depth/extra_spatial_ribbon_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair00_pearl_wave_dark",
+    src: "prebuilt/wallpapers/depth/pair00_pearl_wave_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair00_pearl_wave_light",
+    src: "prebuilt/wallpapers/depth/pair00_pearl_wave_light.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair01_loxy_genesis_dark",
+    src: "prebuilt/wallpapers/depth/pair01_loxy_genesis_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair01_loxy_genesis_light",
+    src: "prebuilt/wallpapers/depth/pair01_loxy_genesis_light.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair02_fluid_void_dark",
+    src: "prebuilt/wallpapers/depth/pair02_fluid_void_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair02_fluid_void_light",
+    src: "prebuilt/wallpapers/depth/pair02_fluid_void_light.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair03_prismatic_caustics_dark",
+    src: "prebuilt/wallpapers/depth/pair03_prismatic_caustics_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair03_prismatic_caustics_light",
+    src: "prebuilt/wallpapers/depth/pair03_prismatic_caustics_light.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair04_geometric_obsidian_dark",
+    src: "prebuilt/wallpapers/depth/pair04_geometric_obsidian_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair04_geometric_obsidian_light",
+    src: "prebuilt/wallpapers/depth/pair04_geometric_obsidian_light.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair05_spectral_aurora_dark",
+    src: "prebuilt/wallpapers/depth/pair05_spectral_aurora_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair05_spectral_aurora_light",
+    src: "prebuilt/wallpapers/depth/pair05_spectral_aurora_light.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair06_matrix_dark",
+    src: "prebuilt/wallpapers/depth/pair06_matrix_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair06_matrix_light",
+    src: "prebuilt/wallpapers/depth/pair06_matrix_light.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+// MediaPipe DeepLab-v3 (Apache-2.0): subject layer of the user's lock photo (LoxyServices).
+prebuilt_etc {
+    name: "loxy_deeplab_v3.tflite",
+    src: "prebuilt/models/deeplab_v3.tflite",
+    sub_dir: "loxy",
+    filename: "deeplab_v3.tflite",
     product_specific: true,
 }
 

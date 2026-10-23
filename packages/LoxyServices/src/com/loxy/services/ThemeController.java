@@ -214,7 +214,10 @@ final class ThemeController {
         if (Math.abs(dim - mLastDim) < 0.01f) return;
         try {
             WallpaperManager wm = WallpaperManager.getInstance(mContext);
-            wm.setWallpaperDimAmount(Math.max(0f, Math.min(0.6f, dim)));
+            float applied = Math.max(0f, Math.min(0.6f, dim));
+            wm.setWallpaperDimAmount(applied);
+            // The glass clock redraws parts of the wallpaper (depth): it needs the same dim.
+            Settings.Secure.putFloat(mResolver, "loxy_wall_dim", applied);
             mLastDim = dim;
         } catch (Throwable t) {
             Log.w(LoxyApp.TAG, "Unable to set wallpaper dim", t);

@@ -94,6 +94,8 @@ public class LoxyApp extends Application {
                 mScale.start();
                 mTheme = new ThemeController(this, mWorker);
                 mTheme.start();
+                // Subject layer of the lock wallpaper for the glass clock's depth effect.
+                new DepthMaskController(this, mWorker).start();
                 mBootAnim = new BootAnimStager(this, mWorker);
                 mBootAnim.start();
                 mQuality = new QualityGovernor(this, mWorker);

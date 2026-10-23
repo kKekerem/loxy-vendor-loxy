@@ -17,7 +17,10 @@ android_app {
         "com.google.android.material_material",
         "androidx.dynamicanimation_dynamicanimation",
         "SettingsLibDisplayUtils",
+        // Glass clock depth effect: MediaPipe DeepLab-v3 on the lock wallpaper.
+        "tensorflowlite_java",
     ],
+    jni_libs: ["libtensorflowlite_jni"],
     platform_apis: true,
     certificate: "platform",
     privileged: true,

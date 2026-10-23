@@ -143,6 +143,13 @@
             android:exported="true"
             android:readPermission="com.loxy.permission.SHORTCUTS"
             android:writePermission="com.loxy.permission.SHORTCUTS" />
+        <!-- Glass clock depth effect: subject layer of the lock wallpaper (PNG, read only). -->
+        <provider
+            android:name=".DepthProvider"
+            android:authorities="com.loxy.services.depth"
+            android:exported="true"
+            android:directBootAware="true"
+            android:readPermission="android.permission.READ_WALLPAPER_INTERNAL" />
         <provider
             android:name=".GservicesCompatProvider"
             android:authorities="com.google.android.gsf.gservices;com.google.settings"
