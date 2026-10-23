@@ -13,7 +13,11 @@ import com.loxy.common.LoxyKeys;
 
 /** One-time factory defaults that cannot be expressed as resource overlays. */
 final class FirstBoot {
-    private static final int BOOT_VERSION = 2;
+    private static final int BOOT_VERSION = 3;
+    /** Default accent (user decision 23 Oct): blue in light and dark mode, 0xFF387AFF. */
+    static final int DEFAULT_ACCENT = 0xFF387AFF;
+    /** Default icon pack (user decision 23 Oct): Delta Icons on One UI squircles. */
+    static final String DEFAULT_ICON_PACK = "website.leifs.delta.foss";
     private FirstBoot() {}
 
     static void applyIfNeeded(Context context) {
@@ -42,7 +46,11 @@ final class FirstBoot {
         Settings.Secure.putString(cr, LoxyKeys.DOCK_STYLE, "none");
         Settings.Secure.putString(cr, LoxyKeys.DRAWER_BUTTON, "0");
         Settings.Secure.putString(cr, LoxyKeys.HOME_SEARCH, "0");
-        Settings.Secure.putString(cr, LoxyKeys.ICON_PACK, "loxy");
+        Settings.Secure.putString(cr, LoxyKeys.ICON_PACK, DEFAULT_ICON_PACK);
+        putIfMissing(cr, LoxyKeys.ACCENT_COLOR, String.valueOf(DEFAULT_ACCENT));
+        // Always-on display by default: the power key goes to AOD, the proximity sensor (pocket)
+        // turns the screen fully off (SystemUI DozeTriggers pauses AOD while covered).
+        putIfMissing(cr, Settings.Secure.DOZE_ALWAYS_ON, "1");
         Settings.Secure.putString(cr, LoxyKeys.SB_BATTERY_STYLE, "pill");
         Settings.Secure.putString(cr, LoxyKeys.SB_BATTERY_PERCENT, "1");
         // Default wallpaper pair: Loxy Genesis (Black + Crystal / White + Crystal follow theme).
@@ -68,6 +76,12 @@ final class FirstBoot {
             final String font = "android.theme.customization.font";
             if (!json.has(font)) {
                 json.put(font, "com.loxy.overlay.font.flex");
+                changed = true;
+            }
+            // CONTENT keeps the accent itself as the primary colour and a blue secondary.
+            final String style = "android.theme.customization.theme_style";
+            if (!json.has(style)) {
+                json.put(style, "CONTENT");
                 changed = true;
             }
             if (changed) Settings.Secure.putString(cr, key, json.toString());

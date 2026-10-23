@@ -328,6 +328,17 @@ final class IslandController implements LiveActivityListener.Callback,
                 }, UserHandle.USER_ALL);
         // Per-app capsule modes also apply to the media session.
         IslandRules.get(mContext).addListener(this::update);
+        // Settings > Loxy UI > Notifications and panels > Island: what the island shows.
+        ContentObserver showObserver = new ContentObserver(mHandler) {
+            @Override
+            public void onChange(boolean selfChange) {
+                update();
+            }
+        };
+        for (String type : ISLAND_SHOW_TYPES) {
+            mResolver.registerContentObserver(Settings.Secure.getUriFor(ISLAND_SHOW_PREFIX + type),
+                    false, showObserver, UserHandle.USER_ALL);
+        }
         startMediaSessions();
         registerAlerts();
         // Volume / brightness levels, sent by SystemUI only while loxy_island_visible == 1.
@@ -469,7 +480,34 @@ final class IslandController implements LiveActivityListener.Callback,
         showAlert(a, BT_SHOW_MS);
     }
 
+    /** loxy_island_show_<type> keys (1 = shown, the default). */
+    static final String ISLAND_SHOW_PREFIX = "loxy_island_show_";
+    static final String[] ISLAND_SHOW_TYPES = {"call", "media", "timer", "nav", "rec", "alarm",
+            "apps", "battery", "bluetooth", "ringer", "level"};
+
+    /** Whether the user lets the island show content of {@code kind}. */
+    private boolean shows(int kind) {
+        final String type;
+        switch (kind) {
+            case KIND_CALL: type = "call"; break;
+            case KIND_MEDIA: type = "media"; break;
+            case KIND_TIMER: type = "timer"; break;
+            case KIND_NAV: type = "nav"; break;
+            case KIND_REC: type = "rec"; break;
+            case KIND_ALARM: type = "alarm"; break;
+            case KIND_GENERIC: type = "apps"; break;
+            case KIND_CHARGE:
+            case KIND_BATTERY_LOW: type = "battery"; break;
+            case KIND_BT: type = "bluetooth"; break;
+            case KIND_RINGER: type = "ringer"; break;
+            case KIND_LEVEL: type = "level"; break;
+            default: return true;
+        }
+        return LoxyKeys.getInt(mResolver, ISLAND_SHOW_PREFIX + type, 1) != 0;
+    }
+
     private void showAlert(Content a, long ms) {
+        if (!shows(a.kind)) return;
         mAlert = a;
         mHandler.removeCallbacks(mClearAlert);
         mHandler.postDelayed(mClearAlert, ms);
@@ -551,6 +589,7 @@ final class IslandController implements LiveActivityListener.Callback,
         // EXTRA_STREAM is part of the contract; every stream uses the speaker glyph.
         mLevelMuted = !brightness && i.getBooleanExtra(EXTRA_MUTED, false);
         mLevelBrightness = brightness;
+        if (!shows(KIND_LEVEL)) return;
         mLevelActive = true;
         mHandler.removeCallbacks(mClearLevel);
         mHandler.postDelayed(mClearLevel, LEVEL_IDLE_MS);
@@ -646,13 +685,14 @@ final class IslandController implements LiveActivityListener.Callback,
     private List<Content> activities() {
         List<Content> list = new ArrayList<>();
         Content call = new Content();
-        if (fillCall(call)) {
+        if (fillCall(call) && shows(KIND_CALL)) {
             call.id = "call";
             call.priority = CALL_PRIORITY;
             list.add(call);
         }
         for (LiveActivity a : LiveActivityListener.activities()) {
             if (a.kind == KIND_CALL) continue; // the top call notification is in fillCall
+            if (!shows(a.kind)) continue;
             Content c = new Content();
             c.kind = a.kind;
             c.live = a;
@@ -663,7 +703,7 @@ final class IslandController implements LiveActivityListener.Callback,
             list.add(c);
         }
         Content media = new Content();
-        if (fillMedia(media)) {
+        if (shows(KIND_MEDIA) && fillMedia(media)) {
             media.kind = KIND_MEDIA;
             media.id = "media";
             media.priority = MEDIA_PRIORITY;
@@ -1649,9 +1689,18 @@ final class IslandController implements LiveActivityListener.Callback,
                     w = gap > 0 ? gap + 2 * LEVEL_SIDE * d : LEVEL_PILL * d;
                 } else {
                     w = compactWidth(gap);
+                    // The end wing grows to fit its text ("Gelen arama") instead of clipping it.
+                    if (gap > 0 && mPanel != null && mPanel.hasWings()) {
+                        float need = mPanel.endNaturalWidth() + mPanel.root.getPaddingRight()
+                                + GAP_PAD * d;
+                        w = Math.max(w, gap + 2 * need);
+                    }
                 }
             } else if (mStage == STAGE_HALF) {
                 w = compactWidth(gap) * HALF_SCALE;
+                // Wide enough for the controls (a call: name, time, mute and end buttons).
+                if (mPanel != null) w = Math.max(w, mPanel.naturalWidth());
+                w = Math.min(w, sw - 2 * FULL_MARGIN * d);
                 h = Math.max(idleHeight(), HALF_HEIGHT * d);
             } else {
                 w = Math.min(sw - 2 * FULL_MARGIN * d, FULL_MAX_WIDTH * d);

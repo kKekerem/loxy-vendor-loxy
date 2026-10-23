@@ -473,6 +473,21 @@ final class IslandPanel {
         return mStart != null && mGap != null && mEnd != null;
     }
 
+    /** Natural (unclipped) width of the end wing, e.g. the "Gelen arama" label; 0 if none. */
+    int endNaturalWidth() {
+        if (mEnd == null || mEnd.getVisibility() == View.GONE) return 0;
+        int unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        mEnd.measure(unspecified, unspecified);
+        return mEnd.getMeasuredWidth();
+    }
+
+    /** Natural (unclipped) width of the whole panel, e.g. the half-stage call controls. */
+    int naturalWidth() {
+        int unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        root.measure(unspecified, unspecified);
+        return root.getMeasuredWidth();
+    }
+
     /** True when the panel's height follows its content in the half stage too. */
     boolean wrapsHeight() {
         return stage == IslandController.STAGE_HALF && (kind == IslandController.KIND_GENERIC

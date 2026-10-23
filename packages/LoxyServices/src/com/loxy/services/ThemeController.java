@@ -155,8 +155,10 @@ final class ThemeController {
             UiModeManager ui = mContext.getSystemService(UiModeManager.class);
             ui.setNightMode(effective == EFFECTIVE_LIGHT
                     ? UiModeManager.MODE_NIGHT_NO : UiModeManager.MODE_NIGHT_YES);
+            // User decision 23 Oct: dark mode is always true black (window, cards, buttons);
+            // "extra_dark" only dims the wallpaper more.
             Settings.Secure.putInt(mResolver, LoxyKeys.EXTRA_DARK_ACTIVE,
-                    effective == EFFECTIVE_EXTRA_DARK ? 1 : 0);
+                    effective != EFFECTIVE_LIGHT ? 1 : 0);
             mAppliedEffective = effective;
             Log.i(LoxyApp.TAG, "Theme effective=" + effective);
         } catch (Throwable t) {

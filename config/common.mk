@@ -32,6 +32,16 @@ PRODUCT_PACKAGES += \
     loxy_shutdownanimation \
     loxy_fonts_customization.xml \
     Lawnicons \
+    DeltaIcons \
+    GoogleDialer \
+    GoogleContacts \
+    GoogleMessages \
+    GoogleCalendar \
+    GooglePhotos \
+    GoogleClock \
+    privapp-permissions-loxy-google.xml \
+    default-permissions-loxy-google.xml \
+    sysconfig-loxy-google.xml \
     loxy_wall_extra_fluid_crystal_dark \
     loxy_wall_extra_prism_crystal_light \
     loxy_wall_extra_spatial_ribbon_dark \
