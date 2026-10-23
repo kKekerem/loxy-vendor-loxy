@@ -4,8 +4,8 @@
     <item android:id="@android:id/mask">
         <shape android:shape="rectangle">
             <corners
-                android:topLeftRadius="@dimen/settingslib_card_corner_radius"
-                android:topRightRadius="@dimen/settingslib_card_corner_radius"
+                android:topLeftRadius="@dimen/oneui_card_corner_radius"
+                android:topRightRadius="@dimen/oneui_card_corner_radius"
                 android:bottomLeftRadius="0dp"
                 android:bottomRightRadius="0dp" />
             <solid android:color="@android:color/white" />
@@ -14,8 +14,8 @@
     <item>
         <shape android:shape="rectangle">
             <corners
-                android:topLeftRadius="@dimen/settingslib_card_corner_radius"
-                android:topRightRadius="@dimen/settingslib_card_corner_radius"
+                android:topLeftRadius="@dimen/oneui_card_corner_radius"
+                android:topRightRadius="@dimen/oneui_card_corner_radius"
                 android:bottomLeftRadius="0dp"
                 android:bottomRightRadius="0dp" />
             <solid android:color="?android:attr/colorBackgroundFloating" />
