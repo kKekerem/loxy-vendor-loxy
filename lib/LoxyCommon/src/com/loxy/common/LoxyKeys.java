@@ -145,7 +145,7 @@ public final class LoxyKeys {
     public static final String HOME_LOCK = "loxy_home_lock";              // 0/1 lock the home layout
 
     // ------------------------------------------------ icon glass renderer (LOXY_SIMGE_VE_ANIMASYON_SARTNAMESI.md §1)
-    public static final String ICON_MODE = "loxy_icon_mode";  // default|dark|clear_light|clear_dark|tinted|duo|trio
+    public static final String ICON_MODE = "loxy_icon_mode";  // default|pixel|dark|clear_light|clear_dark|tinted|duo|trio
     public static final String ICON_COLOR_BG = "loxy_icon_color_bg";        // "accent1_600" style role or "#RRGGBB"
     public static final String ICON_COLOR_GLYPH = "loxy_icon_color_glyph";
     public static final String ICON_COLOR_DETAIL = "loxy_icon_color_detail";

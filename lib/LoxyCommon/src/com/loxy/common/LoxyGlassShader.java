@@ -53,9 +53,11 @@ public final class LoxyGlassShader {
     public static final String MODE_TINTED = "tinted";
     public static final String MODE_DUO = "duo";
     public static final String MODE_TRIO = "trio";
+    /** White glyph on a flat accent plate, like Pixel's themed icons (no glass coat). */
+    public static final String MODE_PIXEL = "pixel";
     public static final String[] MODES = {
             MODE_DEFAULT, MODE_DARK, MODE_CLEAR_LIGHT, MODE_CLEAR_DARK, MODE_TINTED, MODE_DUO,
-            MODE_TRIO,
+            MODE_TRIO, MODE_PIXEL,
     };
 
     public static final String SPECULAR_OFF = "off";
@@ -164,12 +166,17 @@ public final class LoxyGlassShader {
 
         public boolean usesGlyph() {
             return MODE_TINTED.equals(mode) || MODE_DUO.equals(mode) || MODE_TRIO.equals(mode)
-                    || isClearMode();
+                    || MODE_PIXEL.equals(mode) || isClearMode();
+        }
+
+        /** Pixel: a flat plate and glyph, no layer shadow, no coat, no rim light. */
+        public boolean flat() {
+            return MODE_PIXEL.equals(mode);
         }
 
         /** True when the glass coat is drawn (always in the clear modes). */
         public boolean coatOn() {
-            return isClearMode() || glass;
+            return isClearMode() || (glass && !MODE_PIXEL.equals(mode));
         }
 
         /** Weak GPU: no refraction, dispersion or tilt; clear modes become opaque acrylic. */
