@@ -82,6 +82,9 @@ final class IslandPanel {
         void sendLiveAction(PendingIntent intent);
 
         IslandControls controls();
+
+        /** Opens an app or runs an app action the user put on the island. */
+        void launchItem(IslandShortcuts.Item item);
     }
 
     /** The half capsule offers this many notification actions; the full one all of them. */
@@ -268,6 +271,7 @@ final class IslandPanel {
         wireMedia();
         wireLive();
         wireControls();
+        populateShortcuts();
     }
 
     // ---------------------------------------------------------------- wiring
@@ -1101,6 +1105,7 @@ final class IslandPanel {
 
     private void bindControls() {
         IslandControls ctl = mHost.controls();
+        bindShortcuts(ctl);
         if (mWifi != null) {
             mWifi.setEnabled(ctl.wifiAvailable());
             mWifi.setChecked(ctl.wifiOn());
@@ -1149,6 +1154,105 @@ final class IslandPanel {
             mVolume.setValue(clamp(v, min, max));
             mVolume.setTrackIconActiveStart(v <= min ? R.drawable.ic_island_volume_off
                     : R.drawable.ic_island_music);
+        }
+    }
+
+    // --------------------------------- user chosen controls (loxy_island_controls)
+
+    private final java.util.List<android.util.Pair<IslandShortcuts.Item, MaterialButton>>
+            mShortcuts = new java.util.ArrayList<>();
+
+    /** Replaces the stock toggles with the user's controls, in the user's order. */
+    private void populateShortcuts() {
+        if (kind != IslandController.KIND_CONTROLS) return;
+        boolean half = stage == IslandController.STAGE_HALF;
+        java.util.List<IslandShortcuts.Item> items = IslandShortcuts.load(
+                mCtx.getContentResolver(), half ? IslandShortcuts.HALF : IslandShortcuts.FULL);
+        if (items == null) return; // not customised: the stock layout stays
+        LayoutInflater inf = LayoutInflater.from(mCtx);
+        if (half) {
+            if (!(mStart instanceof ViewGroup) || !(mEnd instanceof ViewGroup)) return;
+            ViewGroup start = (ViewGroup) mStart;
+            ViewGroup end = (ViewGroup) mEnd;
+            start.removeAllViews();
+            end.removeAllViews();
+            // Around the camera: the first half of the controls left of it, the rest right.
+            int split = (items.size() + 1) / 2;
+            for (int i = 0; i < items.size(); i++) {
+                ViewGroup parent = i < split ? start : end;
+                MaterialButton b = (MaterialButton) inf.inflate(
+                        R.layout.island_shortcut_button, parent, false);
+                setupShortcut(b, items.get(i));
+                parent.addView(b);
+            }
+            bindShortcuts(mHost.controls());
+            return;
+        }
+        View toggles = root.findViewById(R.id.island_toggles);
+        if (toggles == null || !(toggles.getParent() instanceof ViewGroup)) return;
+        ViewGroup parent = (ViewGroup) toggles.getParent();
+        int index = parent.indexOfChild(toggles);
+        parent.removeView(toggles);
+        final int perRow = 5;
+        for (int r = 0; r * perRow < items.size(); r++) {
+            android.widget.LinearLayout row = new android.widget.LinearLayout(mCtx);
+            row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            for (int i = r * perRow; i < r * perRow + perRow; i++) {
+                if (i >= items.size()) {
+                    // Keep the cells of a short last row the same width as above.
+                    row.addView(new View(mCtx), new android.widget.LinearLayout.LayoutParams(
+                            0, 1, 1f));
+                    continue;
+                }
+                View cell = inf.inflate(R.layout.island_shortcut_cell, row, false);
+                MaterialButton b = cell.findViewById(R.id.island_shortcut_button);
+                TextView label = cell.findViewById(R.id.island_shortcut_label);
+                setupShortcut(b, items.get(i));
+                label.setText(IslandShortcuts.label(mCtx, items.get(i)));
+                row.addView(cell);
+            }
+            parent.addView(row, index + r, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        bindShortcuts(mHost.controls());
+    }
+
+    private void setupShortcut(MaterialButton b, IslandShortcuts.Item item) {
+        if (IslandShortcuts.TYPE_TILE.equals(item.type)) {
+            b.setIconResource(IslandShortcuts.tileIcon(item.id));
+            b.setCheckable(true);
+            b.setContentDescription(IslandShortcuts.tileLabel(item.id));
+            toggle(b, v -> mHost.controls().toggleTile(item.id));
+        } else {
+            android.graphics.drawable.Drawable d = IslandShortcuts.icon(mCtx, item);
+            if (d != null) {
+                b.setIcon(d);
+                b.setIconTint(null); // the app's own colours
+                b.setIconSize(Math.round(28 * mDensity));
+            } else {
+                b.setIconResource(R.drawable.ic_island_open);
+            }
+            b.setContentDescription(IslandShortcuts.label(mCtx, item));
+            button(b, v -> mHost.launchItem(item));
+        }
+        mShortcuts.add(new android.util.Pair<>(item, b));
+    }
+
+    private void bindShortcuts(IslandControls ctl) {
+        for (android.util.Pair<IslandShortcuts.Item, MaterialButton> p : mShortcuts) {
+            IslandShortcuts.Item item = p.first;
+            if (!IslandShortcuts.TYPE_TILE.equals(item.type)) continue;
+            MaterialButton b = p.second;
+            b.setEnabled(ctl.tileAvailable(item.id));
+            b.setChecked(ctl.tileOn(item.id));
+            if ("ringer".equals(item.id)) {
+                int mode = ctl.ringerMode();
+                b.setIconResource(mode == AudioManager.RINGER_MODE_SILENT
+                        ? R.drawable.ic_island_ringer_mute
+                        : mode == AudioManager.RINGER_MODE_VIBRATE
+                                ? R.drawable.ic_island_ringer_vibrate
+                                : R.drawable.ic_island_ringer);
+            }
         }
     }
 

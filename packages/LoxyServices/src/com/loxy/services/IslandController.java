@@ -328,6 +328,14 @@ final class IslandController implements LiveActivityListener.Callback,
                 }, UserHandle.USER_ALL);
         // Per-app capsule modes also apply to the media session.
         IslandRules.get(mContext).addListener(this::update);
+        // The user's own island controls: rebuild the capsule with them.
+        mResolver.registerContentObserver(Settings.Secure.getUriFor(IslandShortcuts.KEY), false,
+                new ContentObserver(mHandler) {
+                    @Override
+                    public void onChange(boolean selfChange) {
+                        rebuild();
+                    }
+                }, UserHandle.USER_ALL);
         // Settings > Loxy UI > Notifications and panels > Island: what the island shows.
         ContentObserver showObserver = new ContentObserver(mHandler) {
             @Override
@@ -1088,6 +1096,12 @@ final class IslandController implements LiveActivityListener.Callback,
     @Override
     public IslandControls controls() {
         return mControls;
+    }
+
+    @Override
+    public void launchItem(IslandShortcuts.Item item) {
+        IslandShortcuts.launch(mContext, item);
+        collapseAll();
     }
 
     private void collapseAll() {
