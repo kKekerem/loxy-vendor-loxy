@@ -57,7 +57,8 @@ public final class LoxyDesign {
      */
     public static final int[] BG = {0xFFF6F6F6, 0xFF121212, 0xFF000000};
     public static final int[] CARD = {0xFFFFFFFF, 0xFF1E1E1E, 0xFF000000};
-    public static final int[] CARD_PRESSED = {0xFFEBEBEB, 0xFF2B2B2B, 0xFF000000};
+    /** Pressed card / key; extra dark: white at 20 % over black (the keyboard's AMOLED keys). */
+    public static final int[] CARD_PRESSED = {0xFFEBEBEB, 0xFF2B2B2B, 0x33FFFFFF};
     /** Card outline (no row dividers anywhere, user decision 27 Oct). */
     public static final int[] SEPARATOR = {0x1A000000, 0x26D4D4D4, 0x29FFFFFF};
     public static final int[] TEXT_PRIMARY = {0xFF010101, 0xFFFAFAFA, 0xFFFFFFFF};
