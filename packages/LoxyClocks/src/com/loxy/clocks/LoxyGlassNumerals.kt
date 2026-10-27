@@ -40,6 +40,8 @@ class LoxyGlassNumerals(private val view: View) {
     private var maskKey: String? = null
     private val toLocal = Matrix()
     private val toGlobal = Matrix()
+    private val rootM = Matrix()
+    private val rootInv = Matrix()
 
     /**
      * Draws [lines] (baselines at [xs], [ys]) as glass. False when the shader or the wallpaper is
@@ -53,6 +55,7 @@ class LoxyGlassNumerals(private val view: View) {
         textPaint: Paint,
         alpha: Float,
         tint: Int,
+        tintAmount: Float,
     ): Boolean {
         val s = shader ?: return false
         if (!canvas.isHardwareAccelerated) return false
@@ -62,9 +65,18 @@ class LoxyGlassNumerals(private val view: View) {
         val h = view.height
         if (w <= 0 || h <= 0) return false
         if (!ensureMasks(lines, xs, ys, textPaint, w, h)) return false
-        // Screen -> view-local coordinates (includes translation, scale and every parent).
+        // Screen -> view-local coordinates (includes translation, scale and every parent). The
+        // screen is the root of the window without its own transform: in SystemUI's remote
+        // preview the root is scaled down into the preview surface, the wallpaper is not.
         toGlobal.reset()
         view.transformMatrixToGlobal(toGlobal)
+        var root: View = view
+        while (root.parent is View) root = root.parent as View
+        if (root !== view) {
+            rootM.set(root.matrix)
+            rootM.postTranslate(root.left.toFloat(), root.top.toFloat())
+            if (rootM.invert(rootInv)) toGlobal.postConcat(rootInv)
+        }
         if (!toGlobal.invert(toLocal)) return false
         s.setInputShader("uBack", picture(st.blur, st))
         s.setInputShader("uSharp", picture(st.sharp, st))
@@ -88,6 +100,7 @@ class LoxyGlassNumerals(private val view: View) {
             Color.blue(tint) / 255f,
             1f,
         )
+        s.setFloatUniform("uTintAmt", tintAmount.coerceIn(0f, 1f))
         paint.shader = s
         canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
         paint.shader = null
@@ -115,6 +128,7 @@ class LoxyGlassNumerals(private val view: View) {
             buildString {
                 append(w).append('x').append(h).append('|').append(textPaint.textSize)
                 append('|').append(textPaint.typeface?.hashCode())
+                append('|').append(textPaint.fontVariationSettings)
                 for (i in lines.indices) append('|').append(lines[i]).append('@')
                     .append(xs[i]).append(',').append(ys[i])
             }
@@ -175,6 +189,7 @@ class LoxyGlassNumerals(private val view: View) {
             uniform float uDim;
             uniform float uDepthOn;
             uniform float4 uTint;
+            uniform float uTintAmt; // 0.10 automatic, more for a chosen colour
 
             half4 main(float2 p) {
               float cover = uCover.eval(p).a;
@@ -191,7 +206,7 @@ class LoxyGlassNumerals(private val view: View) {
               float3 back = float3(uBack.eval(p + refr).rgb) * (1.0 - uDim);
               // Frosted glass with a hint of the clock colour.
               float3 glass = mix(back, float3(1.0), 0.12);
-              glass = mix(glass, uTint.rgb, 0.10);
+              glass = mix(glass, uTint.rgb, uTintAmt);
               float rim = clamp(dot(dir, float2(-0.55, -0.835)), 0.0, 1.0) * slope;
               float shade = clamp(dot(dir, float2(0.55, 0.835)), 0.0, 1.0) * slope;
               glass += rim * 0.65 + slope * 0.08;
