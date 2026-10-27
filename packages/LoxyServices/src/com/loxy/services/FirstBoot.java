@@ -40,8 +40,10 @@ final class FirstBoot {
         putIfMissing(cr, LoxyKeys.PBA_MS, "500");
         putIfMissing(cr, LoxyKeys.BOOT_FLOW, "stable");
         putIfMissing(cr, LoxyKeys.QUALITY_MODE, "auto");
-        putIfMissing(cr, LoxyKeys.SOUND_THEME, "kristal");
+        putIfMissing(cr, LoxyKeys.SOUND_THEME, "none");
         putIfMissing(cr, LoxyKeys.NAV_PILL, "thin");
+        // Disable intrusive lockscreen audio on startup
+        Settings.System.putInt(cr, Settings.System.LOCKSCREEN_SOUNDS_ENABLED, 0);
         // Clean homescreen defaults: no dock box, no drawer button in dock, no empty search gap, Loxy icons
         Settings.Secure.putString(cr, LoxyKeys.DOCK_STYLE, "none");
         Settings.Secure.putString(cr, LoxyKeys.DRAWER_BUTTON, "0");
