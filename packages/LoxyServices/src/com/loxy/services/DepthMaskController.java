@@ -34,7 +34,7 @@ import java.nio.channels.FileChannel;
  * 23 Oct: the clock passes behind the objects of the picture, as on iOS).
  *
  * <p>For a Loxy wallpaper the pre-made layer of that picture is used
- * (/product/media/wallpaper/loxy/depth/&lt;name&gt;.png). For any other picture the MediaPipe
+ * (/product/media/wallpaper/loxy/depth/loxy_depth_&lt;name&gt;). For any other picture the MediaPipe
  * DeepLab-v3 model finds the people, animals, vehicles and furniture in it (everything that is
  * not "background"). The layer is a grayscale PNG in picture coordinates (255 = in front of the
  * clock), served to SystemUI by {@link DepthProvider}; {@link #KEY_VERSION} changes whenever it
@@ -46,6 +46,9 @@ final class DepthMaskController {
     static final String KEY_VERSION = "loxy_depth_version";
     /** 1 (default) = depth effect on. */
     static final String KEY_ENABLED = "loxy_clock_depth";
+    /** Id and name of a Loxy picture set on the lock screen alone (Settings writes them). */
+    static final String LOCK_WALL_ID = "loxy_wall_lock_id";
+    static final String LOCK_WALL_NAME = "loxy_wall_lock_name";
     private static final String MODEL = "/product/etc/loxy/deeplab_v3.tflite";
     private static final String LOXY_DEPTH_DIR = "/product/media/wallpaper/loxy/depth/";
     private static final String FILE = "depth_lock.png";
@@ -70,13 +73,16 @@ final class DepthMaskController {
     void start() {
         WallpaperManager wm = WallpaperManager.getInstance(mContext);
         wm.addOnColorsChangedListener((colors, which) -> schedule(), mWorker);
-        mResolver.registerContentObserver(Settings.Secure.getUriFor(KEY_ENABLED), false,
-                new ContentObserver(mWorker) {
-                    @Override
-                    public void onChange(boolean selfChange) {
-                        schedule();
-                    }
-                }, UserHandle.USER_ALL);
+        ContentObserver o = new ContentObserver(mWorker) {
+            @Override
+            public void onChange(boolean selfChange) {
+                schedule();
+            }
+        };
+        for (String k : new String[] {KEY_ENABLED, LOCK_WALL_NAME, ThemeController.WALL_APPLIED}) {
+            mResolver.registerContentObserver(Settings.Secure.getUriFor(k), false, o,
+                    UserHandle.USER_ALL);
+        }
         schedule();
     }
 
@@ -115,13 +121,28 @@ final class DepthMaskController {
         WallpaperManager wm = WallpaperManager.getInstance(mContext);
         int lockId = wm.getWallpaperId(WallpaperManager.FLAG_LOCK);
         int id = lockId > 0 ? lockId : wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM);
-        int loxyId = Settings.Secure.getInt(mResolver, ThemeController.WALL_ID, -1);
-        String variant = Settings.Secure.getString(mResolver, ThemeController.WALL_APPLIED);
-        if (id <= 0 || id != loxyId || variant == null || variant.isEmpty()) return null;
+        if (id <= 0) return null;
+        // The Loxy picture on the lock screen: set by the theme (home + lock pair) or by
+        // Settings > Duvar kağıtları (LOCK_WALL_ID / LOCK_WALL_NAME, any target).
+        String variant = null;
+        if (id == Settings.Secure.getInt(mResolver, LOCK_WALL_ID, -1)) {
+            variant = Settings.Secure.getString(mResolver, LOCK_WALL_NAME);
+        }
+        if ((variant == null || variant.isEmpty())
+                && id == Settings.Secure.getInt(mResolver, ThemeController.WALL_ID, -1)) {
+            variant = Settings.Secure.getString(mResolver, ThemeController.WALL_APPLIED);
+        }
+        if (variant == null || variant.isEmpty()) return null;
         String name = variant.startsWith("loxy_wall_")
                 ? variant.substring("loxy_wall_".length()) : variant;
-        File f = new File(LOXY_DEPTH_DIR + name + ".png");
-        if (!f.canRead()) return null;
+        if (name.endsWith(".jpg")) name = name.substring(0, name.length() - 4);
+        // vendor/loxy Android.bp installs every layer under its module name
+        // (prebuilt_media "loxy_depth_<picture>", without a file extension).
+        File f = new File(LOXY_DEPTH_DIR + "loxy_depth_" + name);
+        if (!f.canRead()) {
+            Log.w(TAG, "No depth layer for the Loxy picture " + name);
+            return null;
+        }
         return BitmapFactory.decodeFile(f.getPath());
     }
 
