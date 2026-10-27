@@ -183,6 +183,95 @@ final class IslandControls {
         mListener.onControlsChanged();
     }
 
+    // ------------------------------------------------- user chosen tiles (IslandShortcuts)
+
+    /** State of a tile of loxy_island_controls. */
+    boolean tileOn(String id) {
+        switch (id) {
+            case "wifi": return wifiOn();
+            case "bluetooth": return bluetoothOn();
+            case "flashlight": return torchOn();
+            case "ringer": return ringerMode() != AudioManager.RINGER_MODE_SILENT;
+            case "dnd": return dndOn();
+            case "rotation":
+                return Settings.System.getInt(mResolver, Settings.System.ACCELEROMETER_ROTATION, 0)
+                        != 0;
+            case "location": {
+                android.location.LocationManager lm =
+                        mContext.getSystemService(android.location.LocationManager.class);
+                return lm != null && lm.isLocationEnabled();
+            }
+            case "dark":
+                return (mContext.getResources().getConfiguration().uiMode
+                        & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                        == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+            case "saver": {
+                android.os.PowerManager pm = mContext.getSystemService(android.os.PowerManager.class);
+                return pm != null && pm.isPowerSaveMode();
+            }
+            case "airplane":
+                return Settings.Global.getInt(mResolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0;
+            default: return false;
+        }
+    }
+
+    boolean tileAvailable(String id) {
+        switch (id) {
+            case "wifi": return wifiAvailable();
+            case "bluetooth": return bluetoothAvailable();
+            case "flashlight": return torchAvailable();
+            default: return true;
+        }
+    }
+
+    void toggleTile(String id) {
+        try {
+            switch (id) {
+                case "wifi": toggleWifi(); return;
+                case "bluetooth": toggleBluetooth(); return;
+                case "flashlight": toggleTorch(); return;
+                case "ringer": cycleRinger(); return;
+                case "dnd": toggleDnd(); return;
+                case "rotation":
+                    Settings.System.putInt(mResolver, Settings.System.ACCELEROMETER_ROTATION,
+                            tileOn(id) ? 0 : 1);
+                    break;
+                case "location": {
+                    android.location.LocationManager lm =
+                            mContext.getSystemService(android.location.LocationManager.class);
+                    if (lm != null) {
+                        lm.setLocationEnabledForUser(!lm.isLocationEnabled(),
+                                UserHandle.of(android.app.ActivityManager.getCurrentUser()));
+                    }
+                    break;
+                }
+                case "dark":
+                    // Loxy's theme mode drives night mode (ThemeController); an explicit choice.
+                    Settings.Secure.putString(mResolver, com.loxy.common.LoxyKeys.THEME_MODE,
+                            tileOn(id) ? "light" : "dark");
+                    break;
+                case "saver": {
+                    android.os.PowerManager pm =
+                            mContext.getSystemService(android.os.PowerManager.class);
+                    if (pm != null) pm.setPowerSaveModeEnabled(!pm.isPowerSaveMode());
+                    break;
+                }
+                case "airplane": {
+                    android.net.ConnectivityManager cm =
+                            mContext.getSystemService(android.net.ConnectivityManager.class);
+                    if (cm != null) cm.setAirplaneMode(!tileOn(id));
+                    break;
+                }
+                default:
+                    return;
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Unable to switch " + id, e);
+        }
+        // Not every one of these has a listener: show the new state right away.
+        mHandler.postDelayed(this::changed, 250);
+    }
+
     // ------------------------------------------------------------------ toggles
 
     boolean torchAvailable() {
