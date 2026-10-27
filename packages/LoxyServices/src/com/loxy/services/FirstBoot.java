@@ -40,7 +40,8 @@ final class FirstBoot {
         putIfMissing(cr, LoxyKeys.PBA_MS, "500");
         putIfMissing(cr, LoxyKeys.BOOT_FLOW, "stable");
         putIfMissing(cr, LoxyKeys.QUALITY_MODE, "auto");
-        putIfMissing(cr, LoxyKeys.SOUND_THEME, "kristal");
+        // No synthetic Loxy sounds out of the box: the Android defaults (27 Oct).
+        putIfMissing(cr, LoxyKeys.SOUND_THEME, "none");
         putIfMissing(cr, LoxyKeys.NAV_PILL, "thin");
         // Clean homescreen defaults: no dock box, no drawer button in dock, no empty search gap, Loxy icons
         Settings.Secure.putString(cr, LoxyKeys.DOCK_STYLE, "none");
