@@ -79,9 +79,10 @@ final class SoundThemeController {
             case "klasik":
             case "minimal":
             case "retro":
+            case "kristal":
                 return value;
             default:
-                return "kristal";
+                return "none";
         }
     }
 
@@ -91,7 +92,10 @@ final class SoundThemeController {
 
     void apply() {
         final ContentResolver cr = mContext.getContentResolver();
-        final String theme = theme(LoxyKeys.getString(cr, LoxyKeys.SOUND_THEME, "kristal"));
+        final String theme = theme(LoxyKeys.getString(cr, LoxyKeys.SOUND_THEME, "none"));
+        if ("none".equals(theme)) {
+            return;
+        }
 
         // UI sounds are plain file paths: always point them at the current theme.
         String ui = MEDIA + "ui/loxy/" + theme + "/";

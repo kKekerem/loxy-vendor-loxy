@@ -45,19 +45,7 @@ final class StartupOverlay {
     }
 
     void start() {
-        IntentFilter f = new IntentFilter(Intent.ACTION_USER_UNLOCKED);
-        f.addAction(Intent.ACTION_BOOT_COMPLETED);
-        mContext.registerReceiver(new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context c, Intent i) {
-                if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) {
-                    mBootCompleted = true;
-                    mHandler.postDelayed(StartupOverlay.this::hide, AFTER_BOOT_MS);
-                } else {
-                    maybeShow();
-                }
-            }
-        }, f, null, mHandler, Context.RECEIVER_EXPORTED);
+        // Disabled: preserve original AOSP starting window / FallbackHome without custom freeze
     }
 
     private void maybeShow() {
