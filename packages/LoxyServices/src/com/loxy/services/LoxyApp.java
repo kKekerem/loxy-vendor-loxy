@@ -49,7 +49,8 @@ public class LoxyApp extends Application {
         Handler main = new Handler(Looper.getMainLooper());
         main.post(() -> {
             try {
-                new StartupOverlay(this, main).start();
+                // Keep original AOSP starting flow without custom freeze overlay
+                // new StartupOverlay(this, main).start();
                 new IslandController(this, main).start();
             } catch (Throwable e) {
                 Log.e(TAG, "Loxy UI services failed to start", e);

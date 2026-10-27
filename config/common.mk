@@ -112,11 +112,20 @@ PRODUCT_PRODUCT_PROPERTIES += \
     ro.loxy.version=1.0 \
     ro.loxy.codename=Genesis
 
-# Default sound theme: Kristal (LoxyServices SoundThemeController switches themes).
+# Default system language: Turkish (tr_TR)
+PRODUCT_LOCALES := tr_TR $(filter-out tr_TR,$(PRODUCT_LOCALES))
+
+# System properties: Turkish locale & no boot audio
+PRODUCT_PROPERTY_OVERRIDES += \
+    ro.product.locale=tr-TR \
+    persist.sys.locale=tr-TR \
+    persist.sys.bootanim.play_sound=0 \
+    ro.config.play.bootsound=0
+
+# Clean audio defaults (no synthetic boot/start sound)
 PRODUCT_PRODUCT_PROPERTIES += \
-    ro.config.ringtone=Loxy-Kristal.wav \
-    ro.config.notification_sound=Loxy-Kristal.wav \
-    ro.config.alarm_alert=Loxy-Kristal.wav
+    persist.sys.bootanim.play_sound=0 \
+    ro.config.play.bootsound=0
 
 # SELinux additions (system_ext private policy)
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += vendor/loxy/sepolicy/private

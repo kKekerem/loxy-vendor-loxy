@@ -43,6 +43,8 @@ final class FirstBoot {
         // No synthetic Loxy sounds out of the box: the Android defaults (27 Oct).
         putIfMissing(cr, LoxyKeys.SOUND_THEME, "none");
         putIfMissing(cr, LoxyKeys.NAV_PILL, "thin");
+        // Disable intrusive lockscreen audio on startup
+        Settings.System.putInt(cr, Settings.System.LOCKSCREEN_SOUNDS_ENABLED, 0);
         // Clean homescreen defaults: no dock box, no drawer button in dock, no empty search gap, Loxy icons
         Settings.Secure.putString(cr, LoxyKeys.DOCK_STYLE, "none");
         Settings.Secure.putString(cr, LoxyKeys.DRAWER_BUTTON, "0");
