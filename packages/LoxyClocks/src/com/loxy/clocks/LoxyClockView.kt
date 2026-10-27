@@ -11,8 +11,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.Rect
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.Handler
@@ -20,17 +18,29 @@ import android.os.Looper
 import android.provider.Settings
 import android.view.Choreographer
 import android.view.View
+import android.view.ViewTreeObserver
+import com.android.systemui.customization.clocks.utils.ContextUtils.getSafeStatusBarHeight
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxySpringValue
 import com.loxy.common.LoxySprings
 import org.json.JSONArray
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Renders a Loxy clock face. Reads the clock editor values live from
- * Settings.Secure (glass/solid, alpha, weight, colour, size, position) and
- * switches to the selected AOD style while dozing, including the LED matrix.
+ * Renders a Loxy clock face. Reads the clock editor values live from Settings.Secure
+ * (Settings > Loxy UI > Kilit ekranı ve saat) and switches to the selected AOD style while
+ * dozing, including the LED matrix. Every editor value changes what is drawn:
+ *  - loxy_clock_glass: real glass numerals (GLASS style) or solid numerals;
+ *  - loxy_clock_alpha: opacity of the numerals on the lock screen;
+ *  - loxy_clock_weight: the font's weight axis (continuous on the variable fonts, see
+ *    [weightRange]);
+ *  - loxy_clock_color: the numeral colour (glass: the tint of the glass);
+ *  - loxy_clock_size: 50..150 % where 150 % fills the width of the screen;
+ *  - loxy_clock_position: top / centre / bottom of the screen, or top left aligned.
+ * The same view runs in SystemUI's lock screen and in its remote preview (Settings), so the
+ * preview shows exactly this rendering.
  */
 class LoxyClockView(
     context: Context,
@@ -40,7 +50,6 @@ class LoxyClockView(
 
     private val density = resources.displayMetrics.density
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
-    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val datePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
@@ -61,8 +70,6 @@ class LoxyClockView(
                 invalidate()
             }
         }
-    private val path = Path()
-    private val bounds = Rect()
 
     private var time = "12:00"
     private var baseSize = if (large) 160f * density else 48f * density
@@ -76,12 +83,15 @@ class LoxyClockView(
     private var weight = 500
     private var userColor = 0
     private var sizePct = 100
-    private var position = "top"
-    private var aodStyle = "lock"
+    private var position = POS_TOP
+    private var aodStyle = AOD_LOCK
     private var ledSize = 10
     private var ledFps = 4
     private var ledFlicker = true
     private var ledFrames: List<BooleanArray> = emptyList()
+
+    /** Text size of the large clock for the current width (see [largeTextSize]). */
+    private var largeSize = 0f
 
     private val pulse = LoxySpringValue(1f, LoxySprings.PRESS) { v, _, _ ->
         scaleX = v
@@ -96,6 +106,11 @@ class LoxyClockView(
     private val numerals = LoxyGlassNumerals(this)
     private val backdropChanged = Runnable { invalidate() }
 
+    // Vertical placement of the large clock: the lock screen centres the clock in its region,
+    // the user's position moves it to the top, the centre or the bottom of the screen.
+    private val placeRunnable = Runnable { place() }
+    private val layoutListener = ViewTreeObserver.OnGlobalLayoutListener { schedulePlacement() }
+
     private var ledStart = 0L
     private var ledTick = 0L
     private val ledCallback = object : Choreographer.FrameCallback {
@@ -104,7 +119,10 @@ class LoxyClockView(
             if (ledStart == 0L) ledStart = now
             ledTick = (now - ledStart) / (1_000_000_000L / max(1, ledFps))
             invalidate()
-            Choreographer.getInstance().postFrameCallback(this)
+            // A single still frame without flicker needs no frame clock.
+            if (ledFrames.size > 1 || ledFlicker) {
+                Choreographer.getInstance().postFrameCallback(this)
+            }
         }
     }
 
@@ -125,6 +143,7 @@ class LoxyClockView(
                 android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED),
                 Context.RECEIVER_NOT_EXPORTED,
             )
+            viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
         }
         reload()
     }
@@ -132,7 +151,9 @@ class LoxyClockView(
     override fun onDetachedFromWindow() {
         context.contentResolver.unregisterContentObserver(observer)
         Choreographer.getInstance().removeFrameCallback(ledCallback)
+        removeCallbacks(placeRunnable)
         if (large) {
+            viewTreeObserver.removeOnGlobalLayoutListener(layoutListener)
             try {
                 context.unregisterReceiver(batteryReceiver)
             } catch (e: IllegalArgumentException) {
@@ -167,11 +188,19 @@ class LoxyClockView(
 
     fun setDozeFraction(f: Float) {
         val wasLed = isLedActive()
+        val wasAwake = doze == 0f
+        val wasAod = doze > 0.5f
         doze = f
+        // The AOD face may use another weight (thin clock): measure again.
+        if (wasAod != (f > 0.5f)) requestLayout()
         if (isLedActive() && !wasLed) {
             ledStart = 0L
             Choreographer.getInstance().postFrameCallback(ledCallback)
         }
+        if (wasLed != isLedActive()) requestLayout()
+        // Awake again: the position may be stale (layout changes while dozing are ignored so
+        // that the burn-in shift of the AOD is never cancelled).
+        if (!wasAwake && f == 0f) schedulePlacement()
         invalidate()
     }
 
@@ -185,35 +214,37 @@ class LoxyClockView(
         pulse.animateTo(1f)
     }
 
-    private fun isLedActive() = large && aodStyle == "led" && doze > 0.9f && ledFrames.isNotEmpty()
+    /** LED matrix AOD: also with no drawing yet (then every LED is off, as drawn). */
+    private fun isLedActive() = large && aodStyle == AOD_LED && doze > 0.9f
 
     private fun reload() {
         val cr = context.contentResolver
         glass = LoxyKeys.getBool(cr, LoxyKeys.CLOCK_GLASS, true)
         alphaPct = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_ALPHA, 70).coerceIn(10, 100)
-        weight = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_WEIGHT, defaultWeight()).coerceIn(100, 900)
+        weight = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_WEIGHT, defaultWeight())
         userColor = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_COLOR, 0)
         sizePct = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_SIZE, 100).coerceIn(50, 150)
-        position = LoxyKeys.getString(cr, LoxyKeys.CLOCK_POSITION, "top")
-        aodStyle = LoxyKeys.getString(cr, LoxyKeys.AOD_STYLE, "lock")
+        position = LoxyKeys.getString(cr, LoxyKeys.CLOCK_POSITION, POS_TOP)
+        aodStyle = LoxyKeys.getString(cr, LoxyKeys.AOD_STYLE, AOD_LOCK)
         ledSize = if (LoxyKeys.getInt(cr, LoxyKeys.LED_MATRIX_SIZE, 10) == 5) 5 else 10
         ledFps = LoxyKeys.getInt(cr, LoxyKeys.LED_MATRIX_FPS, 4).coerceIn(1, 12)
         ledFlicker = LoxyKeys.getBool(cr, LoxyKeys.LED_MATRIX_FLICKER, true)
         ledFrames = parseFrames(Settings.Secure.getString(cr, LoxyKeys.LED_MATRIX_FRAMES))
-        // Vertical placement of the large clock (the layout anchors it at the top).
-        translationY = if (!large) 0f else when (position) {
-            "center" -> resources.displayMetrics.heightPixels * 0.14f
-            "bottom" -> resources.displayMetrics.heightPixels * 0.30f
-            else -> 0f
+        if (isLedActive()) {
+            ledStart = 0L
+            Choreographer.getInstance().removeFrameCallback(ledCallback)
+            Choreographer.getInstance().postFrameCallback(ledCallback)
         }
         requestLayout()
+        schedulePlacement()
         invalidate()
     }
 
     private fun defaultWeight() = when (style) {
         LoxyClockStyle.HAIRLINE -> 100
-        LoxyClockStyle.SERIF -> 300
-        LoxyClockStyle.SANS, LoxyClockStyle.CYBER -> 700
+        LoxyClockStyle.SERIF -> 400
+        LoxyClockStyle.SANS -> 700
+        LoxyClockStyle.CURSIVE -> 500
         else -> 500
     }
 
@@ -230,24 +261,80 @@ class LoxyClockView(
         }
     }
 
-    private fun typeface(): Typeface {
-        val base = when (style) {
-            LoxyClockStyle.SERIF -> Typeface.SERIF
-            LoxyClockStyle.CURSIVE -> Typeface.create("cursive", Typeface.NORMAL)
-            LoxyClockStyle.CYBER, LoxyClockStyle.DOTS -> Typeface.MONOSPACE
-            else -> Typeface.create("sans-serif", Typeface.NORMAL)
-        }
-        return Typeface.create(base, weight, false)
+    // ------------------------------------------------------------------ font
+    /** The weight this face can really draw (the font's own range). */
+    private fun drawnWeight(aod: Boolean): Int {
+        val r = weightRange(style)
+        // "Saf siyah + ince saat": the thinnest weight the font has.
+        val w = if (aod && aodStyle == AOD_BLACK) r.first else weight
+        return w.coerceIn(r.first, r.last)
     }
 
-    private fun textSize() = baseSize * sizePct / 100f *
-        (if (style == LoxyClockStyle.HAIRLINE && large) 0.9f else 1f)
+    private fun applyFont(p: Paint, aod: Boolean) {
+        val w = drawnWeight(aod)
+        when (style) {
+            LoxyClockStyle.SERIF -> {
+                // Noto Serif ships a regular and a bold file, no weight axis.
+                p.typeface = Typeface.create(Typeface.SERIF, if (w >= 550) 700 else 400, false)
+                p.fontVariationSettings = null
+            }
+            LoxyClockStyle.CYBER, LoxyClockStyle.DOTS -> {
+                p.typeface = Typeface.MONOSPACE
+                p.fontVariationSettings = null
+            }
+            LoxyClockStyle.CURSIVE -> {
+                p.typeface = Typeface.create("cursive", Typeface.NORMAL)
+                p.fontVariationSettings = "'wght' $w"
+            }
+            else -> {
+                // Roboto is a variable font: every weight from 100 to 900.
+                p.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                p.fontVariationSettings = "'wght' $w"
+            }
+        }
+    }
 
+    // ------------------------------------------------------------------ size
     private fun lines(): List<String> =
         if (style == LoxyClockStyle.HAIRLINE && large) time.split(":") else listOf(time)
 
+    private val pad get() = 8 * density
+
+    /** Side margin of the left aligned clock. */
+    private val sideMargin get() = 24 * density
+
+    /**
+     * Large clock: 150 % fills the usable width with the widest time ("00:00", every digit of
+     * Roboto, Noto Serif and Droid Sans Mono is as wide as "0"), 100 % two thirds of it.
+     * Small clock: the size SystemUI asks for, scaled by the same percentage.
+     */
+    private fun textSize(): Float = if (large && largeSize > 0f) largeSize else baseSize * sizePct / 100f
+
+    private fun largeTextSize(availWidth: Int): Float {
+        val room = availWidth - 2 * (if (position == POS_LEFT) sideMargin else pad)
+        if (room <= 0f) return baseSize * sizePct / 100f
+        val fit =
+            if (style == LoxyClockStyle.DOTS) {
+                room * 7f / dotUnits(REFERENCE_TIME)
+            } else {
+                applyFont(textPaint, doze > 0.5f)
+                textPaint.textSize = 100f
+                val ref = lines().map { it.replace(DIGIT, "0") }
+                val widest = ref.maxOf { textPaint.measureText(it) }
+                if (widest > 0f) 100f * room / widest else baseSize
+            }
+        return fit * sizePct / 150f
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        textPaint.typeface = typeface()
+        val availW =
+            if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) {
+                resources.displayMetrics.widthPixels
+            } else {
+                MeasureSpec.getSize(widthMeasureSpec)
+            }
+        if (large) largeSize = largeTextSize(availW)
+        applyFont(textPaint, doze > 0.5f)
         textPaint.textSize = textSize()
         val ls = lines()
         var w = 0f
@@ -256,21 +343,68 @@ class LoxyClockView(
         var h = (fm.descent - fm.ascent) * ls.size + dateBlock() + chargeBlock()
         if (style == LoxyClockStyle.DOTS) {
             w = dotWidth(time, textSize())
-            h = textSize()
+            h = textSize() + dateBlock() + chargeBlock()
         }
         if (isLedActive()) {
             val side = min(resources.displayMetrics.widthPixels * 0.62f, 320 * density)
             w = max(w, side)
             h = max(h, side)
         }
-        val pad = 8 * density
-        setMeasuredDimension(
-            resolveSize((w + pad * 2).toInt(), widthMeasureSpec),
-            resolveSize((h + pad * 2).toInt(), heightMeasureSpec),
-        )
+        // The large clock spans the width it is given, so it can be centred or left aligned
+        // by itself; the small clock wraps its text.
+        val width = if (large) availW else resolveSize((w + pad * 2).toInt(), widthMeasureSpec)
+        setMeasuredDimension(width, resolveSize((h + pad * 2).toInt(), heightMeasureSpec))
     }
 
+    // ------------------------------------------------------------------ placement
+    private fun schedulePlacement() {
+        if (!large || !isAttachedToWindow) return
+        // While dozing the lock screen shifts the clock against burn-in; never fight that.
+        if (doze > 0f) return
+        removeCallbacks(placeRunnable)
+        // Settle first: scene transitions move the clock frame by frame.
+        postDelayed(placeRunnable, PLACE_DELAY_MS)
+    }
+
+    /**
+     * Moves the large clock to the user's position. Positions are layout positions in the root
+     * of the window (the lock screen, or the unscaled root of the remote preview), so transforms
+     * of a running transition or of the preview's scaling do not count.
+     */
+    private fun place() {
+        if (!large || height <= 0 || doze > 0f) return
+        var natural = 0f
+        var v: View = this
+        while (true) {
+            natural += v.top
+            val p = v.parent
+            if (p !is View) break
+            v = p
+        }
+        val screenH = v.height.toFloat()
+        if (screenH <= 0f) return
+        val h = height.toFloat()
+        val target =
+            when (position) {
+                POS_CENTER -> (screenH - h) / 2f
+                // Above the lock icon and the lock screen shortcuts.
+                POS_BOTTOM -> screenH * 0.78f - h
+                else -> context.getSafeStatusBarHeight() + 4 * density
+            }
+        val t = target - natural
+        if (abs(t - translationY) > 0.5f) translationY = t
+    }
+
+    // ------------------------------------------------------------------ colours
     private fun baseColor(): Int = if (userColor != 0) userColor else themeColor
+
+    /** AOD numerals: the chosen colour, else white for glass and the theme colour otherwise. */
+    private fun aodColor(): Int =
+        if (userColor != 0) userColor
+        else if (style == LoxyClockStyle.GLASS) Color.rgb(240, 240, 245)
+        else themeColor
+
+    private fun textX(tw: Float): Float = if (position == POS_LEFT) sideMargin else (width - tw) / 2f
 
     override fun onDraw(canvas: Canvas) {
         if (isLedActive()) {
@@ -279,7 +413,7 @@ class LoxyClockView(
         }
         val aod = doze > 0.5f
         when {
-            style == LoxyClockStyle.DOTS || (aod && aodStyle == "dots") -> drawDots(canvas, aod)
+            style == LoxyClockStyle.DOTS || (aod && aodStyle == AOD_DOTS) -> drawDots(canvas, aod)
             else -> drawText(canvas, aod)
         }
     }
@@ -326,36 +460,37 @@ class LoxyClockView(
 
     private fun chargeBlock() = if (large && plugged) dateSize() * 1.9f else 0f
 
+    private fun lineX(p: Paint, text: String, centerX: Float): Float {
+        p.textAlign = Paint.Align.LEFT
+        return if (position == POS_LEFT) sideMargin else centerX - p.measureText(text) / 2f
+    }
+
     private fun drawCharge(canvas: Canvas, aod: Boolean, centerX: Float, baseline: Float) {
         val t = chargeText() ?: return
         chargePaint.typeface = Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 500, false)
         chargePaint.textSize = dateSize() * 0.92f
         chargePaint.color = Color.argb(if (aod) 190 else 235, 120, 230, 150)
-        chargePaint.textAlign = if (position == "left") Paint.Align.LEFT else Paint.Align.CENTER
-        val x = if (position == "left") 8 * density else centerX
-        canvas.drawText(t, x, baseline, chargePaint)
+        canvas.drawText(t, lineX(chargePaint, t, centerX), baseline, chargePaint)
     }
 
     private fun drawDate(canvas: Canvas, aod: Boolean, centerX: Float, baseline: Float) {
         datePaint.typeface = Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 500, false)
         datePaint.textSize = dateSize()
         datePaint.color = Color.argb(if (aod) 175 else 235, 255, 255, 255)
-        datePaint.textAlign = if (position == "left") Paint.Align.LEFT else Paint.Align.CENTER
-        val x = if (position == "left") 8 * density else centerX
-        canvas.drawText(dateText(), x, baseline, datePaint)
+        val d = dateText()
+        canvas.drawText(d, lineX(datePaint, d, centerX), baseline, datePaint)
     }
 
     private fun drawText(canvas: Canvas, aod: Boolean) {
-        textPaint.typeface = typeface()
+        applyFont(textPaint, aod)
         textPaint.textSize = textSize()
         textPaint.shader = null
         textPaint.maskFilter = null
         val ls = lines()
-        val pad = 8 * density
-        // Fit the width: a wide time ("09:39") must never be clipped by the clock area.
+        // Fit the width: a wide time must never be clipped by the clock area.
         var widest = 0f
         for (l in ls) widest = max(widest, textPaint.measureText(l))
-        val room = width - 2 * pad
+        val room = width - 2 * (if (position == POS_LEFT) sideMargin else pad)
         if (widest > room && room > 0f) textPaint.textSize = textPaint.textSize * room / widest
         val fm = textPaint.fontMetrics
         val lineH = fm.descent - fm.ascent
@@ -377,36 +512,40 @@ class LoxyClockView(
             val ys = FloatArray(ls.size)
             var yy = y
             for (i in ls.indices) {
-                val tw = textPaint.measureText(ls[i])
-                xs[i] = if (position == "left") pad else (width - tw) / 2f
+                xs[i] = textX(textPaint.measureText(ls[i]))
                 ys[i] = yy
                 yy += lineH
             }
-            // Real glass (refracting the wallpaper) with depth; the gradient below is the
-            // fallback until the wallpaper is loaded.
-            if (numerals.draw(canvas, ls, xs, ys, textPaint, alpha / 255f, color)) return
+            // Real glass (refracting the wallpaper) with depth. A chosen colour tints the glass
+            // clearly; "Otomatik" keeps the faint wallpaper tone.
+            val tintAmount = if (userColor != 0) 0.45f else 0.10f
+            if (numerals.draw(canvas, ls, xs, ys, textPaint, alpha / 255f, color, tintAmount)) {
+                return
+            }
+            // The wallpaper is not readable (a live wallpaper, or still loading): the same
+            // numerals as a glass-like gradient body until it is.
         }
         for (l in ls) {
-            val tw = textPaint.measureText(l)
-            val x = if (position == "left") pad else (width - tw) / 2f
+            val x = textX(textPaint.measureText(l))
             if (aod) {
                 // AOD: the same clock, solid and dimmed, in the same place as on the lock screen,
                 // so waking up only brightens it (iOS). No outlines: the variable font's
                 // overlapping contours show through a stroke.
-                val a = if (aodStyle == "black") 170 else 215
-                val c = if (style == LoxyClockStyle.GLASS) Color.rgb(240, 240, 245) else color
+                val a = if (aodStyle == AOD_BLACK) 170 else 215
+                val c = aodColor()
                 textPaint.color = Color.argb(a, Color.red(c), Color.green(c), Color.blue(c))
                 canvas.drawText(l, x, y, textPaint)
             } else if (style == LoxyClockStyle.GLASS && glass) {
-                // Liquid glass numerals: translucent vertical gradient body,
-                // bright specular rim and a soft tinted refraction glow.
                 glowPaint.color = Color.argb((alpha * 0.35f).toInt(), Color.red(color), Color.green(color), Color.blue(color))
                 glowPaint.maskFilter = BlurMaskFilter(6 * density, BlurMaskFilter.Blur.NORMAL)
                 glowPaint.textSize = textPaint.textSize
                 glowPaint.typeface = textPaint.typeface
+                glowPaint.fontVariationSettings = textPaint.fontVariationSettings
                 canvas.drawText(l, x, y, glowPaint)
+                val top = if (userColor != 0) color else Color.WHITE
                 textPaint.shader = LinearGradient(0f, y + fm.ascent, 0f, y + fm.descent,
-                    Color.argb(alpha, 255, 255, 255), Color.argb((alpha * 0.35f).toInt(), 255, 255, 255),
+                    Color.argb(alpha, Color.red(top), Color.green(top), Color.blue(top)),
+                    Color.argb((alpha * 0.35f).toInt(), 255, 255, 255),
                     Shader.TileMode.CLAMP)
                 canvas.drawText(l, x, y, textPaint)
                 textPaint.shader = null
@@ -417,6 +556,7 @@ class LoxyClockView(
                     glowPaint.maskFilter = BlurMaskFilter(10 * density, BlurMaskFilter.Blur.NORMAL)
                     glowPaint.textSize = textPaint.textSize
                     glowPaint.typeface = textPaint.typeface
+                    glowPaint.fontVariationSettings = textPaint.fontVariationSettings
                     canvas.drawText(l, x, y, glowPaint)
                 }
                 canvas.drawText(l, x, y, textPaint)
@@ -426,20 +566,23 @@ class LoxyClockView(
     }
 
     // ------------------------------------------------------------------ dot matrix
-    private fun dotWidth(t: String, size: Float): Float {
-        val cell = size / 7f
-        return t.sumOf { (if (it == ':') 2 else 6).toInt() }.toFloat() * cell
-    }
+    private fun dotUnits(t: String): Float = t.sumOf { (if (it == ':') 2 else 6).toInt() }.toFloat()
+
+    private fun dotWidth(t: String, size: Float): Float = dotUnits(t) * size / 7f
 
     private fun drawDots(canvas: Canvas, aod: Boolean) {
-        val size = textSize()
+        val size = if (style == LoxyClockStyle.DOTS) textSize() else textSize() * 0.8f
         val cell = size / 7f
         val r = cell * 0.36f
-        var x = if (position == "left") 8 * density else (width - dotWidth(time, size)) / 2f
-        val top = (height - size) / 2f
-        val color = baseColor()
-        dotPaint.color = if (aod) Color.argb(170, 235, 235, 240)
-        else Color.argb((255 * alphaPct / 100f).toInt(), Color.red(color), Color.green(color), Color.blue(color))
+        var x = if (position == POS_LEFT) sideMargin else (width - dotWidth(time, size)) / 2f
+        val top =
+            if (large) pad + dateBlock()
+            else (height - size) / 2f
+        if (large) drawDate(canvas, aod, width / 2f, pad + dateSize())
+        val color = if (aod) aodColor() else baseColor()
+        dotPaint.color =
+            if (aod) Color.argb(if (aodStyle == AOD_BLACK) 150 else 190, Color.red(color), Color.green(color), Color.blue(color))
+            else Color.argb((255 * alphaPct / 100f).toInt(), Color.red(color), Color.green(color), Color.blue(color))
         for (ch in time) {
             val glyph = DotFont.glyph(ch)
             val cols = if (ch == ':') 1 else 5
@@ -454,14 +597,15 @@ class LoxyClockView(
 
     // ------------------------------------------------------------------ LED matrix AOD
     private fun drawLedMatrix(canvas: Canvas) {
-        val frame = ledFrames[(ledTick % ledFrames.size).toInt()]
+        // No drawing yet: the matrix with every LED off (Settings > LED matris > Çiz).
+        val frame = if (ledFrames.isEmpty()) null else ledFrames[(ledTick % ledFrames.size).toInt()]
         val side = min(width, height).toFloat()
         val cell = side / ledSize
         val left = (width - side) / 2f
         val top = (height - side) / 2f
         val radius = cell * 0.4f
         for (i in 0 until ledSize * ledSize) {
-            val on = frame[i]
+            val on = frame?.get(i) == true
             var a = if (on) 235 else 22
             if (on && ledFlicker) {
                 // Occasional "power glitch" flicker of single LEDs.
@@ -476,6 +620,32 @@ class LoxyClockView(
     }
 
     companion object {
+        const val POS_TOP = "top"
+        const val POS_CENTER = "center"
+        const val POS_BOTTOM = "bottom"
+        const val POS_LEFT = "left"
+
+        const val AOD_LOCK = "lock"
+        const val AOD_DIM_WALLPAPER = "dim_wallpaper"
+        const val AOD_BLACK = "black"
+        const val AOD_DOTS = "dots"
+        const val AOD_LED = "led"
+
+        private const val PLACE_DELAY_MS = 150L
+        private const val REFERENCE_TIME = "00:00"
+        private val DIGIT = Regex("[0-9]")
+
+        /**
+         * Weights the face's font really has: Roboto (glass, sans, hairline) is variable from
+         * 100 to 900, Dancing Script (cursive) from 400 to 700, Noto Serif has 400 and 700, the
+         * monospace and dot faces have one weight. Settings offers the same ranges.
+         */
+        fun weightRange(style: LoxyClockStyle): IntRange = when (style) {
+            LoxyClockStyle.GLASS, LoxyClockStyle.SANS, LoxyClockStyle.HAIRLINE -> 100..900
+            LoxyClockStyle.CURSIVE, LoxyClockStyle.SERIF -> 400..700
+            LoxyClockStyle.CYBER, LoxyClockStyle.DOTS -> 400..400
+        }
+
         private val WATCHED = listOf(
             LoxyKeys.CLOCK_GLASS, LoxyKeys.CLOCK_ALPHA, LoxyKeys.CLOCK_WEIGHT, LoxyKeys.CLOCK_COLOR,
             LoxyKeys.CLOCK_SIZE, LoxyKeys.CLOCK_POSITION, LoxyKeys.AOD_STYLE, LoxyKeys.LED_MATRIX_SIZE,
