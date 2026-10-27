@@ -95,6 +95,9 @@ public final class LoxyMaterial {
      * Resolve a surface into concrete render values. The quality tier written by
      * the adaptive governor downgrades glass gracefully on slow GPUs.
      */
+    /** loxy_glass_liquid value at which blur and tint are used exactly as set. */
+    private static final int LIQUID_AS_SET = 70;
+
     public static Spec resolve(ContentResolver cr, String surface, float density) {
         int m = get(cr, surface);
         int tier = LoxyKeys.getInt(cr, LoxyKeys.QUALITY_TIER, 0);
@@ -102,6 +105,12 @@ public final class LoxyMaterial {
         int tint = LoxyKeys.getInt(cr, LoxyKeys.GLASS_TINT_ALPHA, 45);
         int translucent = LoxyKeys.getInt(cr, LoxyKeys.TRANSLUCENT_ALPHA, 72);
         if (m == GLASS) {
+            // "Cam yoğunluğu" (loxy_glass_liquid, 70 = as set): scales the frost of every glass
+            // surface, blur and tint together.
+            float k = Math.max(0f, Math.min(100, LoxyKeys.getInt(cr, LoxyKeys.GLASS_LIQUID,
+                    LIQUID_AS_SET))) / (float) LIQUID_AS_SET;
+            blurDp = Math.max(1, Math.round(blurDp * k));
+            tint = Math.round(Math.min(100f, tint * k));
             if (tier >= 3) {
                 return new Spec(OPAQUE, 255, 0, false);
             } else if (tier == 2) {
