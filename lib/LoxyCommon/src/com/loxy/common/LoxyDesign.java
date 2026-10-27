@@ -49,24 +49,26 @@ public final class LoxyDesign {
 
     // ----------------------------------------------------------------- colour
     /**
-     * Neutral surfaces [light, dark, extra dark] (One UI palette). Light = One UI light;
-     * extra dark = One UI dark (pure black page, #171717 items); dark = the softer
-     * variant in between. Settings mirrors these in res/values(-night)/loxy_colors.xml.
+     * Neutral surfaces [light, dark, extra dark]. The real colours come from the system palette
+     * (the Material roles AOSP Settings uses: page = surface_container, card = surface_bright,
+     * text = on_surface / on_surface_variant), see {@link #bg(Context, int)} and friends; these
+     * tables are only what a context-free caller gets. "Ekstra koyu" is black, white and the
+     * accent only (user decision 27 Oct): black page and cards, white text.
      */
     public static final int[] BG = {0xFFF6F6F6, 0xFF121212, 0xFF000000};
-    public static final int[] CARD = {0xFFFFFFFF, 0xFF1E1E1E, 0xFF171717};
-    public static final int[] CARD_PRESSED = {0xFFEBEBEB, 0xFF2B2B2B, 0xFF262626};
-    /** One UI list divider: #E6E6E6 on light, #26D4D4D4 on dark. */
-    public static final int[] SEPARATOR = {0x1A000000, 0x26D4D4D4, 0x26D4D4D4};
-    public static final int[] TEXT_PRIMARY = {0xFF010101, 0xFFFAFAFA, 0xFFFAFAFA};
-    /** Sub text: One UI #8C8C8C (light) / #999999 (dark) as alpha over TEXT_PRIMARY. */
-    public static final float[] TEXT_SECONDARY_ALPHA = {0.45f, 0.60f, 0.60f};
-    public static final float[] TEXT_TERTIARY_ALPHA = {0.32f, 0.40f, 0.38f};
-    /** Switch track when off (filled "Hap" switch variant): One UI #999999 / #666666. */
-    public static final int[] SWITCH_OFF = {0xFF999999, 0xFF666666, 0xFF5C5C5C};
+    public static final int[] CARD = {0xFFFFFFFF, 0xFF1E1E1E, 0xFF000000};
+    public static final int[] CARD_PRESSED = {0xFFEBEBEB, 0xFF2B2B2B, 0xFF000000};
+    /** Card outline (no row dividers anywhere, user decision 27 Oct). */
+    public static final int[] SEPARATOR = {0x1A000000, 0x26D4D4D4, 0x29FFFFFF};
+    public static final int[] TEXT_PRIMARY = {0xFF010101, 0xFFFAFAFA, 0xFFFFFFFF};
+    /** Secondary text as alpha over the primary text colour. */
+    public static final float[] TEXT_SECONDARY_ALPHA = {0.45f, 0.60f, 0.70f};
+    public static final float[] TEXT_TERTIARY_ALPHA = {0.32f, 0.40f, 0.45f};
+    /** Switch track when off (filled "Hap" switch variant); white at low alpha on black. */
+    public static final int[] SWITCH_OFF = {0xFF999999, 0xFF666666, 0x52FFFFFF};
     /** Slider inactive track. */
-    public static final int[] SLIDER_INACTIVE = {0xFFE3E3E3, 0xFF3A3A3A, 0xFF2E2E2E};
-    /** One UI keeps neutrals neutral (no accent tint on surfaces). */
+    public static final int[] SLIDER_INACTIVE = {0xFFE3E3E3, 0xFF3A3A3A, 0x4DFFFFFF};
+    /** No accent tint on neutral surfaces (kept for callers built against the old tables). */
     public static final float[] SURFACE_TINT = {0f, 0f, 0f};
 
     /** One UI primary blue (FAB, sliders). */
@@ -85,36 +87,71 @@ public final class LoxyDesign {
     public static final int ACCENT_FALLBACK = ACCENT_DEFAULT;
 
     public static int bg(Context c) {
-        int t = theme(c);
-        return tint(BG[t], accent(c), t == THEME_EXTRA_DARK ? 0f : SURFACE_TINT[t] * 0.5f);
+        return bg(c, theme(c));
+    }
+
+    /** Page background of theme {@code t}: the system palette's surface_container. */
+    public static int bg(Context c, int t) {
+        if (t == THEME_EXTRA_DARK) return 0xFF000000;
+        return palette(c, t == THEME_LIGHT ? android.R.color.system_surface_container_light
+                : android.R.color.system_surface_container_dark, BG[t]);
     }
 
     public static int card(Context c) {
-        int t = theme(c);
-        return tint(CARD[t], accent(c), SURFACE_TINT[t]);
+        return card(c, theme(c));
+    }
+
+    /** Grouped card of theme {@code t}: the palette's surface_bright (the SettingsLib card). */
+    public static int card(Context c, int t) {
+        if (t == THEME_EXTRA_DARK) return 0xFF000000;
+        return palette(c, t == THEME_LIGHT ? android.R.color.system_surface_bright_light
+                : android.R.color.system_surface_bright_dark, CARD[t]);
     }
 
     public static int cardPressed(Context c) {
         int t = theme(c);
-        return tint(CARD_PRESSED[t], accent(c), SURFACE_TINT[t]);
+        // Extra dark has no greys: the pressed card takes a touch of the accent.
+        if (t == THEME_EXTRA_DARK) return tint(0xFF000000, accent(c), 0.18f);
+        return tint(card(c, t), textPrimary(c, t), 0.10f);
     }
 
+    /** Card outline colour (rows have no dividers). */
     public static int separator(Context c) {
         return SEPARATOR[theme(c)];
     }
 
     public static int textPrimary(Context c) {
-        return TEXT_PRIMARY[theme(c)];
+        return textPrimary(c, theme(c));
+    }
+
+    public static int textPrimary(Context c, int t) {
+        if (t == THEME_EXTRA_DARK) return 0xFFFFFFFF;
+        return palette(c, t == THEME_LIGHT ? android.R.color.system_on_surface_light
+                : android.R.color.system_on_surface_dark, TEXT_PRIMARY[t]);
     }
 
     public static int textSecondary(Context c) {
-        int t = theme(c);
-        return withAlpha(TEXT_PRIMARY[t], TEXT_SECONDARY_ALPHA[t]);
+        return textSecondary(c, theme(c));
+    }
+
+    public static int textSecondary(Context c, int t) {
+        if (t == THEME_EXTRA_DARK) return withAlpha(0xFFFFFFFF, TEXT_SECONDARY_ALPHA[t]);
+        return palette(c, t == THEME_LIGHT ? android.R.color.system_on_surface_variant_light
+                : android.R.color.system_on_surface_variant_dark,
+                withAlpha(TEXT_PRIMARY[t], TEXT_SECONDARY_ALPHA[t]));
     }
 
     public static int textTertiary(Context c) {
         int t = theme(c);
-        return withAlpha(TEXT_PRIMARY[t], TEXT_TERTIARY_ALPHA[t]);
+        return withAlpha(textPrimary(c, t), TEXT_TERTIARY_ALPHA[t]);
+    }
+
+    private static int palette(Context c, int res, int table) {
+        try {
+            return c.getColor(res);
+        } catch (RuntimeException e) {
+            return table;
+        }
     }
 
     /** Line icons use the secondary text colour; active icons use {@link #accent}. */
