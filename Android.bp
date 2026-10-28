@@ -13,6 +13,7 @@ android_filesystem_defaults {
     deps: [
         "LoxyFrameworkThemeOverlay",
         "LoxyServices",
+        "LoxySetup",
         "privapp-permissions-loxy.xml",
         "default-permissions-loxy.xml",
         "init.loxy.rc",

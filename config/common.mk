@@ -8,6 +8,7 @@
 PRODUCT_PACKAGES += \
     LoxyFrameworkThemeOverlay \
     LoxyServices \
+    LoxySetup \
     privapp-permissions-loxy.xml \
     default-permissions-loxy.xml \
     init.loxy.rc \
