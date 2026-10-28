@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_app_name">Setup</string>
+    <string name="setup_welcome_title">Welcome</string>
+    <string name="setup_welcome_subtitle">Let\'s get your phone ready in a few steps.</string>
+    <string name="setup_start">Get started</string>
+    <string name="setup_next">Continue</string>
+    <string name="setup_back">Back</string>
+    <string name="setup_language_title">Language</string>
+    <string name="setup_language_subtitle">Which language should your phone use?</string>
+    <string name="setup_wifi_title">Wi‑Fi</string>
+    <string name="setup_wifi_subtitle">Connect to the internet for the clock, updates and apps.</string>
+    <string name="setup_wifi_connected">Connected to %1$s</string>
+    <string name="setup_wifi_connected_unnamed">Connected to Wi‑Fi</string>
+    <string name="setup_wifi_disconnected">Not connected</string>
+    <string name="setup_wifi_choose">Choose network</string>
+    <string name="setup_wifi_skip">Skip for now</string>
+    <string name="setup_intro_title">Meet Loxy</string>
+    <string name="setup_intro_gesture_title">Navigate with gestures</string>
+    <string name="setup_intro_gesture_body">Swipe up from the bottom to go home, swipe up and hold for recent apps, swipe in from an edge to go back.</string>
+    <string name="setup_intro_style_title">Loxy UI</string>
+    <string name="setup_intro_style_body">Theme, icons, lock screen and animations: Settings › Loxy UI.</string>
+    <string name="setup_intro_dark_title">Extra dark</string>
+    <string name="setup_intro_dark_body">Black, white and your accent colour everywhere. Turn it on in Loxy UI › Appearance.</string>
+    <string name="setup_done_title">You\'re all set</string>
+    <string name="setup_done_subtitle">Your home screen is ready.</string>
+    <string name="setup_done_button">Go to home screen</string>
+</resources>

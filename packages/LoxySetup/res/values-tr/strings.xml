@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_app_name">Kurulum</string>
+    <string name="setup_welcome_title">Hoş geldiniz</string>
+    <string name="setup_welcome_subtitle">Birkaç adımda telefonunu hazırlayalım.</string>
+    <string name="setup_start">Başla</string>
+    <string name="setup_next">Devam</string>
+    <string name="setup_back">Geri</string>
+    <string name="setup_language_title">Dil</string>
+    <string name="setup_language_subtitle">Telefonun hangi dili kullansın?</string>
+    <string name="setup_wifi_title">Wi‑Fi</string>
+    <string name="setup_wifi_subtitle">Saat, güncellemeler ve uygulamalar için internete bağlan.</string>
+    <string name="setup_wifi_connected">%1$s ağına bağlı</string>
+    <string name="setup_wifi_connected_unnamed">Wi‑Fi\'a bağlı</string>
+    <string name="setup_wifi_disconnected">Bağlı değil</string>
+    <string name="setup_wifi_choose">Ağ seç</string>
+    <string name="setup_wifi_skip">Şimdilik atla</string>
+    <string name="setup_intro_title">Loxy\'yi tanı</string>
+    <string name="setup_intro_gesture_title">Hareketlerle gezin</string>
+    <string name="setup_intro_gesture_body">Alttan yukarı kaydır: ana ekran. Kaydırıp bekle: son uygulamalar. Kenardan içeri kaydır: geri.</string>
+    <string name="setup_intro_style_title">Loxy UI</string>
+    <string name="setup_intro_style_body">Tema, simgeler, kilit ekranı ve animasyonlar: Ayarlar › Loxy UI.</string>
+    <string name="setup_intro_dark_title">Ekstra koyu</string>
+    <string name="setup_intro_dark_body">Her yer siyah, beyaz ve vurgu rengi. Loxy UI › Görünüm\'den açabilirsin.</string>
+    <string name="setup_done_title">Her şey hazır</string>
+    <string name="setup_done_subtitle">Ana ekranın seni bekliyor.</string>
+    <string name="setup_done_button">Ana ekrana git</string>
+</resources>

@@ -1,0 +1,17 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// First-boot setup: welcome with the Loxy crystal, language, Wi-Fi, a short tour, then
+// home. Replaces AOSP Provision (which only marked the device as set up).
+android_app {
+    name: "LoxySetup",
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    static_libs: ["androidx.dynamicanimation_dynamicanimation"],
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+    system_ext_specific: true,
+    overrides: ["Provision"],
+}
