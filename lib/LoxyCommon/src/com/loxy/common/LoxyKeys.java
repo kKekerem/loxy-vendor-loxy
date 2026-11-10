@@ -30,7 +30,7 @@ public final class LoxyKeys {
     public static final String ACCENT_COLOR = "loxy_accent_color";
     /** UI scale in percent of the native density (75..125). */
     public static final String UI_SCALE = "loxy_ui_scale";
-    public static final int UI_SCALE_DEFAULT = 85;
+    public static final int UI_SCALE_DEFAULT = 90; // user decision 10 Nov (was 85)
     /** Rendering resolution preset: native | qhd | fhd | hd (width 1440/1080/720). */
     public static final String RESOLUTION = "loxy_resolution";
     /** Set once by LoxyServices after first-boot defaults were applied. */

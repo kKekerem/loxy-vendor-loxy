@@ -19,7 +19,7 @@ import com.loxy.common.LoxyKeys;
 
 /**
  * Windows-style UI scale + resolution selection.
- * 100% scale = the panel's native density; Loxy ships at 85% (smaller than
+ * 100% scale = the panel's native density; Loxy ships at 90% (smaller than
  * stock AOSP). Resolution presets render at 1440/1080/720 px width (never
  * upscaling) and the density follows, so the chosen scale stays the same.
  * Uses the same forced size/density mechanism as AOSP's own settings.
@@ -85,7 +85,7 @@ final class ScaleController {
 
             int effectiveInitialDensity = initialDensity;
             // If running on a 1080p phone panel whose initial density was set low (e.g. 320),
-            // normalize phone base density to 420 dpi so 85% scale is ~356 dpi (485dp width).
+            // normalize phone base density to 420 dpi so 90% scale is ~378 dpi (457dp width).
             if (nativeShort >= 1000 && nativeShort <= 1440 && initialDensity < 380) {
                 effectiveInitialDensity = 420;
             }
