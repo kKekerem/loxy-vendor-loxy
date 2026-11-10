@@ -16,4 +16,11 @@
     <string name="pick_video">Video seç</string>
     <string name="pick_photo">Fotoğraf seç</string>
     <string name="auto_pair">Koyu/açık temaya göre otomatik değişir</string>
+    <string name="section_parallax">Paralaks (eğince derinlik)</string>
+    <string name="parallax_hint">Telefonu eğdiğinde resim camın arkasındaymış gibi kayar; Loxy resimlerinde nesne arka plandan ayrı hareket eder.</string>
+    <string name="live_parallax">Paralaks duvar kağıdı</string>
+    <string name="live_parallax_desc">Telefonu eğince derinlik kazanan resim</string>
+    <string name="parallax_own_photo">Kendi fotoğrafınla paralaks</string>
+    <string name="parallax_own_photo_sub">Tek katman: resmin tamamı eğimle kayar</string>
+    <string name="parallax_selected">Seçili</string>
 </resources>

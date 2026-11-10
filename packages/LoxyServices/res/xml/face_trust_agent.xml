@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy 2D face unlock (com.loxy.services.face.LoxyFaceTrustAgent). -->
+<trust-agent xmlns:android="http://schemas.android.com/apk/res/android"
+    android:title="@string/face2d_title"
+    android:summary="@string/face2d_summary"
+    android:settingsActivity="com.loxy.services/com.loxy.services.face.FaceEnrollActivity" />

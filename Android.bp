@@ -66,6 +66,8 @@ android_filesystem_defaults {
         "loxy_depth_pair06_matrix_dark",
         "loxy_depth_pair06_matrix_light",
         "loxy_deeplab_v3.tflite",
+        "loxy_face_detector.tflite",
+        "loxy_mobilefacenet.tflite",
         "loxy_wall_extra_fluid_crystal_dark",
         "loxy_wall_extra_prism_crystal_light",
         "loxy_wall_extra_spatial_ribbon_dark",
@@ -412,6 +414,24 @@ prebuilt_etc {
     src: "prebuilt/models/deeplab_v3.tflite",
     sub_dir: "loxy",
     filename: "deeplab_v3.tflite",
+    product_specific: true,
+}
+
+// Loxy 2D face unlock (LoxyServices com.loxy.services.face): MediaPipe BlazeFace (Apache-2.0)
+// and MobileFaceNet (MIT, prebuilt/models/LICENSE.mobilefacenet).
+prebuilt_etc {
+    name: "loxy_face_detector.tflite",
+    src: "prebuilt/models/face_detector.tflite",
+    sub_dir: "loxy",
+    filename: "face_detector.tflite",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "loxy_mobilefacenet.tflite",
+    src: "prebuilt/models/mobilefacenet.tflite",
+    sub_dir: "loxy",
+    filename: "mobilefacenet.tflite",
     product_specific: true,
 }
 
