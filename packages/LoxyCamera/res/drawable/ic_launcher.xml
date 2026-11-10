@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy Kamera: a white camera on black; the monochrome layer feeds the duo / trio icons. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/black" />
+    <foreground android:drawable="@drawable/ic_launcher_glyph" />
+    <monochrome android:drawable="@drawable/ic_launcher_glyph" />
+</adaptive-icon>
