@@ -179,7 +179,7 @@ class LoxyGlassNumerals(private val view: View) {
     /** A wallpaper-space bitmap mapped into view-local coordinates. */
     private fun picture(b: Bitmap, st: LoxyGlassBackdrop.State): BitmapShader {
         val m = Matrix()
-        LoxyGlassBackdrop.pictureToScreen(b.width, b.height, st.screenW, st.screenH, m)
+        LoxyGlassBackdrop.pictureToScreen(b.width, b.height, st.screenW, st.screenH, m, st.zoom)
         m.postConcat(toLocal)
         return BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
             filterMode = BitmapShader.FILTER_MODE_LINEAR
