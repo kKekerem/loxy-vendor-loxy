@@ -25,6 +25,14 @@
             </intent-filter>
         </activity>
 
+        <!-- Picture choice of the parallax wallpaper (its settingsActivity): the gallery with
+             only the parallax section. -->
+        <activity-alias
+            android:name=".ParallaxPickActivity"
+            android:targetActivity=".GalleryActivity"
+            android:exported="true"
+            android:label="@string/section_parallax" />
+
         <service
             android:name=".ShaderWallpaperService"
             android:exported="true"
@@ -56,6 +64,16 @@
                 <action android:name="android.service.wallpaper.WallpaperService" />
             </intent-filter>
             <meta-data android:name="android.service.wallpaper" android:resource="@xml/wall_weather" />
+        </service>
+        <service
+            android:name=".ParallaxWallpaperService"
+            android:exported="true"
+            android:label="@string/live_parallax"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/wall_parallax" />
         </service>
     </application>
 </manifest>
