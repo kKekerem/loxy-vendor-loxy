@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="SetupTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+    <!-- Material 3 (components and shapes) on the system's dynamic colours; setup is dark. -->
+    <style name="SetupTheme" parent="Theme.Material3.DynamicColors.Dark.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
