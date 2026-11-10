@@ -33,6 +33,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.loxy.common.LoxyDesign;
+import com.loxy.common.LoxySquircle;
 import com.loxy.common.LoxySquircleDrawable;
 
 import java.io.File;
@@ -63,7 +65,10 @@ public class GalleryActivity extends Activity {
         {0xFF0F172A, 0xFF1E3A8A}, {0xFF111111, 0xFF3A3A3C}, {0xFFE7D9C4, 0xFFB89F7E},
         {0xFF003B46, 0xFF07575B}, {0xFF2E1065, 0xFF7C3AED}, {0xFFF2F2F7, 0xFFD1D1D6},
     };
-    private static final int REQ_VIDEO = 1, REQ_PHOTO = 2;
+    private static final int REQ_VIDEO = 1, REQ_PHOTO = 2, REQ_PARALLAX_PHOTO = 3;
+    /** Activity alias used as the parallax wallpaper's settings: only the parallax section. */
+    private static final String PARALLAX_PICK = "com.loxy.wallpapers.ParallaxPickActivity";
+    static final String EXTRA_PREVIEW_AFTER_PICK = "preview_after_pick";
 
     private float mDensity;
 
@@ -77,6 +82,13 @@ public class GalleryActivity extends Activity {
         int pad = dp(16);
         col.setPadding(pad, dp(72), pad, pad); // top third stays calm (title only)
         scroll.addView(col);
+
+        if (isParallaxScreen()) {
+            col.addView(text(getString(R.string.section_parallax), 30, true));
+            addParallaxSection(col, isParallaxPick());
+            setContentView(scroll);
+            return;
+        }
 
         TextView title = text(getString(R.string.app_name), 30, true);
         col.addView(title);
@@ -118,7 +130,107 @@ public class GalleryActivity extends Activity {
         }));
         col.addView(action(R.string.live_video, v -> pick("video/*", REQ_VIDEO)));
         col.addView(action(R.string.live_weather, v -> pick("image/*", REQ_PHOTO)));
+
+        col.addView(header(R.string.section_parallax));
+        addParallaxSection(col, false);
         setContentView(scroll);
+    }
+
+    /**
+     * Opened as the parallax wallpaper's settings from its live preview: picking only changes
+     * the picture and goes back to that preview. Settings > Loxy UI opens the same screen with
+     * {@link #EXTRA_PREVIEW_AFTER_PICK}, then a pick opens the live preview.
+     */
+    private boolean isParallaxPick() {
+        ComponentName cn = getComponentName();
+        return cn != null && PARALLAX_PICK.equals(cn.getClassName())
+                && !getIntent().getBooleanExtra(EXTRA_PREVIEW_AFTER_PICK, false);
+    }
+
+    private boolean isParallaxScreen() {
+        ComponentName cn = getComponentName();
+        return cn != null && PARALLAX_PICK.equals(cn.getClassName());
+    }
+
+    /**
+     * Parallax wallpaper pictures: every Loxy picture (each has a depth layer, so its subject
+     * moves apart from the background) and the user's own photo (one layer).
+     * {@code pickOnly}: opened from the live wallpaper preview, which shows the result itself.
+     */
+    private void addParallaxSection(LinearLayout col, boolean pickOnly) {
+        col.addView(text(getString(R.string.parallax_hint), 13, false));
+        String current = Prefs.get(this).getString(ParallaxWallpaperService.PREF_SOURCE,
+                ParallaxLayers.DEFAULT_SOURCE);
+        GridLayout g = grid();
+        String[] names = new String[PAIRS.length + EXTRAS.length];
+        System.arraycopy(PAIRS, 0, names, 0, PAIRS.length);
+        System.arraycopy(EXTRAS, 0, names, PAIRS.length, EXTRAS.length);
+        int idx = 0;
+        for (String name : names) {
+            String source = ParallaxLayers.LOXY + name;
+            View t = tile(ParallaxLayers.loxyVariant(name, isDark()), idx++,
+                    v -> chooseParallax(source, pickOnly));
+            if (source.equals(current)) {
+                t.setForeground(new SelectionRing(dp(18), dp(3)));
+                t.setContentDescription(getString(R.string.parallax_selected));
+            }
+            g.addView(t);
+        }
+        col.addView(g);
+        TextView own = action(R.string.parallax_own_photo,
+                v -> pick("image/*", REQ_PARALLAX_PHOTO));
+        own.setText(getString(R.string.parallax_own_photo) + "\n"
+                + getString(R.string.parallax_own_photo_sub));
+        col.addView(own);
+    }
+
+    private void chooseParallax(String source, boolean pickOnly) {
+        Prefs.get(this).edit().putString(ParallaxWallpaperService.PREF_SOURCE, source).apply();
+        if (pickOnly) {
+            finish(); // back to the live preview, which already shows the new picture
+        } else {
+            preview(ParallaxWallpaperService.class);
+        }
+    }
+
+    /** Accent ring over the selected tile (squircle, the tile's own corners). */
+    private final class SelectionRing extends android.graphics.drawable.Drawable {
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path mPath = new android.graphics.Path();
+        private final android.graphics.RectF mRect = new android.graphics.RectF();
+        private final float mRadius;
+
+        SelectionRing(float radius, float stroke) {
+            mRadius = radius;
+            mPaint.setStyle(Paint.Style.STROKE);
+            mPaint.setStrokeWidth(stroke);
+            mPaint.setColor(LoxyDesign.accent(GalleryActivity.this));
+        }
+
+        @Override
+        public void draw(Canvas c) {
+            float half = mPaint.getStrokeWidth() / 2f;
+            mRect.set(getBounds());
+            mRect.inset(half, half);
+            mPath.reset();
+            LoxySquircle.addRect(mPath, mRect, mRadius, LoxySquircle.N_ICON);
+            c.drawPath(mPath, mPaint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            mPaint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(android.graphics.ColorFilter cf) {
+            mPaint.setColorFilter(cf);
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
+        }
     }
 
     private boolean isDark() {
@@ -231,6 +343,8 @@ public class GalleryActivity extends Activity {
         if (req == REQ_VIDEO) {
             Prefs.get(this).edit().putString(Prefs.VIDEO, uri.toString()).apply();
             preview(VideoWallpaperService.class);
+        } else if (req == REQ_PARALLAX_PHOTO) {
+            chooseParallax(ParallaxLayers.URI + uri, isParallaxPick());
         } else {
             Prefs.get(this).edit().putString(Prefs.PHOTO, uri.toString()).apply();
             preview(WeatherWallpaperService.class);
