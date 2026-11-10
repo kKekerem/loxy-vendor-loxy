@@ -15,6 +15,7 @@ android_filesystem_defaults {
         "LoxyServices",
         "LoxySetup",
         "LoxyCamera",
+        "LoxyCalculator",
         "privapp-permissions-loxy.xml",
         "default-permissions-loxy.xml",
         "init.loxy.rc",
@@ -489,6 +490,11 @@ prebuilt_etc {
 android_app_import {
     name: "GoogleDialer",
     apk: "prebuilt/google/GoogleDialer.apk",
+    arch: {
+        arm64: {
+            apk: "prebuilt/google/arm64/GoogleDialer.apk",
+        },
+    },
     presigned: true,
     preprocessed: true,
     privileged: true,
@@ -503,6 +509,11 @@ android_app_import {
 android_app_import {
     name: "GoogleContacts",
     apk: "prebuilt/google/GoogleContacts.apk",
+    arch: {
+        arm64: {
+            apk: "prebuilt/google/arm64/GoogleContacts.apk",
+        },
+    },
     presigned: true,
     preprocessed: true,
     privileged: false,
@@ -517,6 +528,11 @@ android_app_import {
 android_app_import {
     name: "GoogleMessages",
     apk: "prebuilt/google/GoogleMessages.apk",
+    arch: {
+        arm64: {
+            apk: "prebuilt/google/arm64/GoogleMessages.apk",
+        },
+    },
     presigned: true,
     preprocessed: true,
     privileged: true,
@@ -531,6 +547,11 @@ android_app_import {
 android_app_import {
     name: "GoogleCalendar",
     apk: "prebuilt/google/GoogleCalendar.apk",
+    arch: {
+        arm64: {
+            apk: "prebuilt/google/arm64/GoogleCalendar.apk",
+        },
+    },
     presigned: true,
     preprocessed: true,
     privileged: false,
@@ -545,6 +566,11 @@ android_app_import {
 android_app_import {
     name: "GooglePhotos",
     apk: "prebuilt/google/GooglePhotos.apk",
+    arch: {
+        arm64: {
+            apk: "prebuilt/google/arm64/GooglePhotos.apk",
+        },
+    },
     presigned: true,
     preprocessed: true,
     privileged: false,
@@ -559,11 +585,28 @@ android_app_import {
 android_app_import {
     name: "GoogleClock",
     apk: "prebuilt/google/GoogleClock.apk",
+    arch: {
+        arm64: {
+            apk: "prebuilt/google/arm64/GoogleClock.apk",
+        },
+    },
     presigned: true,
     preprocessed: true,
     privileged: true,
     product_specific: true,
     overrides: ["DeskClock"],
+    enforce_uses_libs: false,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "GoogleYouTube",
+    apk: "prebuilt/google/arm64/YouTube.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
     enforce_uses_libs: false,
     dex_preopt: {
         enabled: false,
