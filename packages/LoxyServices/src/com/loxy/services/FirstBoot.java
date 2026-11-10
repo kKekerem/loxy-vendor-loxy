@@ -50,6 +50,15 @@ final class FirstBoot {
             }
             Settings.Secure.putInt(cr, MIGRATION_KEY, 2);
         }
+        // 10 Nov: the default UI scale is 90 % (was 85 %); installs still on the old default
+        // move with it.
+        if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 3) {
+            if ("85".equals(Settings.Secure.getString(cr, LoxyKeys.UI_SCALE))) {
+                Settings.Secure.putString(cr, LoxyKeys.UI_SCALE,
+                        String.valueOf(LoxyKeys.UI_SCALE_DEFAULT));
+            }
+            Settings.Secure.putInt(cr, MIGRATION_KEY, 3);
+        }
         int done = LoxyKeys.getInt(cr, LoxyKeys.FIRST_BOOT_DONE, 0);
         if (done >= BOOT_VERSION) return;
         Log.i(LoxyApp.TAG, "Applying Loxy first boot defaults (v" + BOOT_VERSION + ")");
