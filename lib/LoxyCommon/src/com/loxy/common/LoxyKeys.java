@@ -99,6 +99,20 @@ public final class LoxyKeys {
     public static final String KB_ANIM = "loxy_kb_anim";        // none|pop|ripple|particles
     public static final String KB_TRAIL = "loxy_kb_trail";      // 0/1 gesture glow trail
     public static final String KB_EMOJI_ANIM = "loxy_kb_emoji_anim"; // 0/1 animated emoji
+    /** Keyboard height in percent of the stock height. */
+    public static final String KB_HEIGHT = "loxy_kb_height";    // 60..140 (100)
+    /** Keyboard background: the theme's, a solid colour or a gradient into the accent. */
+    public static final String KB_BG = "loxy_kb_bg";            // theme|solid|gradient (theme)
+    /** Custom colours ("#RRGGBB", "" = the theme's). */
+    public static final String KB_BG_COLOR = "loxy_kb_bg_color";
+    public static final String KB_KEY_COLOR = "loxy_kb_key_color";
+    public static final String KB_TEXT_COLOR = "loxy_kb_text_color";
+    /**
+     * Key editor (Settings > Klavye > Tuş düzenleyici), JSON: {"keys": {"<letter>": {"out":
+     * "<text>", "w": <width factor>}}, "order": {"<row>": ["<letter>", ...]}}; letters are the
+     * lowercase labels of the alphabet layout, rows count the letter rows from the top.
+     */
+    public static final String KB_KEYMAP = "loxy_kb_keymap";
 
     // ---------------------------------------------------------------- navigation bar
     public static final String NAV_PILL = "loxy_nav_pill";      // aosp|thin|long|hidden (default thin)
