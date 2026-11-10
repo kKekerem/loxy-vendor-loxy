@@ -17,7 +17,9 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.service.wallpaper.WallpaperService;
+import android.util.Log;
 import android.view.Choreographer;
 import android.view.SurfaceHolder;
 
@@ -26,9 +28,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Parallax wallpaper (iPhone "perspective"): tilting the phone moves the picture behind the
- * glass, and on Loxy pictures the subject (their depth layer) moves less than the background, so
- * the picture gets depth. The background is zoomed just enough that its edges never show.
+ * Parallax wallpaper (iPhone "perspective"): tilting or shaking the phone moves the background
+ * behind the glass while the subject (the Loxy pictures' depth layer) stays where it is (user
+ * decision 10 Nov), on the home screen, the lock screen and AOD (dimmed there). The lock-screen
+ * clock's depth mask matches the fixed subject. The background is zoomed just enough that its
+ * edges never show.
  *
  * <p>Tilt comes from the game rotation vector (gyro + accelerometer, no compass jumps), relative
  * to a reference orientation that slowly follows the phone, so any way of holding it is "centre".
@@ -38,6 +42,14 @@ import java.util.concurrent.Executors;
  */
 public class ParallaxWallpaperService extends WallpaperService {
     static final String PREF_SOURCE = "parallax_source";
+    /**
+     * What the lock-screen glass clock needs to match this wallpaper (LoxyClocks
+     * LoxyGlassBackdrop): the picture and depth layer files ("" = a photo, no glass backdrop)
+     * and the zoom over a centre crop. The subject stays put, so the clock's depth stays exact.
+     */
+    static final String KEY_PICTURE = "loxy_parallax_picture";
+    static final String KEY_DEPTH = "loxy_parallax_depth";
+    static final String KEY_ZOOM = "loxy_parallax_zoom";
     private static final ExecutorService sLoader = Executors.newSingleThreadExecutor();
 
     private final ArrayList<ParallaxEngine> mEngines = new ArrayList<>();
@@ -64,8 +76,15 @@ public class ParallaxWallpaperService extends WallpaperService {
         private static final float MAX_ANGLE = 0.30f;
         /** Background range (dp): the deepest layer moves most, like a scene behind glass. */
         private static final float BACK_RANGE_DP = 26f;
-        /** Subject range (dp): closer to the glass, so it moves less than the background. */
-        private static final float FRONT_RANGE_DP = 9f;
+        /** Subject range (dp): 0, the subject stays put and only the background moves. */
+        private static final float FRONT_RANGE_DP = 0f;
+        /** Shake: linear acceleration (m/s^2) to spring velocity (range units per second). */
+        private static final float SHAKE_GAIN = 0.35f;
+        /** Accelerations below this (m/s^2) are hand tremor, not a shake. */
+        private static final float SHAKE_MIN = 1.2f;
+        private static final float SHAKE_MAX_VELOCITY = 6f;
+        /** AOD: the picture dimmed under a black veil (subject and depth stay visible). */
+        private static final float AMBIENT_VEIL = 0.55f;
         /** Seconds for the reference orientation to catch up with how the phone is held. */
         private static final float RECENTER_SECONDS = 1.6f;
         /** Soft, slightly underdamped follow (a small overshoot when the tilt stops). */
@@ -80,6 +99,9 @@ public class ParallaxWallpaperService extends WallpaperService {
         private final float[] mRel = new float[4];
         private SensorManager mSensors;
         private Sensor mSensor;
+        private Sensor mShakeSensor;
+        private boolean mAmbient;
+        private final Paint mVeil = new Paint();
         private boolean mHasRef;
         private long mLastSensorNanos;
 
@@ -112,7 +134,9 @@ public class ParallaxWallpaperService extends WallpaperService {
             if (mSensors != null) {
                 mSensor = mSensors.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR);
                 if (mSensor == null) mSensor = mSensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+                mShakeSensor = mSensors.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION);
             }
+            mVeil.setColor(Color.BLACK);
             float density = getResources().getDisplayMetrics().density;
             mBackRange = BACK_RANGE_DP * density;
             mFrontRange = FRONT_RANGE_DP * density;
@@ -195,6 +219,18 @@ public class ParallaxWallpaperService extends WallpaperService {
         }
 
         @Override
+        public void onAmbientModeChanged(boolean inAmbientMode, long animationDuration) {
+            if (inAmbientMode == mAmbient) return;
+            mAmbient = inAmbientMode;
+            if (mVisible) {
+                // Same motion in AOD at a calmer sensor rate.
+                stopSensor();
+                startSensor();
+            }
+            draw();
+        }
+
+        @Override
         public WallpaperColors onComputeColors() {
             ParallaxLayers l = mLayers;
             return l != null ? WallpaperColors.fromBitmap(l.colors) : null;
@@ -226,6 +262,7 @@ public class ParallaxWallpaperService extends WallpaperService {
                     ParallaxLayers old = mLayers;
                     mLayers = loaded;
                     layout();
+                    publish();
                     draw();
                     if (old != null) old.recycle();
                     notifyColorsChanged();
@@ -242,12 +279,32 @@ public class ParallaxWallpaperService extends WallpaperService {
             mCoverScale = Math.max((mWidth + 2 * mBackRange) / bw, (mHeight + 2 * mBackRange) / bh);
         }
 
+        /** Tells the lock-screen clock which picture is shown and how it is scaled. */
+        private void publish() {
+            ParallaxLayers l = mLayers;
+            if (isPreview() || l == null || mWidth <= 0) return;
+            float plain = Math.max(mWidth / (float) l.back.getWidth(),
+                    mHeight / (float) l.back.getHeight());
+            try {
+                android.content.ContentResolver cr = getContentResolver();
+                Settings.Secure.putString(cr, KEY_PICTURE,
+                        l.pictureFile != null ? l.pictureFile.getPath() : "");
+                Settings.Secure.putString(cr, KEY_DEPTH,
+                        l.depthFile != null ? l.depthFile.getPath() : "");
+                Settings.Secure.putFloat(cr, KEY_ZOOM, mCoverScale / plain);
+            } catch (SecurityException e) {
+                Log.w("LoxyParallax", "Cannot tell the clock about the picture", e);
+            }
+        }
+
         // ------------------------------------------------------------------ sensor
         private void startSensor() {
             if (mSensor == null || mSensors == null) return;
             mHasRef = false;
             mLastSensorNanos = 0;
-            mSensors.registerListener(this, mSensor, SensorManager.SENSOR_DELAY_GAME, mMain);
+            int rate = mAmbient ? SensorManager.SENSOR_DELAY_UI : SensorManager.SENSOR_DELAY_GAME;
+            mSensors.registerListener(this, mSensor, rate, mMain);
+            if (mShakeSensor != null) mSensors.registerListener(this, mShakeSensor, rate, mMain);
         }
 
         private void stopSensor() {
@@ -256,6 +313,10 @@ public class ParallaxWallpaperService extends WallpaperService {
 
         @Override
         public void onSensorChanged(SensorEvent event) {
+            if (event.sensor.getType() == Sensor.TYPE_LINEAR_ACCELERATION) {
+                onShake(event.values[0], event.values[1]);
+                return;
+            }
             SensorManager.getQuaternionFromVector(mQuat, event.values); // w, x, y, z
             if (!mHasRef) {
                 System.arraycopy(mQuat, 0, mRef, 0, 4);
@@ -292,6 +353,24 @@ public class ParallaxWallpaperService extends WallpaperService {
                 mTargetY = ty;
                 postFrame();
             }
+        }
+
+        /**
+         * A shake pushes the background against the hand's motion (inertia), then the spring
+         * brings it back to the tilt position with a small overshoot.
+         */
+        private void onShake(float ax, float ay) {
+            float mag = (float) Math.hypot(ax, ay);
+            if (mag < SHAKE_MIN) return;
+            float k = SHAKE_GAIN * (mag - SHAKE_MIN) / mag;
+            // Device x is screen right; device y is screen up, screen y grows down.
+            mVx = clampVelocity(mVx - ax * k);
+            mVy = clampVelocity(mVy + ay * k);
+            postFrame();
+        }
+
+        private float clampVelocity(float v) {
+            return Math.max(-SHAKE_MAX_VELOCITY, Math.min(SHAKE_MAX_VELOCITY, v));
         }
 
         private float soft(float v) {
@@ -367,6 +446,10 @@ public class ParallaxWallpaperService extends WallpaperService {
                 drawLayer(c, l.back, mX * mBackRange, mY * mBackRange);
                 if (l.front != null) {
                     drawLayer(c, l.front, mX * mFrontRange, mY * mFrontRange);
+                }
+                if (mAmbient) {
+                    mVeil.setAlpha(Math.round(255 * AMBIENT_VEIL));
+                    c.drawPaint(mVeil);
                 }
             } catch (IllegalStateException | IllegalArgumentException e) {
                 // surface went away while drawing
