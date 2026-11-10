@@ -500,10 +500,13 @@ final class IslandPanel {
         return root.getMeasuredWidth();
     }
 
-    /** True when the panel's height follows its content in the half stage too. */
+    /**
+     * True when the panel's height follows its content in the half stage too: every kind, so a
+     * long title, a second line or large controls never get clipped (the stage's own height is
+     * the minimum).
+     */
     boolean wrapsHeight() {
-        return stage == IslandController.STAGE_HALF && (kind == IslandController.KIND_GENERIC
-                || kind == IslandController.KIND_ALARM);
+        return stage == IslandController.STAGE_HALF;
     }
 
     private static ViewGroup.LayoutParams copy(ViewGroup.LayoutParams lp) {

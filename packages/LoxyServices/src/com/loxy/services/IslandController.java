@@ -164,7 +164,14 @@ final class IslandController implements LiveActivityListener.Callback,
     private static final float LEVEL_SIDE = 96f;
     private static final float LEVEL_PILL = 220f;
     /** The half stage is this much wider than the compact capsule (+32 %). */
+    /** Compact capsule with content: never shorter than this, so icons and text fit. */
+    private static final float COMPACT_MIN_HEIGHT = 32f;
+    /** Touch down on the capsule: it gives a little (Apple-like), then springs back. */
+    private static final float PRESS_SCALE = 0.95f;
+    private static final float[] PRESS_SPRING = {1500f, 0.6f};
     private static final float HALF_SCALE = 1.32f;
+    /** How long the island shows a new notification ("Adadan" style). */
+    private static final long NOTIFICATION_SHOW_MS = 4500;
     private static final float HALF_HEIGHT = 48f;
     private static final float FULL_MARGIN = 10f;
     private static final float FULL_MAX_WIDTH = 480f;
@@ -273,6 +280,19 @@ final class IslandController implements LiveActivityListener.Callback,
     private final Runnable mClearAlert = () -> {
         mAlert = null;
         update();
+    };
+
+    /** A new notification shown by the open island ("Adadan" style), see [showNotification]. */
+    private Content mTransient;
+    private final Runnable mEndTransient = () -> {
+        if (mTransient == null) return;
+        mTransient = null;
+        IslandView v = mView;
+        if (v != null && v.getStage() == STAGE_HALF) {
+            v.collapseFromTransient();
+        } else {
+            update();
+        }
     };
 
     private final MediaController.Callback mMediaCallback = new MediaController.Callback() {
@@ -558,6 +578,23 @@ final class IslandController implements LiveActivityListener.Callback,
     }
 
     @Override
+    public void onIslandNotification(LiveActivity n) {
+        IslandView v = mView;
+        if (v == null || !v.isWindowShown() || !shows(KIND_GENERIC)) return;
+        // Never over something the user opened, or over a ringing call.
+        if (v.getStage() == STAGE_FULL) return;
+        Content c = new Content();
+        c.kind = n.kind;
+        c.live = n;
+        c.id = "notif:" + n.key;
+        c.color = n.color;
+        mTransient = c;
+        mHandler.removeCallbacks(mEndTransient);
+        mHandler.postDelayed(mEndTransient, NOTIFICATION_SHOW_MS);
+        v.showTransient();
+    }
+
+    @Override
     public void onCallsChanged() {
         update();
     }
@@ -746,6 +783,7 @@ final class IslandController implements LiveActivityListener.Callback,
 
     /** What the capsule shows at {@code stage}. */
     private Content buildContent(int stage) {
+        if (stage == STAGE_HALF && mTransient != null) return mTransient;
         if (mLevelActive && stage == STAGE_IDLE) {
             Content c = new Content();
             c.kind = KIND_LEVEL;
@@ -1192,6 +1230,7 @@ final class IslandController implements LiveActivityListener.Callback,
         private final LoxySpringValue mScrim;
         /** 0..1: presence of the split bubble. */
         private final LoxySpringValue mBubble;
+        private final LoxySpringValue mPress;
         private final int mTouchSlop;
         private boolean mPlaced;
         Content mC = new Content();
@@ -1223,6 +1262,10 @@ final class IslandController implements LiveActivityListener.Callback,
                 if (settled) requestLayout();
             });
             mBubble = new LoxySpringValue(0f, spring, (v, vel, settled) -> onGeometryFrame(settled));
+            mPress = new LoxySpringValue(1f, PRESS_SPRING, (v, vel, settled) -> {
+                relayoutRect();
+                invalidate();
+            });
             mTouchSlop = ViewConfiguration.get(c).getScaledTouchSlop();
         }
 
@@ -1271,6 +1314,7 @@ final class IslandController implements LiveActivityListener.Callback,
             mReveal.stop();
             mScrim.stop();
             mBubble.stop();
+            mPress.stop();
             if (mPanel != null) mPanel.detach();
         }
 
@@ -1531,6 +1575,8 @@ final class IslandController implements LiveActivityListener.Callback,
                 mOpenId = id;
             } else if (stage == STAGE_IDLE) {
                 mOpenId = null;
+                mTransient = null;
+                mHandler.removeCallbacks(mEndTransient);
             }
             mStage = stage;
             if (stage != STAGE_IDLE) {
@@ -1547,6 +1593,20 @@ final class IslandController implements LiveActivityListener.Callback,
             retarget();
             updateWindowFocus();
             invalidate();
+        }
+
+        /** A new notification ("Adadan"): the island opens to show it, on its spring. */
+        void showTransient() {
+            if (mStage == STAGE_IDLE) {
+                applyStage(STAGE_HALF);
+            } else {
+                setContent(buildContent(mStage));
+            }
+        }
+
+        /** The notification's time is up: back to the compact island. */
+        void collapseFromTransient() {
+            applyStage(STAGE_IDLE);
         }
 
         private Content buildMainIgnoringAlerts() {
@@ -1708,6 +1768,7 @@ final class IslandController implements LiveActivityListener.Callback,
             float h = 0f;
             if (mStage == STAGE_IDLE) {
                 h = idleHeight();
+                if (kind != KIND_NONE) h = Math.max(h, COMPACT_MIN_HEIGHT * d);
                 if (kind == KIND_NONE) {
                     w = gap > 0 ? gap + 2 * BARE_SIDE * d : BARE_PILL * d;
                 } else if (isAlert(kind)) {
@@ -1813,10 +1874,13 @@ final class IslandController implements LiveActivityListener.Callback,
         }
 
         private void relayoutRect() {
-            float w = Math.max(0f, mWidth.value());
-            float h = Math.max(0f, mHeight.value());
+            float full = Math.max(0f, mHeight.value());
+            float p = mPress.value();
+            float w = Math.max(0f, mWidth.value()) * p;
+            float h = full * p;
             float left = mCenterX.value() - w / 2f;
-            float top = topFor(h);
+            // A notch stays flush with the top edge; a floating capsule gives around its centre.
+            float top = "notch".equals(shape()) ? topFor(h) : topFor(full) + (full - h) / 2f;
             mRect.set(left, top, left + w, top + h);
             relayoutBubble();
         }
@@ -2000,6 +2064,7 @@ final class IslandController implements LiveActivityListener.Callback,
                     mDownInside = mRect.contains(x, y);
                     mDownOnBubble = bubbleShown() && mBubbleRect.contains(x, y);
                     mGestureDone = false;
+                    if (mDownInside && mStage != STAGE_FULL) mPress.animateTo(PRESS_SCALE);
                     return mStage != STAGE_IDLE || mDownInside || mDownOnBubble;
                 case MotionEvent.ACTION_MOVE: {
                     if (mGestureDone) return true;
@@ -2007,6 +2072,7 @@ final class IslandController implements LiveActivityListener.Callback,
                     float dx = x - mDownX;
                     if (Math.abs(dy) > SWIPE * d && Math.abs(dy) > 1.3f * Math.abs(dx)) {
                         mGestureDone = true;
+                        mPress.animateTo(1f);
                         if (dy > 0) {
                             if (mDownInside) expandOneStage();
                         } else {
@@ -2022,6 +2088,7 @@ final class IslandController implements LiveActivityListener.Callback,
                     return true;
                 }
                 case MotionEvent.ACTION_UP: {
+                    mPress.animateTo(1f);
                     if (mGestureDone) return true;
                     if (Math.hypot(x - mDownX, y - mDownY) > mTouchSlop * 2) return true;
                     if (mDownOnBubble && bubbleShown() && mBubbleRect.contains(x, y)) {
@@ -2033,12 +2100,20 @@ final class IslandController implements LiveActivityListener.Callback,
                     }
                     return true;
                 }
+                case MotionEvent.ACTION_CANCEL:
+                    mPress.animateTo(1f);
+                    return true;
                 default:
                     return true;
             }
         }
 
         private void onCapsuleTap() {
+            if (mTransient != null && mC == mTransient) {
+                // A tap on a notification the island shows opens it.
+                open(mC);
+                return;
+            }
             if (mStage != STAGE_FULL) {
                 expandOneStage();
                 return;
