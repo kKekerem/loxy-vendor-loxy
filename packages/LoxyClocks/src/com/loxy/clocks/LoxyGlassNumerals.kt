@@ -56,6 +56,10 @@ class LoxyGlassNumerals(private val view: View) {
         alpha: Float,
         tint: Int,
         tintAmount: Float,
+        stretch: Float = 1f,
+        stretchTop: Float = 0f,
+        lightX: Float = DEFAULT_LIGHT_X,
+        lightY: Float = DEFAULT_LIGHT_Y,
     ): Boolean {
         val s = shader ?: return false
         if (!canvas.isHardwareAccelerated) return false
@@ -64,7 +68,7 @@ class LoxyGlassNumerals(private val view: View) {
         val w = view.width
         val h = view.height
         if (w <= 0 || h <= 0) return false
-        if (!ensureMasks(lines, xs, ys, textPaint, w, h)) return false
+        if (!ensureMasks(lines, xs, ys, textPaint, w, h, stretch, stretchTop)) return false
         // Screen -> view-local coordinates (includes translation, scale and every parent). The
         // screen is the root of the window without its own transform: in SystemUI's remote
         // preview the root is scaled down into the preview surface, the wallpaper is not.
@@ -101,6 +105,7 @@ class LoxyGlassNumerals(private val view: View) {
             1f,
         )
         s.setFloatUniform("uTintAmt", tintAmount.coerceIn(0f, 1f))
+        s.setFloatUniform("uLight", lightX, lightY)
         paint.shader = s
         canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
         paint.shader = null
@@ -123,10 +128,16 @@ class LoxyGlassNumerals(private val view: View) {
         textPaint: Paint,
         w: Int,
         h: Int,
+        stretch: Float,
+        stretchTop: Float,
     ): Boolean {
+        // The vertical stretch (adaptive time) is baked into the masks, so the wallpaper is
+        // still sampled at the right place; quantised so a settling spring rebuilds them rarely.
+        val st = Math.round(stretch * 200f) / 200f
         val key =
             buildString {
                 append(w).append('x').append(h).append('|').append(textPaint.textSize)
+                append('|').append(st).append('@').append(stretchTop)
                 append('|').append(textPaint.typeface?.hashCode())
                 append('|').append(textPaint.fontVariationSettings)
                 for (i in lines.indices) append('|').append(lines[i]).append('@')
@@ -143,9 +154,11 @@ class LoxyGlassNumerals(private val view: View) {
             maskPaint.color = Color.WHITE
             maskPaint.maskFilter = null
             val cc = Canvas(c)
+            cc.scale(1f, st, 0f, stretchTop)
             for (i in lines.indices) cc.drawText(lines[i], xs[i], ys[i], maskPaint)
             maskPaint.maskFilter = BlurMaskFilter(5f * density, BlurMaskFilter.Blur.NORMAL)
             val hc = Canvas(hb)
+            hc.scale(1f, st, 0f, stretchTop)
             for (i in lines.indices) hc.drawText(lines[i], xs[i], ys[i], maskPaint)
             maskPaint.maskFilter = null
             cover = c
@@ -177,6 +190,10 @@ class LoxyGlassNumerals(private val view: View) {
     companion object {
         private const val TAG = "LoxyGlassNumerals"
 
+        /** Light from the top left when the phone is held upright. */
+        const val DEFAULT_LIGHT_X = -0.55f
+        const val DEFAULT_LIGHT_Y = -0.835f
+
         private const val AGSL =
             """
             uniform shader uBack;    // blurred lock wallpaper
@@ -190,6 +207,7 @@ class LoxyGlassNumerals(private val view: View) {
             uniform float uDepthOn;
             uniform float4 uTint;
             uniform float uTintAmt; // 0.10 automatic, more for a chosen colour
+            uniform float2 uLight;  // towards the light (screen space, unit); follows the tilt
 
             half4 main(float2 p) {
               float cover = uCover.eval(p).a;
@@ -207,8 +225,8 @@ class LoxyGlassNumerals(private val view: View) {
               // Frosted glass with a hint of the clock colour.
               float3 glass = mix(back, float3(1.0), 0.12);
               glass = mix(glass, uTint.rgb, uTintAmt);
-              float rim = clamp(dot(dir, float2(-0.55, -0.835)), 0.0, 1.0) * slope;
-              float shade = clamp(dot(dir, float2(0.55, 0.835)), 0.0, 1.0) * slope;
+              float rim = clamp(dot(dir, uLight), 0.0, 1.0) * slope;
+              float shade = clamp(dot(dir, -uLight), 0.0, 1.0) * slope;
               glass += rim * 0.65 + slope * 0.08;
               glass -= shade * 0.10;
               glass = clamp(glass, 0.0, 1.0);

@@ -31,6 +31,12 @@ public final class LoxySprings {
     public static final float[] CHARGE_PILL = {700f, 0.66f};
     public static final float[] ISLAND = {420f, 0.60f};
     public static final float[] PRESS = {2800f, 0.88f};
+    /**
+     * Default Motion Studio speed in percent (user decision 10 Nov: animations must be very
+     * fast). Stiffness scales with speed squared, so 140 is about twice as stiff as 100.
+     */
+    public static final int MOTION_SPEED_DEFAULT = 140;
+
     /** Small interactive scale / position changes (buttons, toggles, cards). */
     public static final float[] BOUNCY = {800f, 0.62f};
 
@@ -53,7 +59,7 @@ public final class LoxySprings {
      * perceived duration scales linearly) and bounce (lowers damping).
      */
     public static float[] tuned(ContentResolver cr, float[] base) {
-        float speed = LoxyKeys.getInt(cr, LoxyKeys.MOTION_SPEED, 115) / 100f;
+        float speed = LoxyKeys.getInt(cr, LoxyKeys.MOTION_SPEED, MOTION_SPEED_DEFAULT) / 100f;
         int bounce = LoxyKeys.getInt(cr, LoxyKeys.MOTION_BOUNCE, 50);
         float stiffness = base[0] * speed * speed;
         float damping = base[1] - (bounce - 50) / 250f;
