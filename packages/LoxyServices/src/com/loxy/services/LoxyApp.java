@@ -105,6 +105,8 @@ public class LoxyApp extends Application {
                 mQuality.start();
                 new SystemMappings(this, mWorker).start();
                 new SoundThemeController(this, mWorker).start();
+                // Akıllı AOD: pocket screen off, AOD only in the hours the user looks at it.
+                new SmartAodController(this, mWorker).start();
             } catch (Throwable e) {
                 // Never crash-loop a persistent process.
                 Log.e(TAG, "Loxy services failed to start", e);

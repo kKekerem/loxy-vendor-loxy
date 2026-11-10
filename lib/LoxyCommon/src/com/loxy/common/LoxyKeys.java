@@ -56,6 +56,10 @@ public final class LoxyKeys {
 
     // ---------------------------------------------------------------- AOD
     public static final String AOD_STYLE = "loxy_aod_style"; // lock|dim_wallpaper|black|dots|led
+    /** Akıllı AOD: no AOD in hours the user never looks at it (LoxyServices SmartAodController). */
+    public static final String SMART_AOD = "loxy_smart_aod";               // 0/1 (1)
+    /** Screen on, phone put in a pocket: the screen goes off. */
+    public static final String POCKET_SCREEN_OFF = "loxy_pocket_off";      // 0/1 (1)
     public static final String LED_MATRIX_SIZE = "loxy_led_size";         // 5 | 10
     public static final String LED_MATRIX_FRAMES = "loxy_led_frames";     // JSON frames
     public static final String LED_MATRIX_FPS = "loxy_led_fps";
