@@ -14,6 +14,8 @@ import com.loxy.common.LoxyKeys;
 /** One-time factory defaults that cannot be expressed as resource overlays. */
 final class FirstBoot {
     private static final int BOOT_VERSION = 4;
+    /** One-time migrations of existing installs (see applyIfNeeded()). */
+    private static final String MIGRATION_KEY = "loxy_migration";
     /** Default accent (user decision 23 Oct): blue in light and dark mode, 0xFF387AFF. */
     static final int DEFAULT_ACCENT = 0xFF387AFF;
     /** Default icon pack (user decision 23 Oct): none, the apps' own icons on One UI squircles. */
@@ -27,6 +29,13 @@ final class FirstBoot {
             Settings.Global.putInt(cr, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1);
         } catch (Throwable t) {
             Log.w(LoxyApp.TAG, "Could not enable development settings", t);
+        }
+        // 10 Nov: glass no longer turns opaque on slow GPUs and the automatic quality governor
+        // stops at "balanced". Undo a downgrade the old governor made (it hid every glass
+        // surface while the first boot was still compiling apps), once.
+        if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 1) {
+            Settings.Secure.putInt(cr, LoxyKeys.QUALITY_TIER, 0);
+            Settings.Secure.putInt(cr, MIGRATION_KEY, 1);
         }
         int done = LoxyKeys.getInt(cr, LoxyKeys.FIRST_BOOT_DONE, 0);
         if (done >= BOOT_VERSION) return;

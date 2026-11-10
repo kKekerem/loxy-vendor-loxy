@@ -49,19 +49,14 @@ public final class LoxyMaterial {
     /** Factory default: glass for the shade, dock, drawer, volume, power menu and dialogs. */
     public static int defaultFor(String surface) {
         switch (surface) {
-            case SHADE:
-            case DOCK:
-            case DRAWER:
-            case VOLUME:
-            case POWER:
-            case DIALOG:
-                return GLASS;
-            case ISLAND:
+            case ISLAND: // merges with the camera cutout
             case BUTTON:
             case SLIDER:
+            case CARD: // Settings pages are plain black / white: nothing to see through
                 return OPAQUE;
             default:
-                return OPAQUE;
+                // Liquid glass everywhere else by default (user decision 10 Nov).
+                return GLASS;
         }
     }
 
@@ -111,9 +106,9 @@ public final class LoxyMaterial {
                     LIQUID_AS_SET))) / (float) LIQUID_AS_SET;
             blurDp = Math.max(1, Math.round(blurDp * k));
             tint = Math.round(Math.min(100f, tint * k));
-            if (tier >= 3) {
-                return new Spec(OPAQUE, 255, 0, false);
-            } else if (tier == 2) {
+            // Slow GPUs lose the blur, never the transparency: "Şeffaf" must not turn into an
+            // opaque surface behind the user's back.
+            if (tier >= 2) {
                 return new Spec(TRANSLUCENT, pct(translucent), 0, false);
             } else if (tier == 1) {
                 blurDp = Math.max(8, blurDp / 2);

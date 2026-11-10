@@ -102,8 +102,8 @@ public final class LoxyGlassShader {
      * (loxy_glass_liquid) is already applied to the light, refraction, dispersion and frost.
      */
     public static final class Params {
-        public String mode = MODE_DEFAULT;
-        public boolean glass = true;
+        public String mode = MODE_DUO;
+        public boolean glass = false;
         public String specular = SPECULAR_AUTO;
         public float hlTop = 0.60f;
         public float hlBottom = 0.35f;
@@ -134,10 +134,11 @@ public final class LoxyGlassShader {
                     case "mono": p.mode = MODE_TINTED; break;
                     case "duotone": p.mode = MODE_DUO; break;
                     case "glass": p.mode = MODE_CLEAR_DARK; break;
-                    default: p.mode = MODE_DEFAULT; break;
+                    // Flat two-colour squircles by default (user decision 10 Nov).
+                    default: p.mode = MODE_DUO; break;
                 }
             }
-            p.glass = intOf(cr, LoxyKeys.ICON_GLASS, 1, 0, 1) != 0;
+            p.glass = intOf(cr, LoxyKeys.ICON_GLASS, 0, 0, 1) != 0;
             p.specular = oneOf(str(cr, LoxyKeys.ICON_SPECULAR, SPECULAR_AUTO), SPECULAR_AUTO,
                     SPECULAR_OFF, SPECULAR_AUTO, SPECULAR_INSIDE, SPECULAR_OUTSIDE);
             p.hlTop = intOf(cr, LoxyKeys.ICON_HL_TOP, 60, 0, 100) / 100f;
@@ -169,14 +170,18 @@ public final class LoxyGlassShader {
                     || MODE_PIXEL.equals(mode) || isClearMode();
         }
 
-        /** Pixel: a flat plate and glyph, no layer shadow, no coat, no rim light. */
+        /**
+         * The colour modes (tinted, duo, trio, pixel) are flat plates with a glyph: no layer
+         * shadow, no coat, no rim light ("efekt yok", user decision 10 Nov).
+         */
         public boolean flat() {
-            return MODE_PIXEL.equals(mode);
+            return MODE_PIXEL.equals(mode) || MODE_TINTED.equals(mode) || MODE_DUO.equals(mode)
+                    || MODE_TRIO.equals(mode);
         }
 
         /** True when the glass coat is drawn (always in the clear modes). */
         public boolean coatOn() {
-            return isClearMode() || (glass && !MODE_PIXEL.equals(mode));
+            return isClearMode() || (glass && !flat());
         }
 
         /** Weak GPU: no refraction, dispersion or tilt; clear modes become opaque acrylic. */
