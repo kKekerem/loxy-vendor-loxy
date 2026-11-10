@@ -2,8 +2,28 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-// Loxy lock screen clocks, loaded by SystemUI's ClockRegistry as a clock
-// provider plugin (package allow-listed in SystemUI config_pluginAllowlist).
+// Loxy lock screen clocks built into SystemUI: ClockRegistryModule serves them next to the AOSP
+// clock from its default provider. As a plugin they were unloaded whenever the package changed
+// (first boot dexopt, updates) and the lock screen fell back to the AOSP clock, so neither the
+// clock nor the AOD style chosen in Settings showed.
+android_library {
+    name: "LoxyClocksLib",
+    manifest: "AndroidManifest-lib.xml",
+    srcs: ["src/**/*.kt"],
+    resource_dirs: ["res"],
+    libs: [
+        "SystemUIPluginLib",
+        "SystemUICustomizationLib",
+        "LoxyCommon",
+    ],
+    kotlincflags: ["-Xjvm-default=all"],
+    min_sdk_version: "current",
+    platform_apis: true,
+    use_resource_processor: true,
+}
+
+// The same clocks as a SystemUI clock provider plugin (package allow-listed in SystemUI
+// config_pluginAllowlist). Not installed by Loxy products any more; kept for the plugin flow.
 android_app {
     name: "LoxyClocks",
     manifest: "AndroidManifest.xml",

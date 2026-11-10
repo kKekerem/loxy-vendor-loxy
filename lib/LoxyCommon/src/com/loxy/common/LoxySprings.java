@@ -14,18 +14,25 @@ import android.content.ContentResolver;
 public final class LoxySprings {
     private LoxySprings() {}
 
-    /** {stiffness, dampingRatio} pairs. */
+    /**
+     * {stiffness, dampingRatio} pairs. BASELINE (fades, scrims: values that must not overshoot)
+     * and PRESS stay near critical; everything that moves or changes size is underdamped so it
+     * overshoots visibly and settles back ("yay" effect everywhere, user decision 10 Nov):
+     * 0.6 overshoots ~9 %, 0.68 ~5 %.
+     */
     public static final float[] BASELINE = {900f, 0.85f};
-    public static final float[] APP_LAUNCH = {350f, 0.78f};
-    public static final float[] RECENTS = {500f, 0.82f};
-    public static final float[] SHADE = {400f, 0.75f};
-    public static final float[] BACK = {750f, 0.72f};
-    public static final float[] NOTIF_SNAP = {550f, 0.76f};
-    public static final float[] NOTIF_REFLOW = {480f, 0.82f};
-    public static final float[] CLOCK_MORPH = {600f, 0.85f};
-    public static final float[] CHARGE_PILL = {700f, 0.88f};
-    public static final float[] ISLAND = {450f, 0.76f};
+    public static final float[] APP_LAUNCH = {350f, 0.70f};
+    public static final float[] RECENTS = {500f, 0.72f};
+    public static final float[] SHADE = {400f, 0.68f};
+    public static final float[] BACK = {750f, 0.66f};
+    public static final float[] NOTIF_SNAP = {550f, 0.64f};
+    public static final float[] NOTIF_REFLOW = {480f, 0.72f};
+    public static final float[] CLOCK_MORPH = {600f, 0.72f};
+    public static final float[] CHARGE_PILL = {700f, 0.66f};
+    public static final float[] ISLAND = {420f, 0.60f};
     public static final float[] PRESS = {2800f, 0.88f};
+    /** Small interactive scale / position changes (buttons, toggles, cards). */
+    public static final float[] BOUNCY = {800f, 0.62f};
 
     /** Motion Studio app open/close variants (id -> stiffness, damping). */
     public static final float[][] APP_VARIANTS = {

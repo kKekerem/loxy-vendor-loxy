@@ -69,7 +69,6 @@ import com.google.android.material.imageview.ShapeableImageView;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyKeys;
-import com.loxy.common.LoxyMaterial;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySprings;
 import com.loxy.common.LoxySquircle;
@@ -1200,7 +1199,6 @@ final class IslandController implements LiveActivityListener.Callback,
         private IslandPanel mPanel;
         private int mPanelKind = -1;
         private int mPanelStage = -1;
-        private LoxyMaterial.Spec mSpec;
         private ShapeableImageView mBubbleIcon;
         private CircularProgressIndicator mBubbleRing;
         private Content mBubbleContent;
@@ -1292,7 +1290,6 @@ final class IslandController implements LiveActivityListener.Callback,
         void setContent(Content c) {
             int oldPanel = panelKind(mC, mStage);
             mC = c;
-            mSpec = LoxyMaterial.resolve(mResolver, LoxyMaterial.ISLAND, d);
             if (mStage != STAGE_IDLE && panelKind(c, mStage) != oldPanel) {
                 // What the user opened has ended (call over, playback stopped...).
                 applyStage(STAGE_IDLE);
@@ -1544,7 +1541,6 @@ final class IslandController implements LiveActivityListener.Callback,
                 mHandler.removeCallbacks(mClearAlert);
             }
             mC = buildContent(stage);
-            mSpec = LoxyMaterial.resolve(mResolver, LoxyMaterial.ISLAND, d);
             mScrim.animateTo(stage == STAGE_FULL ? 1f : 0f);
             syncPanel();
             syncBubble();
@@ -1902,11 +1898,11 @@ final class IslandController implements LiveActivityListener.Callback,
             float h = mRect.height();
             mPath.reset();
             if (w < 2 || h < 2) return;
-            LoxyMaterial.Spec spec = mSpec;
             boolean bare = mC.kind == KIND_NONE && mStage == STAGE_IDLE;
-            mFill.setColor(bare || spec == null || spec.material == LoxyMaterial.OPAQUE
-                    ? Color.BLACK
-                    : Color.argb(Math.max(225, spec.fillAlpha), 0, 0, 0));
+            // Always opaque black: a translucent capsule took the colour of whatever was behind
+            // it (light grey over a light app, darker over a dark one) and no longer merged with
+            // the camera cutout.
+            mFill.setColor(Color.BLACK);
             mTmp.set(mRect);
             if (mStage == STAGE_IDLE && "notch".equals(shape())) {
                 // Top-bezel notch with concave shoulder fillets at y=0.
