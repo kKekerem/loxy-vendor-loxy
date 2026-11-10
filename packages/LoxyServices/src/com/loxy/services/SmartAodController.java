@@ -1,0 +1,272 @@
+/*
+ * Copyright (C) 2026 Loxy OS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package com.loxy.services;
+
+import android.content.BroadcastReceiver;
+import android.content.ContentResolver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.database.ContentObserver;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.media.AudioManager;
+import android.os.Handler;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import android.os.UserHandle;
+import android.provider.Settings;
+import android.util.Log;
+
+import com.loxy.common.LoxyKeys;
+
+import java.util.Calendar;
+
+/**
+ * Akıllı AOD (user decision 10 Nov): the always-on display follows how the phone is really used.
+ *
+ * <ul>
+ *   <li>Pocket: with the screen on, proximity covered and a dark sensor for 2.5 s (not in a call)
+ *       the screen goes off. (Covered while dozing, SystemUI's DozeTriggers already pauses the
+ *       AOD, so face down on a table or in a pocket it is fully off.)
+ *   <li>Learning: for each hour of the week it keeps how long the AOD was on and how often the
+ *       phone was woken from it (a glance or a pick-up). Hours with plenty of AOD time and no
+ *       glances at all over the last two weeks (night, usually) turn the AOD off for that hour;
+ *       the user's own AOD choice comes back as soon as the hour changes or they look.
+ * </ul>
+ * Settings: {@link LoxyKeys#SMART_AOD}, {@link LoxyKeys#POCKET_SCREEN_OFF} (both on by default).
+ */
+final class SmartAodController {
+    private static final String PREFS = "smart_aod";
+    /** Minutes of AOD per hour slot needed before the slot can be judged (about 6 nights). */
+    private static final float MIN_AOD_MINUTES = 6 * 60f;
+    /** Exponential forgetting per day: about two weeks of memory. */
+    private static final float DAILY_DECAY = 0.93f;
+    private static final long POCKET_DELAY_MS = 2500;
+    private static final float POCKET_LUX = 15f;
+    /** Our own temporary "AOD off" (the user's choice is restored from here). */
+    private static final String SUPPRESSED = "loxy_smart_aod_suppressed";
+
+    private final Context mContext;
+    private final Handler mHandler;
+    private final ContentResolver mResolver;
+    private final SensorManager mSensors;
+    private final PowerManager mPower;
+    private final SharedPreferences mPrefs;
+
+    private boolean mScreenOn = true;
+    private long mScreenOffAt;
+    private boolean mNear;
+    private float mLux = Float.MAX_VALUE;
+    private boolean mListening;
+    private boolean mSelfWrite;
+
+    private final Runnable mPocketOff = () -> {
+        if (mScreenOn && mNear && mLux < POCKET_LUX && !inCall()) {
+            Log.i(LoxyApp.TAG, "Smart AOD: in a pocket, screen off");
+            try {
+                mPower.goToSleep(SystemClock.uptimeMillis());
+            } catch (RuntimeException e) {
+                Log.w(LoxyApp.TAG, "goToSleep failed", e);
+            }
+        }
+    };
+
+    private final Runnable mHourly = new Runnable() {
+        @Override
+        public void run() {
+            decide();
+            Calendar c = Calendar.getInstance();
+            long toNextHour = (60 - c.get(Calendar.MINUTE)) * 60_000L
+                    - c.get(Calendar.SECOND) * 1000L + 1000L;
+            mHandler.postDelayed(this, toNextHour);
+        }
+    };
+
+    private final SensorEventListener mListener = new SensorEventListener() {
+        @Override
+        public void onSensorChanged(SensorEvent e) {
+            if (e.sensor.getType() == Sensor.TYPE_PROXIMITY) {
+                mNear = e.values[0] < Math.min(5f, e.sensor.getMaximumRange());
+            } else if (e.sensor.getType() == Sensor.TYPE_LIGHT) {
+                mLux = e.values[0];
+            }
+            mHandler.removeCallbacks(mPocketOff);
+            if (mNear && mLux < POCKET_LUX) mHandler.postDelayed(mPocketOff, POCKET_DELAY_MS);
+        }
+
+        @Override
+        public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+    };
+
+    SmartAodController(Context context, Handler handler) {
+        mContext = context;
+        mHandler = handler;
+        mResolver = context.getContentResolver();
+        mSensors = context.getSystemService(SensorManager.class);
+        mPower = context.getSystemService(PowerManager.class);
+        mPrefs = context.createDeviceProtectedStorageContext()
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    void start() {
+        IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_SCREEN_OFF);
+        mContext.registerReceiver(new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                onScreen(Intent.ACTION_SCREEN_ON.equals(i.getAction()));
+            }
+        }, f, null, mHandler);
+        // The user switching the AOD while we hold it off: their choice wins.
+        mResolver.registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.DOZE_ALWAYS_ON),
+                false, new ContentObserver(mHandler) {
+                    @Override
+                    public void onChange(boolean selfChange) {
+                        if (mSelfWrite) return;
+                        if (LoxyKeys.getInt(mResolver, SUPPRESSED, 0) != 0) {
+                            Settings.Secure.putInt(mResolver, SUPPRESSED, 0);
+                        }
+                    }
+                }, UserHandle.USER_ALL);
+        mScreenOn = mPower.isInteractive();
+        if (!mScreenOn) mScreenOffAt = SystemClock.elapsedRealtime();
+        updateSensors();
+        mHandler.post(mHourly);
+    }
+
+    private void onScreen(boolean on) {
+        long now = SystemClock.elapsedRealtime();
+        if (on && !mScreenOn) {
+            // Woken from the screen-off / AOD state: that hour counts as one where the user looks.
+            if (mScreenOffAt > 0 && aodUserOn()) {
+                record(slot(), (now - mScreenOffAt) / 60_000f, 1);
+            }
+            restore(); // looking now: the user's own AOD choice
+        } else if (!on && mScreenOn) {
+            mScreenOffAt = now;
+            decide();
+        }
+        mScreenOn = on;
+        updateSensors();
+    }
+
+    private void updateSensors() {
+        boolean want = mScreenOn && LoxyKeys.getInt(mResolver, LoxyKeys.POCKET_SCREEN_OFF, 1) != 0;
+        if (want == mListening || mSensors == null) return;
+        if (want) {
+            Sensor prox = mSensors.getDefaultSensor(Sensor.TYPE_PROXIMITY);
+            Sensor light = mSensors.getDefaultSensor(Sensor.TYPE_LIGHT);
+            if (prox == null) return;
+            mSensors.registerListener(mListener, prox, SensorManager.SENSOR_DELAY_NORMAL, mHandler);
+            if (light != null) {
+                mSensors.registerListener(mListener, light, SensorManager.SENSOR_DELAY_NORMAL,
+                        mHandler);
+            } else {
+                mLux = 0f; // no light sensor: proximity alone decides
+            }
+            mListening = true;
+        } else {
+            mSensors.unregisterListener(mListener);
+            mHandler.removeCallbacks(mPocketOff);
+            mNear = false;
+            mLux = Float.MAX_VALUE;
+            mListening = false;
+        }
+    }
+
+    /** Turns the AOD off for this hour when the user never looks at it then. */
+    private void decide() {
+        decayIfNewDay();
+        if (LoxyKeys.getInt(mResolver, LoxyKeys.SMART_AOD, 1) == 0) {
+            restore();
+            return;
+        }
+        // Account the AOD time of the screen-off period so far.
+        if (!mScreenOn && mScreenOffAt > 0 && aodUserOn()) {
+            long now = SystemClock.elapsedRealtime();
+            record(slot(), (now - mScreenOffAt) / 60_000f, 0);
+            mScreenOffAt = now;
+        }
+        int s = slot();
+        float minutes = mPrefs.getFloat("m" + s, 0f);
+        float glances = mPrefs.getFloat("g" + s, 0f);
+        boolean unused = minutes >= MIN_AOD_MINUTES && glances < 0.5f;
+        if (unused && !mScreenOn) {
+            suppress();
+        } else {
+            restore();
+        }
+    }
+
+    private void suppress() {
+        if (LoxyKeys.getInt(mResolver, SUPPRESSED, 0) != 0) return;
+        if (Settings.Secure.getInt(mResolver, Settings.Secure.DOZE_ALWAYS_ON, 0) == 0) return;
+        Log.i(LoxyApp.TAG, "Smart AOD: unused hour " + slot() + ", AOD off");
+        Settings.Secure.putInt(mResolver, SUPPRESSED, 1);
+        write(0);
+    }
+
+    private void restore() {
+        if (LoxyKeys.getInt(mResolver, SUPPRESSED, 0) == 0) return;
+        Settings.Secure.putInt(mResolver, SUPPRESSED, 0);
+        write(1);
+    }
+
+    private void write(int aod) {
+        mSelfWrite = true;
+        try {
+            Settings.Secure.putInt(mResolver, Settings.Secure.DOZE_ALWAYS_ON, aod);
+        } finally {
+            mSelfWrite = false;
+        }
+    }
+
+    /** The user wants the AOD (on now, or held off by us). */
+    private boolean aodUserOn() {
+        return Settings.Secure.getInt(mResolver, Settings.Secure.DOZE_ALWAYS_ON, 0) != 0
+                || LoxyKeys.getInt(mResolver, SUPPRESSED, 0) != 0;
+    }
+
+    private void record(int slot, float minutes, int glances) {
+        mPrefs.edit()
+                .putFloat("m" + slot, mPrefs.getFloat("m" + slot, 0f) + Math.max(0f, minutes))
+                .putFloat("g" + slot, mPrefs.getFloat("g" + slot, 0f) + glances)
+                .apply();
+    }
+
+    private void decayIfNewDay() {
+        int day = (int) (System.currentTimeMillis() / 86_400_000L);
+        int last = mPrefs.getInt("day", day);
+        if (day <= last) {
+            if (!mPrefs.contains("day")) mPrefs.edit().putInt("day", day).apply();
+            return;
+        }
+        float k = (float) Math.pow(DAILY_DECAY, day - last);
+        SharedPreferences.Editor e = mPrefs.edit().putInt("day", day);
+        for (int s = 0; s < 168; s++) {
+            e.putFloat("m" + s, mPrefs.getFloat("m" + s, 0f) * k);
+            e.putFloat("g" + s, mPrefs.getFloat("g" + s, 0f) * k);
+        }
+        e.apply();
+    }
+
+    /** Hour of the week, 0..167. */
+    private static int slot() {
+        Calendar c = Calendar.getInstance();
+        return (c.get(Calendar.DAY_OF_WEEK) - 1) * 24 + c.get(Calendar.HOUR_OF_DAY);
+    }
+
+    private boolean inCall() {
+        AudioManager am = mContext.getSystemService(AudioManager.class);
+        if (am == null) return false;
+        int mode = am.getMode();
+        return mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION
+                || mode == AudioManager.MODE_RINGTONE;
+    }
+}
