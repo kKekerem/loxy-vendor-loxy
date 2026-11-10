@@ -21,9 +21,9 @@ import android.view.View
 import android.view.ViewTreeObserver
 import com.android.systemui.customization.clocks.utils.ContextUtils.getSafeStatusBarHeight
 import com.loxy.common.LoxyKeys
+import com.loxy.common.LoxyLedAnimation
 import com.loxy.common.LoxySpringValue
 import com.loxy.common.LoxySprings
-import org.json.JSONArray
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -85,10 +85,10 @@ class LoxyClockView(
     private var sizePct = 100
     private var position = POS_TOP
     private var aodStyle = AOD_LOCK
-    private var ledSize = 10
     private var ledFps = 4
     private var ledFlicker = true
-    private var ledFrames: List<BooleanArray> = emptyList()
+    // Drawing, frame holds and playback: LoxyLedAnimation (shared with the Settings editor).
+    private var ledAnim = LoxyLedAnimation(10)
 
     /** Text size of the large clock for the current width (see [largeTextSize]). */
     private var largeSize = 0f
@@ -120,7 +120,7 @@ class LoxyClockView(
             ledTick = (now - ledStart) / (1_000_000_000L / max(1, ledFps))
             invalidate()
             // A single still frame without flicker needs no frame clock.
-            if (ledFrames.size > 1 || ledFlicker) {
+            if (ledAnim.isAnimated || ledFlicker) {
                 Choreographer.getInstance().postFrameCallback(this)
             }
         }
@@ -226,10 +226,9 @@ class LoxyClockView(
         sizePct = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_SIZE, 100).coerceIn(50, 150)
         position = LoxyKeys.getString(cr, LoxyKeys.CLOCK_POSITION, POS_TOP)
         aodStyle = LoxyKeys.getString(cr, LoxyKeys.AOD_STYLE, AOD_LOCK)
-        ledSize = if (LoxyKeys.getInt(cr, LoxyKeys.LED_MATRIX_SIZE, 10) == 5) 5 else 10
         ledFps = LoxyKeys.getInt(cr, LoxyKeys.LED_MATRIX_FPS, 4).coerceIn(1, 12)
         ledFlicker = LoxyKeys.getBool(cr, LoxyKeys.LED_MATRIX_FLICKER, true)
-        ledFrames = parseFrames(Settings.Secure.getString(cr, LoxyKeys.LED_MATRIX_FRAMES))
+        ledAnim = LoxyLedAnimation.read(cr)
         if (isLedActive()) {
             ledStart = 0L
             Choreographer.getInstance().removeFrameCallback(ledCallback)
@@ -246,19 +245,6 @@ class LoxyClockView(
         LoxyClockStyle.SANS -> 700
         LoxyClockStyle.CURSIVE -> 500
         else -> 500
-    }
-
-    private fun parseFrames(raw: String?): List<BooleanArray> {
-        if (raw.isNullOrEmpty()) return emptyList()
-        return try {
-            val arr = JSONArray(raw)
-            (0 until arr.length()).map { i ->
-                val s = arr.getString(i)
-                BooleanArray(s.length) { s[it] == '1' }
-            }.filter { it.size == ledSize * ledSize }
-        } catch (e: Exception) {
-            emptyList()
-        }
     }
 
     // ------------------------------------------------------------------ font
@@ -598,25 +584,7 @@ class LoxyClockView(
     // ------------------------------------------------------------------ LED matrix AOD
     private fun drawLedMatrix(canvas: Canvas) {
         // No drawing yet: the matrix with every LED off (Settings > LED matris > Çiz).
-        val frame = if (ledFrames.isEmpty()) null else ledFrames[(ledTick % ledFrames.size).toInt()]
-        val side = min(width, height).toFloat()
-        val cell = side / ledSize
-        val left = (width - side) / 2f
-        val top = (height - side) / 2f
-        val radius = cell * 0.4f
-        for (i in 0 until ledSize * ledSize) {
-            val on = frame?.get(i) == true
-            var a = if (on) 235 else 22
-            if (on && ledFlicker) {
-                // Occasional "power glitch" flicker of single LEDs.
-                val h = ((ledTick * 31L + i * 17L) xor (i * 7919L)) % 97L
-                if (h == 3L || h == 41L) a = 70
-            }
-            dotPaint.color = Color.argb(a, 240, 240, 245)
-            val cx = left + (i % ledSize) * cell + cell / 2
-            val cy = top + (i / ledSize) * cell + cell / 2
-            canvas.drawCircle(cx, cy, radius, dotPaint)
-        }
+        ledAnim.draw(canvas, dotPaint, 0f, 0f, width.toFloat(), height.toFloat(), ledTick, ledFlicker)
     }
 
     companion object {
@@ -650,6 +618,7 @@ class LoxyClockView(
             LoxyKeys.CLOCK_GLASS, LoxyKeys.CLOCK_ALPHA, LoxyKeys.CLOCK_WEIGHT, LoxyKeys.CLOCK_COLOR,
             LoxyKeys.CLOCK_SIZE, LoxyKeys.CLOCK_POSITION, LoxyKeys.AOD_STYLE, LoxyKeys.LED_MATRIX_SIZE,
             LoxyKeys.LED_MATRIX_FPS, LoxyKeys.LED_MATRIX_FLICKER, LoxyKeys.LED_MATRIX_FRAMES,
+            LoxyLedAnimation.KEY_HOLDS,
         )
     }
 }
