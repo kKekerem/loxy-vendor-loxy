@@ -65,6 +65,29 @@ public final class LoxyIconColors {
         return hslToColor(hsl);
     }
 
+    /**
+     * Any colour role value ("#RRGGBB", a Monet role like "accent1_600", a wallpaper role or a
+     * decimal ARGB int) as a colour, 0 for empty or malformed. For callers without their own
+     * Monet lookup (the keyboard).
+     */
+    public static int resolve(Context context, String value, boolean plate) {
+        if (value == null || value.trim().isEmpty()) return 0;
+        String v = value.trim().toLowerCase(java.util.Locale.ROOT);
+        if (isWallpaperRole(v)) return wallpaper(context, v, plate);
+        if (v.startsWith("system_")) v = v.substring("system_".length());
+        if (v.matches("(accent[123]|neutral[12]|neutral_variant[12]?)_\\d{1,4}")) {
+            int id = android.content.res.Resources.getSystem()
+                    .getIdentifier("system_" + v, "color", "android");
+            if (id == 0) return 0;
+            try {
+                return context.getColor(id);
+            } catch (RuntimeException e) {
+                return 0;
+            }
+        }
+        return LoxyDesign.parseAccent(value);
+    }
+
     /** Primary, secondary and tertiary wallpaper colours (missing ones derived from primary). */
     private static int[] colors(Context context) {
         int[] cached = sColors;
