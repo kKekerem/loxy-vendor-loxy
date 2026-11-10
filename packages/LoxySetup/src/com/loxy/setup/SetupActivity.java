@@ -9,6 +9,7 @@ import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.graphics.Typeface;
@@ -40,6 +41,10 @@ import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
 import com.android.internal.app.LocalePicker;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.shape.MaterialShapeDrawable;
+import com.google.android.material.shape.ShapeAppearanceModel;
+import com.loxy.common.LoxyDesign;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -56,9 +61,13 @@ import java.util.WeakHashMap;
  * Finishing marks the device as set up, disables this home activity and opens the launcher.
  */
 public class SetupActivity extends Activity {
-    private static final int ACCENT = 0xFF3D7BFF;
-    private static final int SECONDARY = 0x99FFFFFF;
-    private static final int CARD = 0x14FFFFFF;
+    /** Material 3 shape scale: "large" corners (cards, list rows, icon containers). */
+    private static final float M3_CORNER_LARGE = 16f;
+    /** The three-colour system (LoxyDesign): the accent, white text and near-black cards. */
+    private int mAccent;
+    private int mSecondary;
+    private int mCard;
+    private int mAccentContainer;
 
     private static final int PAGE_WELCOME = 0;
     private static final int PAGE_LANGUAGE = 1;
@@ -131,6 +140,11 @@ public class SetupActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         mDp = getResources().getDisplayMetrics().density;
+        mAccent = LoxyDesign.accent(this);
+        mSecondary = LoxyDesign.withAlpha(0xFFFFFFFF, LoxyDesign.TEXT_SECONDARY_ALPHA[
+                LoxyDesign.THEME_DARK]);
+        mCard = LoxyDesign.CARD[LoxyDesign.THEME_DARK];
+        mAccentContainer = LoxyDesign.tint(mCard, mAccent, 0.22f);
         getWindow().setDecorFitsSystemWindows(false);
 
         FrameLayout root = new FrameLayout(this);
@@ -270,7 +284,7 @@ public class SetupActivity extends Activity {
                 p.addView(mGreeting, matchWrap());
                 mStagger.add(mGreeting);
                 TextView sub = centered(getString(R.string.setup_welcome_subtitle), 17, false);
-                sub.setTextColor(SECONDARY);
+                sub.setTextColor(mSecondary);
                 LinearLayout.LayoutParams sl = matchWrap();
                 sl.topMargin = dp(12);
                 p.addView(sub, sl);
@@ -299,7 +313,7 @@ public class SetupActivity extends Activity {
                 card.setOrientation(LinearLayout.HORIZONTAL);
                 card.setGravity(Gravity.CENTER_VERTICAL);
                 card.setPadding(dp(20), 0, dp(20), 0);
-                card.setBackground(new Squircle(CARD, dp(20)));
+                card.setBackground(shape(mCard, 0, 0));
                 mWifiDot = new View(this);
                 mWifiDot.setBackground(new Squircle(0x4DFFFFFF, dp(5)));
                 card.addView(mWifiDot, new LinearLayout.LayoutParams(dp(10), dp(10)));
@@ -340,7 +354,7 @@ public class SetupActivity extends Activity {
                 p.addView(title, matchWrap());
                 mStagger.add(title);
                 TextView sub = centered(getString(R.string.setup_done_subtitle), 17, false);
-                sub.setTextColor(SECONDARY);
+                sub.setTextColor(mSecondary);
                 LinearLayout.LayoutParams sl = matchWrap();
                 sl.topMargin = dp(12);
                 p.addView(sub, sl);
@@ -451,9 +465,8 @@ public class SetupActivity extends Activity {
         TextView row = text(name, 18, selected);
         row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         row.setPadding(dp(20), 0, dp(20), 0);
-        Squircle bg = new Squircle(selected ? 0x333D7BFF : CARD, dp(18));
-        if (selected) bg.stroke(ACCENT, dp(1.5f));
-        row.setBackground(bg);
+        row.setBackground(selected ? shape(mAccentContainer, mAccent, dp(1.5f))
+                : shape(mCard, 0, 0));
         row.setOnClickListener(v -> {
             if (!selected) LocalePicker.updateLocale(locale);
         });
@@ -508,7 +521,7 @@ public class SetupActivity extends Activity {
         mWifiStatus.setText(!mWifiConnected ? getString(R.string.setup_wifi_disconnected)
                 : mWifiName != null ? getString(R.string.setup_wifi_connected, mWifiName)
                 : getString(R.string.setup_wifi_connected_unnamed));
-        ((Squircle) mWifiDot.getBackground()).setFill(mWifiConnected ? ACCENT : 0x4DFFFFFF);
+        ((Squircle) mWifiDot.getBackground()).setFill(mWifiConnected ? mAccent : 0x4DFFFFFF);
         if (animate) {
             jump(mWifiDot, DynamicAnimation.SCALE_X, 1.9f);
             jump(mWifiDot, DynamicAnimation.SCALE_Y, 1.9f);
@@ -534,7 +547,7 @@ public class SetupActivity extends Activity {
         mStagger.add(t);
         if (subtitle != 0) {
             TextView s = text(getString(subtitle), 16, false);
-            s.setTextColor(SECONDARY);
+            s.setTextColor(mSecondary);
             LinearLayout.LayoutParams lp = matchWrap();
             lp.topMargin = dp(8);
             page.addView(s, lp);
@@ -548,12 +561,13 @@ public class SetupActivity extends Activity {
         ImageView iv = new ImageView(this);
         iv.setImageResource(icon);
         iv.setScaleType(ImageView.ScaleType.CENTER);
-        iv.setBackground(new Squircle(0x333D7BFF, dp(16)));
+        iv.setBackground(shape(mAccentContainer, 0, 0));
+        iv.setImageTintList(ColorStateList.valueOf(mAccent));
         row.addView(iv, new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout texts = column();
         texts.addView(text(getString(title), 17, true), matchWrap());
         TextView b = text(getString(body), 14.5f, false);
-        b.setTextColor(SECONDARY);
+        b.setTextColor(mSecondary);
         LinearLayout.LayoutParams bl = matchWrap();
         bl.topMargin = dp(4);
         texts.addView(b, bl);
@@ -563,13 +577,36 @@ public class SetupActivity extends Activity {
         return row;
     }
 
+    /** Material 3 buttons: filled (accent) for the main action, a text button otherwise. */
     private TextView button(boolean primary) {
-        TextView b = text("", 17, primary);
-        b.setGravity(Gravity.CENTER);
-        b.setTextColor(primary ? 0xFFFFFFFF : 0xCCFFFFFF);
-        if (primary) b.setBackground(new Squircle(ACCENT, dp(20)));
+        MaterialButton b = primary
+                ? new MaterialButton(this)
+                : new MaterialButton(this, null,
+                        com.google.android.material.R.attr.borderlessButtonStyle);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        b.setAllCaps(false);
+        b.setInsetTop(0);
+        b.setInsetBottom(0);
+        if (primary) {
+            b.setBackgroundTintList(ColorStateList.valueOf(mAccent));
+            b.setTextColor(0xFFFFFFFF);
+        } else {
+            b.setTextColor(0xCCFFFFFF);
+        }
         pressFeedback(b);
         return b;
+    }
+
+    /**
+     * A Material 3 shape: the "large" corner family (16 dp), filled, optionally outlined.
+     */
+    private MaterialShapeDrawable shape(int fill, int stroke, float strokeWidth) {
+        MaterialShapeDrawable d = new MaterialShapeDrawable(ShapeAppearanceModel.builder()
+                .setAllCornerSizes(dp(M3_CORNER_LARGE))
+                .build());
+        d.setFillColor(ColorStateList.valueOf(fill));
+        if (strokeWidth > 0) d.setStroke(strokeWidth, stroke);
+        return d;
     }
 
     /** Springs the view down a little while pressed; clicks are handled as usual. */

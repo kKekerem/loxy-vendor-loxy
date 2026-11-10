@@ -8,7 +8,12 @@ android_app {
     name: "LoxySetup",
     srcs: ["src/**/*.java"],
     resource_dirs: ["res"],
-    static_libs: ["androidx.dynamicanimation_dynamicanimation"],
+    static_libs: [
+        "androidx.dynamicanimation_dynamicanimation",
+        // Material 3 components (buttons, shapes) and the Loxy colour tokens.
+        "com.google.android.material_material",
+        "LoxyCommon",
+    ],
     platform_apis: true,
     certificate: "platform",
     privileged: true,
