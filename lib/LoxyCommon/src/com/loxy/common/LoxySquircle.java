@@ -17,6 +17,8 @@ public final class LoxySquircle {
     private LoxySquircle() {}
 
     public static final float N_ICON = 4.0f;
+    /** App icons (config_icon_mask): the roundest G2 shape allowed, Samsung-like. */
+    public static final float N_APP_ICON = 3.6f;
     public static final float N_CARD = 3.8f;
     public static final float N_TILE = 3.6f;
 
