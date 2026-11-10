@@ -87,7 +87,9 @@ final class QualityGovernor {
         for (String s : SOURCES) {
             worst = Math.max(worst, Settings.Secure.getInt(mResolver, JankReporter.KEY_PREFIX + s, 0));
         }
-        if (worst >= JANK_STEP_DOWN_PCT && tier < 3 && (mPinnedTier < 0 || tier < mPinnedTier)) {
+        // Automatic steps stop at "balanced" (no blur, still see-through); only the user picks
+        // "performance".
+        if (worst >= JANK_STEP_DOWN_PCT && tier < 2 && (mPinnedTier < 0 || tier < mPinnedTier)) {
             // Two consecutive bad windows (~60 s) before stepping down.
             if (++mStrikes >= 2) {
                 mStrikes = 0;
