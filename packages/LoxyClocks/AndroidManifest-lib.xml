@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 Loxy OS
+  SPDX-License-Identifier: Apache-2.0
+
+  Manifest of LoxyClocksLib, the Loxy clocks built into SystemUI (no plugin service here).
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.loxy.clocks">
+
+    <uses-sdk android:minSdkVersion="28" />
+</manifest>

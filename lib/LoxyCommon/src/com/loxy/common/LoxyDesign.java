@@ -49,19 +49,20 @@ public final class LoxyDesign {
 
     // ----------------------------------------------------------------- colour
     /**
-     * Neutral surfaces [light, dark, extra dark]. The real colours come from the system palette
-     * (the Material roles AOSP Settings uses: page = surface_container, card = surface_bright,
-     * text = on_surface / on_surface_variant), see {@link #bg(Context, int)} and friends; these
-     * tables are only what a context-free caller gets. "Ekstra koyu" is black, white and the
-     * accent only (user decision 27 Oct): black page and cards, white text.
+     * Neutral surfaces [light, dark, extra dark] of the three-colour system (user decision
+     * 10 Nov): black, white and the accent. Pages are pure white / pure black; cards, menus and
+     * option backgrounds are only a step darker than white / lighter than black ("Ekstra koyu":
+     * black cards with an outline). SystemUI's ThemeOverlayController writes the same values
+     * into the system palette (surface / surface_container), so AOSP and Material components
+     * match these tables.
      */
-    public static final int[] BG = {0xFFF6F6F6, 0xFF121212, 0xFF000000};
-    public static final int[] CARD = {0xFFFFFFFF, 0xFF1E1E1E, 0xFF000000};
+    public static final int[] BG = {0xFFFFFFFF, 0xFF000000, 0xFF000000};
+    public static final int[] CARD = {0xFFF3F3F3, 0xFF0F0F0F, 0xFF000000};
     /** Pressed card / key; extra dark: white at 20 % over black (the keyboard's AMOLED keys). */
-    public static final int[] CARD_PRESSED = {0xFFEBEBEB, 0xFF2B2B2B, 0x33FFFFFF};
+    public static final int[] CARD_PRESSED = {0xFFE6E6E6, 0xFF1F1F1F, 0x33FFFFFF};
     /** Card outline (no row dividers anywhere, user decision 27 Oct). */
-    public static final int[] SEPARATOR = {0x1A000000, 0x26D4D4D4, 0x29FFFFFF};
-    public static final int[] TEXT_PRIMARY = {0xFF010101, 0xFFFAFAFA, 0xFFFFFFFF};
+    public static final int[] SEPARATOR = {0x14000000, 0x1FFFFFFF, 0x29FFFFFF};
+    public static final int[] TEXT_PRIMARY = {0xFF000000, 0xFFFFFFFF, 0xFFFFFFFF};
     /** Secondary text as alpha over the primary text colour. */
     public static final float[] TEXT_SECONDARY_ALPHA = {0.45f, 0.60f, 0.70f};
     public static final float[] TEXT_TERTIARY_ALPHA = {0.32f, 0.40f, 0.45f};
@@ -91,29 +92,25 @@ public final class LoxyDesign {
         return bg(c, theme(c));
     }
 
-    /** Page background of theme {@code t}: the system palette's surface_container. */
+    /** Page background of theme {@code t}: pure white or pure black. */
     public static int bg(Context c, int t) {
-        if (t == THEME_EXTRA_DARK) return 0xFF000000;
-        return palette(c, t == THEME_LIGHT ? android.R.color.system_surface_container_light
-                : android.R.color.system_surface_container_dark, BG[t]);
+        return BG[t];
     }
 
     public static int card(Context c) {
         return card(c, theme(c));
     }
 
-    /** Grouped card of theme {@code t}: the palette's surface_bright (the SettingsLib card). */
+    /** Grouped card / menu / option background of theme {@code t}. */
     public static int card(Context c, int t) {
-        if (t == THEME_EXTRA_DARK) return 0xFF000000;
-        return palette(c, t == THEME_LIGHT ? android.R.color.system_surface_bright_light
-                : android.R.color.system_surface_bright_dark, CARD[t]);
+        return CARD[t];
     }
 
     public static int cardPressed(Context c) {
         int t = theme(c);
         // Extra dark has no greys: the pressed card takes a touch of the accent.
         if (t == THEME_EXTRA_DARK) return tint(0xFF000000, accent(c), 0.18f);
-        return tint(card(c, t), textPrimary(c, t), 0.10f);
+        return CARD_PRESSED[t];
     }
 
     /** Card outline colour (rows have no dividers). */
@@ -126,33 +123,21 @@ public final class LoxyDesign {
     }
 
     public static int textPrimary(Context c, int t) {
-        if (t == THEME_EXTRA_DARK) return 0xFFFFFFFF;
-        return palette(c, t == THEME_LIGHT ? android.R.color.system_on_surface_light
-                : android.R.color.system_on_surface_dark, TEXT_PRIMARY[t]);
+        return TEXT_PRIMARY[t];
     }
 
     public static int textSecondary(Context c) {
         return textSecondary(c, theme(c));
     }
 
+    /** Secondary text: the primary text colour (black or white) at lower alpha. */
     public static int textSecondary(Context c, int t) {
-        if (t == THEME_EXTRA_DARK) return withAlpha(0xFFFFFFFF, TEXT_SECONDARY_ALPHA[t]);
-        return palette(c, t == THEME_LIGHT ? android.R.color.system_on_surface_variant_light
-                : android.R.color.system_on_surface_variant_dark,
-                withAlpha(TEXT_PRIMARY[t], TEXT_SECONDARY_ALPHA[t]));
+        return withAlpha(TEXT_PRIMARY[t], TEXT_SECONDARY_ALPHA[t]);
     }
 
     public static int textTertiary(Context c) {
         int t = theme(c);
         return withAlpha(textPrimary(c, t), TEXT_TERTIARY_ALPHA[t]);
-    }
-
-    private static int palette(Context c, int res, int table) {
-        try {
-            return c.getColor(res);
-        } catch (RuntimeException e) {
-            return table;
-        }
     }
 
     /** Line icons use the secondary text colour; active icons use {@link #accent}. */
@@ -165,16 +150,17 @@ public final class LoxyDesign {
     }
 
     /**
-     * The accent: the user's loxy_accent_color, else the Monet (wallpaper) accent, else
-     * {@link #ACCENT_FALLBACK} (One UI blue).
+     * The accent: the user's loxy_accent_color; "auto" takes the wallpaper (Monet) accent;
+     * nothing stored yet is the default blue ({@link #ACCENT_DEFAULT}).
      */
     public static int accent(Context c) {
         try {
-            int user = parseAccent(
-                    LoxyKeys.getString(c.getContentResolver(), LoxyKeys.ACCENT_COLOR, ""));
+            String v = LoxyKeys.getString(c.getContentResolver(), LoxyKeys.ACCENT_COLOR, "");
+            int user = parseAccent(v);
             if (user != 0) return user;
+            if (v == null || !"auto".equalsIgnoreCase(v.trim())) return ACCENT_DEFAULT;
         } catch (RuntimeException ignored) {
-            // no resolver access: fall through to Monet
+            return ACCENT_DEFAULT;
         }
         try {
             return c.getColor(theme(c) == THEME_LIGHT
