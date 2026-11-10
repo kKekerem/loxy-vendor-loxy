@@ -45,6 +45,9 @@ final class ParallaxLayers {
     final Bitmap front;
     /** Small software copy for WallpaperColors. */
     final Bitmap colors;
+    /** The Loxy picture and its depth layer on disk, null for a photo of the user's. */
+    File pictureFile;
+    File depthFile;
 
     private ParallaxLayers(Bitmap back, Bitmap front, Bitmap colors) {
         this.back = back;
@@ -73,6 +76,8 @@ final class ParallaxLayers {
     static ParallaxLayers load(Context context, String source, boolean dark, int minW, int minH) {
         Bitmap picture = null;
         Bitmap mask = null;
+        File pictureFile = null;
+        File depthFile = null;
         try {
             if (source != null && source.startsWith(URI)) {
                 Uri uri = Uri.parse(source.substring(URI.length()));
@@ -86,7 +91,9 @@ final class ParallaxLayers {
                 File depth = new File(DEPTH_DIR + "loxy_depth_" + variant);
                 if (picture != null && depth.canRead()) {
                     mask = BitmapFactory.decodeFile(depth.getPath());
+                    if (mask != null) depthFile = depth;
                 }
+                if (picture != null) pictureFile = f;
             }
             if (picture == null) return null;
             Bitmap back;
@@ -105,7 +112,10 @@ final class ParallaxLayers {
             back.recycle();
             if (front != null) front.recycle();
             if (hwBack == null) return null;
-            return new ParallaxLayers(hwBack, hwFront, colors);
+            ParallaxLayers layers = new ParallaxLayers(hwBack, hwFront, colors);
+            layers.pictureFile = pictureFile;
+            layers.depthFile = depthFile;
+            return layers;
         } catch (Exception | OutOfMemoryError e) {
             Log.w(TAG, "Could not prepare " + source, e);
             return null;
