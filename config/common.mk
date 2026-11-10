@@ -10,6 +10,7 @@ PRODUCT_PACKAGES += \
     LoxyServices \
     LoxySetup \
     LoxyCamera \
+    LoxyCalculator \
     privapp-permissions-loxy.xml \
     default-permissions-loxy.xml \
     init.loxy.rc \
