@@ -667,7 +667,10 @@ class LoxyClockView(
         }
         val color = baseColor()
         val alpha = (255 * alphaPct / 100f).toInt()
-        if (!aod && style == LoxyClockStyle.GLASS && glass) {
+        // Glass with depth on the lock screen, and on the AOD over the dimmed wallpaper too
+        // (iOS): the subject stays in front of the numerals there as well.
+        val aodGlass = aod && aodStyle == AOD_DIM_WALLPAPER
+        if ((!aod || aodGlass) && style == LoxyClockStyle.GLASS && glass) {
             val xs = FloatArray(ls.size)
             val ys = FloatArray(ls.size)
             var yy = y
@@ -679,7 +682,8 @@ class LoxyClockView(
             // Real glass (refracting the wallpaper) with depth. A chosen colour tints the glass
             // clearly; "Otomatik" keeps the faint wallpaper tone.
             val tintAmount = if (userColor != 0) 0.45f else 0.10f
-            if (numerals.draw(canvas, ls, xs, ys, textPaint, alpha / 255f, color, tintAmount,
+            val glassAlpha = alpha / 255f * (if (aodGlass) AOD_GLASS_ALPHA else 1f)
+            if (numerals.draw(canvas, ls, xs, ys, textPaint, glassAlpha, color, tintAmount,
                     sy, stretchTop, lightX.value(), lightY.value())) {
                 return
             }
@@ -796,6 +800,8 @@ class LoxyClockView(
         const val AOD_DIM_WALLPAPER = "dim_wallpaper"
         /** Clock size in the AOD and where it grows in from (see [zoom]). */
         private const val AOD_SCALE = 0.9f
+        /** The glass clock on the AOD: a little fainter than on the lock screen. */
+        private const val AOD_GLASS_ALPHA = 0.8f
         private const val ENTER_SCALE = 0.86f
         /** Grows past its size and settles (~10 % overshoot). */
         private val ZOOM_SPRING = floatArrayOf(380f, 0.58f)
