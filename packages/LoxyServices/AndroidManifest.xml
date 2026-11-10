@@ -64,6 +64,9 @@
     <uses-permission android:name="android.permission.UPDATE_DEVICE_STATS" />
     <uses-permission android:name="android.permission.NETWORK_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 2D face unlock (face/): the front camera, and being a trust agent. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.PROVIDE_TRUST_AGENT" />
 
     <application
         android:name=".LoxyApp"
@@ -158,5 +161,35 @@
             android:exported="true"
             android:directBootAware="true"
             android:multiprocess="false" />
+        <!-- 2D face unlock: trust agent (enabled by Settings > Loxy UI > Guvenlik after the
+             risk warning), its enrollment and the delete command. -->
+        <service
+            android:name=".face.LoxyFaceTrustAgent"
+            android:label="@string/face2d_title"
+            android:exported="true"
+            android:permission="android.permission.BIND_TRUST_AGENT">
+            <intent-filter>
+                <action android:name="android.service.trust.TrustAgentService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.trust.trustagent"
+                android:resource="@xml/face_trust_agent" />
+        </service>
+        <activity
+            android:name=".face.FaceEnrollActivity"
+            android:exported="true"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS"
+            android:label="@string/face2d_title"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:screenOrientation="portrait"
+            android:excludeFromRecents="true" />
+        <receiver
+            android:name=".face.FaceCommandReceiver"
+            android:exported="true"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS">
+            <intent-filter>
+                <action android:name="com.loxy.services.face.action.DELETE" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

@@ -3,3 +3,7 @@
 # (r_dir_file(bootanim, bootanim_data_file) in system/sepolicy).
 allow system_app bootanim_data_file:dir create_dir_perms;
 allow system_app bootanim_data_file:file create_file_perms;
+
+# Loxy 2D face unlock (LoxyServices, system_app): the front camera for enrollment and for the
+# trust agent on the lock screen.
+allow system_app cameraserver_service:service_manager find;
