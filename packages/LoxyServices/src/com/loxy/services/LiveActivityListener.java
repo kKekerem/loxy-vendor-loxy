@@ -4,6 +4,7 @@
  */
 package com.loxy.services;
 
+import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -14,6 +15,8 @@ import android.service.notification.StatusBarNotification;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
+
+import com.loxy.common.LoxyKeys;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,7 +49,16 @@ public final class LiveActivityListener extends NotificationListenerService {
 
     interface Callback {
         void onLiveActivitiesChanged();
+
+        /**
+         * A new notification for the "Adadan" style (loxy_notif_anim = island): the island shows
+         * it itself; SystemUI suppresses its heads-up (PeekLoxyIslandSuppressor).
+         */
+        void onIslandNotification(LiveActivity notification);
     }
+
+    /** loxy_notif_anim value: new notifications appear from the dynamic island. */
+    static final String STYLE_ISLAND = "island";
 
     private static final ArrayMap<String, LiveActivity> sActive = new ArrayMap<>();
     private static Callback sCallback;
@@ -139,6 +151,27 @@ public final class LiveActivityListener extends NotificationListenerService {
         if (sbn == null) return;
         if (!mHidden.contains(sbn.getKey())) ActivityLog.get(this).posted(sbn);
         if (apply(sbn, rankingMap, true)) changed();
+        if (!mHidden.contains(sbn.getKey())) islandNotification(sbn, rankingMap);
+    }
+
+    /** The "Adadan" style: what would have been a heads-up goes to the island. */
+    private void islandNotification(StatusBarNotification sbn, RankingMap rankingMap) {
+        Callback cb = sCallback;
+        if (cb == null || sActive.containsKey(sbn.getKey())) return; // a live activity already
+        if (!STYLE_ISLAND.equals(LoxyKeys.getString(getContentResolver(), LoxyKeys.NOTIF_ANIM, ""))) {
+            return;
+        }
+        Notification n = sbn.getNotification();
+        if (n == null || n.fullScreenIntent != null) return; // calls and alarms keep their UI
+        int importance = importance(rankingMap, sbn.getKey());
+        if (importance < NotificationManager.IMPORTANCE_HIGH) return;
+        LiveActivity a;
+        try {
+            a = LiveActivity.from(this, sbn, null, importance, true, false);
+        } catch (RuntimeException e) {
+            return;
+        }
+        if (a != null) cb.onIslandNotification(a);
     }
 
     @Override
