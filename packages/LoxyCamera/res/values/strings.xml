@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kamera</string>
+    <string name="mode_photo">Fotoğraf</string>
+    <string name="mode_video">Video</string>
+    <string name="shutter">Çek</string>
+    <string name="record">Kaydı başlat</string>
+    <string name="stop">Kaydı durdur</string>
+    <string name="flip">Kamerayı değiştir</string>
+    <string name="flash_off">Flaş kapalı</string>
+    <string name="flash_auto">Flaş otomatik</string>
+    <string name="flash_on">Flaş açık</string>
+    <string name="last_capture">Son çekim</string>
+    <string name="permission_title">Kamera izni gerekli</string>
+    <string name="permission_text">Fotoğraf ve video çekmek için kamera ve mikrofon izni ver.</string>
+    <string name="permission_button">İzin ver</string>
+    <string name="no_camera">Kamera açılamadı</string>
+</resources>

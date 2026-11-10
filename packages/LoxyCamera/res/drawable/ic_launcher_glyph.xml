@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Camera body with a lens ring and a small flash dot. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M44,36 L64,36 L67,40 L74,40 Q80,40 80,46 L80,68 Q80,74 74,74 L34,74 Q28,74 28,68 L28,46 Q28,40 34,40 L41,40 Z M54,47 A10,10 0 1,0 54,67 A10,10 0 1,0 54,47 Z M54,51 A6,6 0 1,1 54,63 A6,6 0 1,1 54,51 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M69.5,46 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
+</vector>
