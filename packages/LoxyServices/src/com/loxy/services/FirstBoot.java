@@ -37,6 +37,19 @@ final class FirstBoot {
             Settings.Secure.putInt(cr, LoxyKeys.QUALITY_TIER, 0);
             Settings.Secure.putInt(cr, MIGRATION_KEY, 1);
         }
+        // 10 Nov: very fast animations at the display's highest refresh rate (a 120 Hz panel
+        // runs them at 120 fps). AOSP's duration animations get a 0.7x scale; the Loxy springs
+        // follow MOTION_SPEED. Only where the user has not chosen anything yet.
+        if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 2) {
+            putGlobalIfMissing(cr, Settings.Global.ANIMATOR_DURATION_SCALE, "0.7");
+            putGlobalIfMissing(cr, Settings.Global.TRANSITION_ANIMATION_SCALE, "0.7");
+            putGlobalIfMissing(cr, Settings.Global.WINDOW_ANIMATION_SCALE, "0.7");
+            if (Settings.System.getString(cr, Settings.System.PEAK_REFRESH_RATE) == null) {
+                Settings.System.putFloat(cr, Settings.System.PEAK_REFRESH_RATE,
+                        Float.POSITIVE_INFINITY);
+            }
+            Settings.Secure.putInt(cr, MIGRATION_KEY, 2);
+        }
         int done = LoxyKeys.getInt(cr, LoxyKeys.FIRST_BOOT_DONE, 0);
         if (done >= BOOT_VERSION) return;
         Log.i(LoxyApp.TAG, "Applying Loxy first boot defaults (v" + BOOT_VERSION + ")");
@@ -122,6 +135,12 @@ final class FirstBoot {
                     android.os.UserHandle.USER_SYSTEM);
         } catch (Exception e) {
             Log.w(LoxyApp.TAG, "Could not enable gesture navigation", e);
+        }
+    }
+
+    private static void putGlobalIfMissing(ContentResolver cr, String key, String value) {
+        if (Settings.Global.getString(cr, key) == null) {
+            Settings.Global.putString(cr, key, value);
         }
     }
 
