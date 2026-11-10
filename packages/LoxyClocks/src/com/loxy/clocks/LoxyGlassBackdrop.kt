@@ -38,6 +38,8 @@ class LoxyGlassBackdrop private constructor(private val context: Context) {
         val screenW: Int,
         val screenH: Int,
         val dim: Float,
+        /** Extra scale over the centre crop (the parallax wallpaper's travel margin). */
+        val zoom: Float = 1f,
     )
 
     @Volatile var state: State? = null
@@ -55,7 +57,8 @@ class LoxyGlassBackdrop private constructor(private val context: Context) {
                 override fun onChange(selfChange: Boolean) = schedule()
             }
         val cr = context.contentResolver
-        for (k in listOf(KEY_DEPTH_VERSION, KEY_DEPTH_ENABLED, KEY_WALL_DIM)) {
+        for (k in listOf(KEY_DEPTH_VERSION, KEY_DEPTH_ENABLED, KEY_WALL_DIM, KEY_PARALLAX_PICTURE,
+                KEY_PARALLAX_ZOOM)) {
             cr.registerContentObserver(Settings.Secure.getUriFor(k), false, observer)
         }
         try {
@@ -108,8 +111,21 @@ class LoxyGlassBackdrop private constructor(private val context: Context) {
         val which =
             if (wm.getWallpaperId(WallpaperManager.FLAG_LOCK) > 0) WallpaperManager.FLAG_LOCK
             else WallpaperManager.FLAG_SYSTEM
+        val cr = context.contentResolver
+        // The Loxy parallax wallpaper on the lock screen: its own picture, depth layer and zoom
+        // (ParallaxWallpaperService publishes them; a photo there has no glass backdrop).
+        val parallax =
+            which == WallpaperManager.FLAG_SYSTEM &&
+                wm.wallpaperInfo?.component?.className == PARALLAX_SERVICE
         val picture =
-            wm.getBitmapAsUser(ActivityManager.getCurrentUser(), false, which, true) ?: return null
+            if (parallax) {
+                val path = Settings.Secure.getString(cr, KEY_PARALLAX_PICTURE)
+                if (path.isNullOrEmpty()) return null
+                BitmapFactory.decodeFile(path) ?: return null
+            } else {
+                wm.getBitmapAsUser(ActivityManager.getCurrentUser(), false, which, true)
+                    ?: return null
+            }
         val bounds = context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
         val sw = bounds.width()
         val sh = bounds.height()
@@ -121,9 +137,12 @@ class LoxyGlassBackdrop private constructor(private val context: Context) {
         val blur = scaled(small, 0.4f)
         if (small !== sharp) small.recycle()
         if (picture !== sharp) picture.recycle()
-        val cr = context.contentResolver
         val depth =
             if (Settings.Secure.getInt(cr, KEY_DEPTH_ENABLED, 1) == 0) null
+            else if (parallax)
+                Settings.Secure.getString(cr, KEY_PARALLAX_DEPTH)
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { BitmapFactory.decodeFile(it) }
             else
                 try {
                     cr.openInputStream(DEPTH_URI)?.use { BitmapFactory.decodeStream(it) }
@@ -131,7 +150,10 @@ class LoxyGlassBackdrop private constructor(private val context: Context) {
                     null // no layer (nothing in the picture, or the effect is off)
                 }
         val dim = Settings.Secure.getFloat(cr, KEY_WALL_DIM, 0f).coerceIn(0f, 1f)
-        return State(sharp, blur, depth, sw, sh, dim)
+        val zoom =
+            if (parallax) Settings.Secure.getFloat(cr, KEY_PARALLAX_ZOOM, 1f).coerceIn(1f, 2f)
+            else 1f
+        return State(sharp, blur, depth, sw, sh, dim, zoom)
     }
 
     private fun scaled(b: Bitmap, k: Float): Bitmap {
@@ -147,6 +169,10 @@ class LoxyGlassBackdrop private constructor(private val context: Context) {
         /** Wallpaper dim LoxyServices applies (dark theme), so the redrawn subject matches. */
         const val KEY_WALL_DIM = "loxy_wall_dim"
         private val DEPTH_URI: Uri = Uri.parse("content://com.loxy.services.depth/lock")
+        private const val PARALLAX_SERVICE = "com.loxy.wallpapers.ParallaxWallpaperService"
+        const val KEY_PARALLAX_PICTURE = "loxy_parallax_picture"
+        const val KEY_PARALLAX_DEPTH = "loxy_parallax_depth"
+        const val KEY_PARALLAX_ZOOM = "loxy_parallax_zoom"
 
         @Volatile private var instance: LoxyGlassBackdrop? = null
 
@@ -159,10 +185,18 @@ class LoxyGlassBackdrop private constructor(private val context: Context) {
                 }
 
         /**
-         * Maps a picture of [w] x [h] pixels onto the screen like the wallpaper (centre crop).
+         * Maps a picture of [w] x [h] pixels onto the screen like the wallpaper (centre crop,
+         * times [zoom] around the centre for the parallax wallpaper).
          */
-        fun pictureToScreen(w: Int, h: Int, screenW: Int, screenH: Int, out: Matrix) {
-            val s = max(screenW / w.toFloat(), screenH / h.toFloat())
+        fun pictureToScreen(
+            w: Int,
+            h: Int,
+            screenW: Int,
+            screenH: Int,
+            out: Matrix,
+            zoom: Float = 1f,
+        ) {
+            val s = max(screenW / w.toFloat(), screenH / h.toFloat()) * zoom
             out.setScale(s, s)
             out.postTranslate((screenW - w * s) / 2f, (screenH - h * s) / 2f)
         }

@@ -516,7 +516,7 @@ class LoxyClockView(
             val top = loc[1] + baseline(textPaint.fontMetrics) + digitBounds.top
             val toPicture = Matrix()
             LoxyGlassBackdrop.pictureToScreen(depth.width, depth.height, st.screenW, st.screenH,
-                toPicture)
+                toPicture, st.zoom)
             if (!toPicture.invert(toPicture)) return 1f
             val pt = FloatArray(2)
             val cols = 24
