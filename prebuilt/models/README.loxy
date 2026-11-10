@@ -6,3 +6,15 @@ the 20 PASCAL VOC object classes) of the user's own lock screen photo, for the g
 depth effect. Installed to /product/etc/loxy/deeplab_v3.tflite.
 The Loxy wallpapers have pre-made layers instead (prebuilt/wallpapers/depth, made by
 D:/Loxy-HQ/tools/depth/gen_loxy_depth_masks.py).
+
+face_detector.tflite: MediaPipe BlazeFace short range, float16 (Apache-2.0).
+Source: https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite
+Size 229746 bytes, SHA-256 b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f
+
+mobilefacenet.tflite: MobileFaceNet, 112x112 face -> 192-d embedding (MIT, (c) 2019 syaringan357,
+see LICENSE.mobilefacenet).
+Source: https://github.com/syaringan357/Android-MobileFaceNet-MTCNN-FaceAntiSpoofing (app/src/main/assets/MobileFaceNet.tflite)
+Size 5233396 bytes, SHA-256 d8ba40c0127fb8ca9917e8fddc79bbbda063657bc92a496d34da0bc8a760443b
+
+Both are used by the LoxyServices 2D face unlock (com.loxy.services.face); installed to
+/product/etc/loxy/. Nothing is sent off the phone.

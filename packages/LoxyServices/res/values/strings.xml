@@ -16,4 +16,6 @@
     <string name="activity_log_permission">Loxy etkinlik günlüğünü okuma</string>
     <!-- Signature permission between Kestirmeler (Shortcuts) and LoxyServices. -->
     <string name="shortcuts_permission">Kestirmeleri çalıştırma</string>
+    <string name="face2d_title">Yüz tanıma (kamera)</string>
+    <string name="face2d_summary">Ön kamerayla yüzünü tanıyınca kilidi açar</string>
 </resources>
