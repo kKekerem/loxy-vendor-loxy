@@ -16,7 +16,14 @@
         android:label="@string/shortcuts_permission"
         android:protectionLevel="signature" />
 
+    <!-- Lock screen / AOD layout document (LayoutProvider): the editor in Settings writes it,
+         SystemUI draws it (LOXY_KILIT_AOD_DUZENLEYICI.md §9). -->
+    <permission
+        android:name="com.loxy.permission.LAYOUT"
+        android:protectionLevel="signature" />
+
     <uses-permission android:name="com.loxy.permission.READ_ACTIVITY_LOG" />
+    <uses-permission android:name="com.loxy.permission.LAYOUT" />
     <uses-permission android:name="com.loxy.permission.SHORTCUTS" />
     <!-- Island controls: the app actions (shortcuts) the user put on the island. -->
     <uses-permission android:name="android.permission.ACCESS_SHORTCUTS" />
@@ -124,6 +131,14 @@
         </service>
         <!-- Nice Catch activity log: content://com.loxy.services.log/events (read by Settings;
              delete clears it). Rows live in device protected storage. -->
+        <provider
+            android:name=".LayoutProvider"
+            android:authorities="com.loxy.services.layout"
+            android:exported="true"
+            android:directBootAware="true"
+            android:readPermission="com.loxy.permission.LAYOUT"
+            android:writePermission="com.loxy.permission.LAYOUT" />
+
         <provider
             android:name=".ActivityLogProvider"
             android:authorities="com.loxy.services.log"
