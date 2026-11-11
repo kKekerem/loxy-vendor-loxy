@@ -172,6 +172,8 @@ public final class LoxyKeys {
     public static final String ICON_COLOR_BG = "loxy_icon_color_bg";        // "accent1_600" style role or "#RRGGBB"
     public static final String ICON_COLOR_GLYPH = "loxy_icon_color_glyph";
     public static final String ICON_COLOR_DETAIL = "loxy_icon_color_detail";
+    // Per-app colours of the flat modes (Loxy İkon Stüdyosu): {"pkg": {"bg": role, "glyph": role}}
+    public static final String ICON_APP_COLORS = "loxy_icon_app_colors";
     public static final String ICON_GLASS = "loxy_icon_glass";              // 0/1 glass coat in default mode (1)
     public static final String ICON_SPECULAR = "loxy_icon_specular";        // off|auto|inside|outside (auto)
     public static final String ICON_HL_TOP = "loxy_icon_hl_top";            // 0..100 (60)

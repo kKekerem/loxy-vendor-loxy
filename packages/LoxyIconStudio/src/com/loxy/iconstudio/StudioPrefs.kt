@@ -135,8 +135,50 @@ object StudioPrefs {
         put(cr, LoxyKeys.ICON_COLOR_BG, "")
         put(cr, LoxyKeys.ICON_COLOR_GLYPH, "")
         put(cr, LoxyKeys.ICON_COLOR_DETAIL, "")
+        put(cr, LoxyKeys.ICON_APP_COLORS, "")
         if (shape(cr) != DEFAULT_SHAPE) putShape(context, DEFAULT_SHAPE)
     }
+
+    // ------------------------------------------------ per-app colours (flat modes)
+
+    /** Raw per-app colours: {"pkg": {"bg": role, "glyph": role}} (launcher LoxyIconStyle). */
+    fun appColors(cr: ContentResolver): String = role(cr, LoxyKeys.ICON_APP_COLORS)
+
+    /** The stored [part] ("bg" / "glyph") of [pkg] in [raw], "" when the app has none. */
+    fun appRole(raw: String, pkg: String, part: String): String =
+        parse(raw).optJSONObject(pkg)?.optString(part, "") ?: ""
+
+    /** Stores [value] as the [part] colour of [pkg] ("" removes it); returns the new raw JSON. */
+    fun putAppRole(cr: ContentResolver, pkg: String, part: String, value: String): String {
+        val json = parse(appColors(cr))
+        val app = json.optJSONObject(pkg) ?: JSONObject()
+        if (value.isEmpty()) app.remove(part) else app.put(part, value)
+        if (app.length() == 0) json.remove(pkg) else json.put(pkg, app)
+        val raw = if (json.length() == 0) "" else json.toString()
+        put(cr, LoxyKeys.ICON_APP_COLORS, raw)
+        return raw
+    }
+
+    /** [look] with the colours [pkg] has of its own in [raw]. */
+    fun lookForApp(context: Context, look: IconLook, raw: String, pkg: String): IconLook {
+        if (raw.isEmpty() || !look.flat) return look
+        val o = parse(raw).optJSONObject(pkg) ?: return look
+        val bg = o.optString("bg", "")
+        val glyph = o.optString("glyph", "")
+        return look.copy(
+            bg = if (bg.isEmpty()) look.bg else LoxyIconColors.resolve(context, bg, true)
+                .takeIf { it != 0 } ?: look.bg,
+            glyph = if (glyph.isEmpty()) look.glyph else LoxyIconColors.resolve(context, glyph, false)
+                .takeIf { it != 0 } ?: look.glyph,
+        )
+    }
+
+    private fun parse(raw: String): JSONObject =
+        try {
+            if (raw.isEmpty()) JSONObject() else JSONObject(raw)
+        } catch (e: JSONException) {
+            JSONObject()
+        }
 
     private fun overlayJson(cr: ContentResolver): JSONObject =
         try {
@@ -209,12 +251,19 @@ object StudioPrefs {
     }
 
     /** The colour a swatch shows for a role ([plate] for the background role). */
-    fun swatchColor(context: Context, look: IconLook, swatch: Swatch, role: String): Int {
+    fun swatchColor(
+        context: Context,
+        look: IconLook,
+        swatch: Swatch,
+        role: String,
+        inherit: Boolean = false,
+    ): Int {
         if (swatch.value.isNotEmpty()) {
             return LoxyIconColors.resolve(context, swatch.value, role == LoxyKeys.ICON_COLOR_BG)
         }
-        // "Otomatik": what the mode uses without a stored role.
-        val auto = look(context, look.mode, "", "", "")
+        // "Otomatik": for one app the colour every app has ([look]), else what the mode uses
+        // without a stored role.
+        val auto = if (inherit) look else look(context, look.mode, "", "", "")
         return when (role) {
             LoxyKeys.ICON_COLOR_BG -> auto.bg
             LoxyKeys.ICON_COLOR_GLYPH -> auto.glyph
