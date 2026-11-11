@@ -21,6 +21,7 @@ import android.text.format.DateUtils;
 import android.widget.RemoteViews;
 
 import java.lang.reflect.Field;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,8 +33,9 @@ import java.util.List;
  *    Notification.ProgressStyle with its segments and points;
  *  - ongoing / foreground service notifications, with or without progress or a chronometer;
  *  - notifications a NotiStar "highlight" filter matched.
- * Special templates: screen recording, timer / stopwatch (any ongoing chronometer), navigation,
- * calls of apps that do not go through Telecom (Notification.CallStyle) and a ringing alarm.
+ * Special templates: screen recording, timer / stopwatch (any ongoing chronometer, or an
+ * Android 17 Notification.MetricStyle time metric), navigation, calls of apps that do not go
+ * through Telecom (Notification.CallStyle) and a ringing alarm.
  * Everything else uses the generic template. All values come from the notification itself.
  * Immutable; a new instance is parsed for every post of the notification.
  */
@@ -331,6 +333,14 @@ final class LiveActivity {
             return timer(ctx, sbn, ex, c.base, c.wallClock, c.countDown, c.started, previous,
                     highlighted, compactOnly);
         }
+        // Android 17 Live Updates: Notification.MetricStyle. Google Clock's stopwatch and timer
+        // have no title, text or chronometer; the running time is only in the critical metric
+        // (LOXY_YAPILACAKLAR_1111.md, item 63: the capsule showed just "Saat").
+        Notification.Metric metric = criticalMetric(ctx, n);
+        if (metric != null && metric.getValue() instanceof Notification.Metric.TimeDifference) {
+            LiveActivity a = metricTimer(ctx, sbn, metric, previous, highlighted, compactOnly);
+            if (a != null) return a;
+        }
         // A ringing alarm: DeskClock's alarm notification is an ongoing "alarm" with a full
         // screen intent (or insistent sound) and Snooze / Dismiss actions.
         if (Notification.CATEGORY_ALARM.equals(n.category)
@@ -341,12 +351,16 @@ final class LiveActivity {
             appIconInto(ctx, sbn, previous, b);
             return b.build();
         }
-        return generic(ctx, sbn, previous, importance, highlighted, compactOnly);
+        return generic(ctx, sbn, previous, importance, highlighted, compactOnly, metric);
     }
 
-    /** Any other app: the generic template. */
+    /**
+     * Any other app: the generic template. A MetricStyle notification without its own title or
+     * text shows its critical metric (label as the title, value as the text).
+     */
     private static LiveActivity generic(Context ctx, StatusBarNotification sbn,
-            LiveActivity previous, int importance, boolean highlighted, boolean compactOnly) {
+            LiveActivity previous, int importance, boolean highlighted, boolean compactOnly,
+            Notification.Metric metric) {
         String pkg = sbn.getPackageName();
         if (!highlighted) {
             // Plain ongoing notifications of the platform itself are status, not activities
@@ -359,6 +373,13 @@ final class LiveActivity {
             }
         }
         Builder b = new Builder(ctx, sbn, IslandController.KIND_GENERIC, highlighted, compactOnly);
+        if (metric != null) {
+            Bundle ex = sbn.getNotification().extras;
+            boolean ownTitle = ex != null
+                    && !TextUtils.isEmpty(ex.getCharSequence(Notification.EXTRA_TITLE));
+            if (!ownTitle && !TextUtils.isEmpty(metric.getLabel())) b.title = metric.getLabel();
+            if (TextUtils.isEmpty(b.body)) b.body = metricText(ctx, metric);
+        }
         if (TextUtils.isEmpty(b.title) && TextUtils.isEmpty(b.body)) return null;
         b.text = b.title;
         appIconInto(ctx, sbn, previous, b);
@@ -382,6 +403,61 @@ final class LiveActivity {
         b.text = TextUtils.isEmpty(title) ? null : title;
         appIconInto(ctx, sbn, previous, b);
         return b.build();
+    }
+
+    /**
+     * A MetricStyle time metric: running from zeroElapsedRealtime (elapsedRealtime clock) or
+     * zeroTime (wall clock), or paused at pausedDuration. Counts down for a timer.
+     */
+    private static LiveActivity metricTimer(Context ctx, StatusBarNotification sbn,
+            Notification.Metric metric, LiveActivity previous, boolean highlighted,
+            boolean compactOnly) {
+        Notification.Metric.TimeDifference td =
+                (Notification.Metric.TimeDifference) metric.getValue();
+        boolean down = td.isTimer();
+        Builder b = new Builder(ctx, sbn, IslandController.KIND_TIMER, highlighted, compactOnly);
+        Long zeroElapsed = td.getZeroElapsedRealtime();
+        Instant zero = td.getZeroTime();
+        Duration paused = td.getPausedDuration();
+        if (zeroElapsed != null) {
+            b.time(zeroElapsed, false, down, true, 0);
+        } else if (zero != null) {
+            b.time(zero.toEpochMilli(), true, down, true, 0);
+        } else if (paused != null) {
+            b.time(0, true, down, false, paused.toMillis());
+        } else {
+            return null;
+        }
+        CharSequence label = metric.getLabel();
+        b.text = TextUtils.isEmpty(label) ? null : label;
+        appIconInto(ctx, sbn, previous, b);
+        return b.build();
+    }
+
+    /** The MetricStyle's critical metric (the one a status chip shows), else its first one. */
+    private static Notification.Metric criticalMetric(Context ctx, Notification n) {
+        try {
+            if (!n.isStyle(Notification.MetricStyle.class)) return null;
+            Notification.Style style = Notification.Builder.recoverBuilder(ctx, n).getStyle();
+            if (!(style instanceof Notification.MetricStyle)) return null;
+            Notification.MetricStyle ms = (Notification.MetricStyle) style;
+            Notification.Metric m = ms.getCriticalMetric();
+            if (m == null && !ms.getMetrics().isEmpty()) m = ms.getMetrics().get(0);
+            return m;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** A metric's value as the system formats it (number, date, text...). */
+    private static CharSequence metricText(Context ctx, Notification.Metric metric) {
+        try {
+            Notification.Metric.MetricValue.ValueString v = metric.getValue().toValueString(ctx);
+            String text = v.textVariants().get(0);
+            return TextUtils.isEmpty(v.subtext()) ? text : text + " " + v.subtext();
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private static LiveActivity navigation(Context ctx, StatusBarNotification sbn, Bundle ex,
