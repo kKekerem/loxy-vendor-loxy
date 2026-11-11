@@ -209,6 +209,52 @@ class LoxyClockView(
         }
     }
 
+    // ------------------------------------------------------------------ redesigned face
+    private val clockFace = com.loxy.common.LoxyClockFace()
+    private val faceEnv = com.loxy.common.LoxyClockFace.Env()
+    private val faceBox = android.graphics.RectF()
+    private val screenLoc = IntArray(2)
+
+    /** The editor's clock element for the current state (AOD canvas while dozing). */
+    private fun faceElement() = if (doze > 0.5f) (docClockAod ?: docClock) else docClock
+
+    /** {cell width, cell height} of the editor grid on this screen (§2). */
+    private fun cellSize(): FloatArray {
+        val dm = resources.displayMetrics
+        val top = context.getSafeStatusBarHeight().toFloat()
+        val bottom =
+            rootWindowInsets?.getInsetsIgnoringVisibility(
+                android.view.WindowInsets.Type.navigationBars())?.bottom ?: 0
+        return floatArrayOf(
+            dm.widthPixels / com.loxy.common.LoxyCanvasLayout.COLS.toFloat(),
+            (dm.heightPixels - top - bottom) / com.loxy.common.LoxyCanvasLayout.ROWS,
+        )
+    }
+
+    private fun drawFace(canvas: Canvas, e: com.loxy.common.LoxyCanvasLayout.Element) {
+        val cs = cellSize()
+        val bw = cs[0] * e.w
+        val bh = cs[1] * e.h
+        faceBox.set((width - bw) / 2f, (height - bh) / 2f, (width + bw) / 2f, (height + bh) / 2f)
+        getLocationOnScreen(screenLoc)
+        val dm = resources.displayMetrics
+        val st = LoxyGlassBackdrop.get(context).state
+        faceEnv.density = dm.density
+        faceEnv.doze = doze
+        faceEnv.system24 = android.text.format.DateFormat.is24HourFormat(context)
+        faceEnv.blurredWallpaper = st?.blur
+        faceEnv.screenX = screenLoc[0].toFloat()
+        faceEnv.screenY = screenLoc[1].toFloat()
+        faceEnv.screenW = st?.screenW ?: dm.widthPixels
+        faceEnv.screenH = st?.screenH ?: dm.heightPixels
+        val style = com.loxy.common.LoxyClockFace.Style.fromProps(e.props)
+        clockFace.draw(canvas, faceBox, System.currentTimeMillis(), style, faceEnv, e.align)
+        // Seconds tick on the lock screen only; otherwise the host's minute tick redraws.
+        if (style.seconds && doze < 0.5f) {
+            postInvalidateDelayed(1000L - System.currentTimeMillis() % 1000L)
+        }
+    }
+
     /** The document's clock look over the key values (§7 clock settings). */
     private fun applyDoc(e: com.loxy.common.LoxyCanvasLayout.Element) {
         val p = e.props
@@ -465,6 +511,18 @@ class LoxyClockView(
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        // The redesigned clock (LOXY_SAAT_TASARIMI.md): the view is the editor cell's box.
+        val faceEl = faceElement()
+        if (large && faceEl != null) {
+            val w =
+                if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) {
+                    resources.displayMetrics.widthPixels
+                } else {
+                    MeasureSpec.getSize(widthMeasureSpec)
+                }
+            setMeasuredDimension(w, (cellSize()[1] * faceEl.h).toInt().coerceAtLeast(1))
+            return
+        }
         val availW =
             if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) {
                 resources.displayMetrics.widthPixels
@@ -641,6 +699,11 @@ class LoxyClockView(
     private fun textX(tw: Float): Float = if (position == POS_LEFT) sideMargin else (width - tw) / 2f
 
     override fun onDraw(canvas: Canvas) {
+        val faceEl = faceElement()
+        if (large && faceEl != null) {
+            drawFace(canvas, faceEl)
+            return
+        }
         if (isLedActive()) {
             drawLedMatrix(canvas)
             return
