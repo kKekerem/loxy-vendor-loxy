@@ -77,7 +77,9 @@ public final class LoxyKeys {
     public static final String ISLAND_MODE = "loxy_island_mode"; // auto|island|notch|pill|nowbar|off
 
     // ---------------------------------------------------------------- volume & power
-    public static final String VOLUME_POSITION = "loxy_volume_position";  // right|left|bottom|island
+    public static final String VOLUME_POSITION = "loxy_volume_position";  // notch|right|left
+    /** Time (ms) the island asked SystemUI to open the full volume panel (notch mode tap). */
+    public static final String VOLUME_EXPAND = "loxy_volume_expand";
     public static final String VOLUME_MIXER = "loxy_volume_mixer";        // 0/1
     public static final String POWER_MENU_STYLE = "loxy_power_style";     // pills|slide|side
     public static final String POWER_ADVANCED = "loxy_power_advanced";    // 0/1

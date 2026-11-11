@@ -620,6 +620,27 @@ final class IslandController implements LiveActivityListener.Callback,
         update();
     }
 
+    /** Stream of the last volume level shown. */
+    private int mLevelStream = AudioManager.STREAM_MUSIC;
+
+    /**
+     * Opens SystemUI's full volume panel (docked on the left in notch mode): tells SystemUI the
+     * show request is wanted, then asks AudioService to show the volume UI once the setting has
+     * reached SystemUI's cache.
+     */
+    void expandVolume() {
+        Settings.Secure.putLong(mResolver, LoxyKeys.VOLUME_EXPAND, System.currentTimeMillis());
+        mHandler.postDelayed(() -> {
+            AudioManager am = mContext.getSystemService(AudioManager.class);
+            if (am != null) {
+                am.adjustStreamVolume(mLevelStream, AudioManager.ADJUST_SAME,
+                        AudioManager.FLAG_SHOW_UI);
+            }
+        }, 180);
+        mHandler.removeCallbacks(mClearLevel);
+        mClearLevel.run();
+    }
+
     private void onLevel(Intent i) {
         String kind = i.getStringExtra(EXTRA_KIND);
         boolean brightness = "brightness".equals(kind);
@@ -632,6 +653,7 @@ final class IslandController implements LiveActivityListener.Callback,
         mLevel = Math.max(0f, Math.min(1f, level));
         // EXTRA_STREAM is part of the contract; every stream uses the speaker glyph.
         mLevelMuted = !brightness && i.getBooleanExtra(EXTRA_MUTED, false);
+        if (!brightness) mLevelStream = i.getIntExtra(EXTRA_STREAM, AudioManager.STREAM_MUSIC);
         mLevelBrightness = brightness;
         if (!shows(KIND_LEVEL)) return;
         mLevelActive = true;
@@ -663,7 +685,9 @@ final class IslandController implements LiveActivityListener.Callback,
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.TYPE_STATUS_BAR_ADDITIONAL,
+                // Above the notification shade (17) and the status bar: the island stays on top
+                // when the shade or quick settings open (user, 11 Nov).
+                WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
@@ -1215,6 +1239,10 @@ final class IslandController implements LiveActivityListener.Callback,
         private final Rim mBubbleRim = new Rim();
         private final Path mPath = new Path();
         private final Path mBubblePath = new Path();
+        // Clips of the panel and the bubble: rounded rects, which the GPU clips analytically
+        // (a superellipse clip is a software mask uploaded on every frame of a morph).
+        private final Path mClip = new Path();
+        private final Path mBubbleClip = new Path();
         private final Path mClipPath = new Path();
         private final RectF mRect = new RectF();
         private final RectF mBubbleRect = new RectF();
@@ -1514,6 +1542,7 @@ final class IslandController implements LiveActivityListener.Callback,
         private void relayoutBubble() {
             float p = clamp01(mBubble.value());
             mBubblePath.reset();
+            mBubbleClip.reset();
             if (p <= 0.01f || mBubbleContent == null || mRect.width() < 2) {
                 mBubbleRect.setEmpty();
                 return;
@@ -1528,6 +1557,7 @@ final class IslandController implements LiveActivityListener.Callback,
             float r = size / 2f * (0.35f + 0.65f * p);
             mBubbleRect.set(cx - r, cy - r, cx + r, cy + r);
             LoxySquircle.addRect(mBubblePath, mBubbleRect, r, LoxySquircle.N_ICON);
+            LoxySquircle.addClipRect(mBubbleClip, mBubbleRect, r, LoxySquircle.CORNER_ALL);
             if (mBubbleIcon != null) {
                 int l = Math.round(mBubbleRect.left);
                 int t = Math.round(mBubbleRect.top);
@@ -1961,6 +1991,7 @@ final class IslandController implements LiveActivityListener.Callback,
             float w = mRect.width();
             float h = mRect.height();
             mPath.reset();
+            mClip.reset();
             if (w < 2 || h < 2) return;
             boolean bare = mC.kind == KIND_NONE && mStage == STAGE_IDLE;
             // Always opaque black: a translucent capsule took the colour of whatever was behind
@@ -1968,13 +1999,15 @@ final class IslandController implements LiveActivityListener.Callback,
             // the camera cutout.
             mFill.setColor(Color.BLACK);
             mTmp.set(mRect);
-            if (mStage == STAGE_IDLE && "notch".equals(shape())) {
-                // Top-bezel notch with concave shoulder fillets at y=0.
+            if ("notch".equals(shape())) {
+                // Top-bezel notch with concave shoulder fillets at y=0, in every stage: a notch
+                // phone's island grows out of the notch, hanging from the top edge (user, 11 Nov:
+                // the expanded island floated as a box with a gap above it).
                 float sh = Math.min(10 * d, w * 0.1f);
-                float br = Math.min(16 * d, h * 0.55f);
+                float b = mTmp.bottom;
+                float br = Math.min(mStage == STAGE_IDLE ? 16 * d : 28 * d, b * 0.55f);
                 float l = mTmp.left;
                 float r = mTmp.right;
-                float b = mTmp.bottom;
                 mPath.moveTo(l - sh, 0f);
                 mPath.quadTo(l, 0f, l, sh);
                 mPath.lineTo(l, b - br);
@@ -1984,10 +2017,14 @@ final class IslandController implements LiveActivityListener.Callback,
                 mPath.lineTo(r, sh);
                 mPath.quadTo(r, 0f, r + sh, 0f);
                 mPath.close();
+                mTmp.top = 0f;
+                LoxySquircle.addClipRect(mClip, mTmp, br,
+                        LoxySquircle.CORNER_BOTTOM_LEFT | LoxySquircle.CORNER_BOTTOM_RIGHT);
             } else {
                 float radius = Math.min(h / 2f, FULL_RADIUS * d);
                 LoxySquircle.addRect(mPath, mTmp, radius,
                         h > 64 * d ? LoxySquircle.N_CARD : LoxySquircle.N_ICON);
+                LoxySquircle.addClipRect(mClip, mTmp, radius, LoxySquircle.CORNER_ALL);
             }
             c.drawPath(mPath, mFill);
             if (!bare) {
@@ -2005,13 +2042,13 @@ final class IslandController implements LiveActivityListener.Callback,
             long time = getDrawingTime();
             if (mPanel != null && !mPath.isEmpty()) {
                 c.save();
-                c.clipPath(mPath);
+                c.clipPath(mClip);
                 drawChild(c, mPanel.root, time);
                 c.restore();
             }
             if (mBubbleIcon != null && !mBubblePath.isEmpty()) {
                 c.save();
-                c.clipPath(mBubblePath);
+                c.clipPath(mBubbleClip);
                 drawChild(c, mBubbleIcon, time);
                 if (mBubbleRing.getVisibility() == VISIBLE) drawChild(c, mBubbleRing, time);
                 c.restore();
@@ -2109,6 +2146,11 @@ final class IslandController implements LiveActivityListener.Callback,
         }
 
         private void onCapsuleTap() {
+            if (mC != null && mC.kind == KIND_LEVEL && !mLevelBrightness) {
+                // Notch volume: the level lives in the island, a tap brings the full panel.
+                expandVolume();
+                return;
+            }
             if (mTransient != null && mC == mTransient) {
                 // A tap on a notification the island shows opens it.
                 open(mC);

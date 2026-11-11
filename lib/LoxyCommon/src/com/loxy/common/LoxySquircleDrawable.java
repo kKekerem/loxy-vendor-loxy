@@ -94,7 +94,8 @@ public class LoxySquircleDrawable extends Drawable {
 
     @Override
     public void getOutline(Outline outline) {
-        outline.setPath(mPath);
+        // A rounded rect, not the superellipse: see LoxySquircle.addClipRect.
+        LoxySquircle.setOutline(outline, mRect, mRadius, mCorners);
     }
 
     @Override
