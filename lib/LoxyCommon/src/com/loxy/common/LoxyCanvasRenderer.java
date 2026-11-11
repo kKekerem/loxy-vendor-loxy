@@ -28,6 +28,17 @@ import java.util.Locale;
  * views too. Everything else is drawn here.
  */
 public final class LoxyCanvasRenderer {
+    /** LED props.scale: the LED count is fixed, LEDs grow with the cells (default). */
+    public static final String SCALE_LED_GROWS = "led_grows";
+    /**
+     * LED props.scale: the LED size is fixed ({@code props.perCell} LEDs per cell), the
+     * count follows the element's cells (the editor keeps cols / rows in step).
+     */
+    public static final String SCALE_COUNT_GROWS = "count_grows";
+    public static final int LEDS_PER_CELL = 5;
+    public static final int MAX_LEDS_PER_CELL = 8;
+    /** LED props.loop: "loop" (default) starts over, "once" stops on the last frame. */
+    public static final String LOOP_ONCE = "once";
 
     /** What the caller knows about the moment being drawn. */
     public static final class State {
@@ -136,7 +147,10 @@ public final class LoxyCanvasRenderer {
         byte[] frame = LoxyLedFrames.empty(cols, rows);
         if (frames != null && frames.length() > 0) {
             int fps = clamp(p.optInt("fps", 4), 1, aod ? 4 : 12);
-            int index = (int) ((s.ledTimeMs * fps / 1000L) % frames.length());
+            long step = s.ledTimeMs * fps / 1000L;
+            int index = LOOP_ONCE.equals(p.optString("loop", ""))
+                    ? (int) Math.min(step, frames.length() - 1)
+                    : (int) (step % frames.length());
             frame = LoxyLedFrames.decode(frames.optString(index), cols * rows);
         }
         int[] crop = e.crop != null ? e.crop : new int[] {0, 0, cols, rows};
@@ -147,6 +161,13 @@ public final class LoxyCanvasRenderer {
         int vw = cr - cl;
         int vh = cb - ct;
         float pitch = Math.min(mRect.width() / vw, mRect.height() / vh);
+        if (SCALE_COUNT_GROWS.equals(p.optString("scale", ""))) {
+            // Fixed LED size: perCell LEDs per cell, centred; what does not fit is cut by
+            // the element's layer.
+            float cell = Math.min(mRect.width() / Math.max(1, e.w),
+                    mRect.height() / Math.max(1, e.h));
+            pitch = cell / clamp(p.optInt("perCell", LEDS_PER_CELL), 1, MAX_LEDS_PER_CELL);
+        }
         float ox = mRect.centerX() - pitch * vw / 2f;
         float oy = mRect.centerY() - pitch * vh / 2f;
         float r = pitch * 0.4f;
