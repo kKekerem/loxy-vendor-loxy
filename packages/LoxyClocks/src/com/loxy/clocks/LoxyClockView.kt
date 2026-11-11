@@ -179,6 +179,44 @@ class LoxyClockView(
         override fun onChange(selfChange: Boolean) = reload()
     }
 
+    /**
+     * The clock element of the lock screen / AOD editor's document (LOXY_KILIT_AOD_DUZENLEYICI.md
+     * §9.3), null until loaded or when there is none: its cells give the clock's place and
+     * size, its props the look. Overrides the old clock keys.
+     */
+    private var docClock: com.loxy.common.LoxyCanvasLayout.Element? = null
+    private val docObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) = loadDoc()
+    }
+
+    private fun loadDoc() {
+        val cr = context.contentResolver
+        docLoader.execute {
+            val l = com.loxy.common.LoxyCanvasStore.read(cr)
+            val e = l.canvas(com.loxy.common.LoxyCanvasLayout.LOCK).firstOrNull {
+                it.type == com.loxy.common.LoxyCanvasLayout.CLOCK
+            }
+            post {
+                docClock = e
+                reload()
+            }
+        }
+    }
+
+    /** The document's clock look over the key values (§7 clock settings). */
+    private fun applyDoc(e: com.loxy.common.LoxyCanvasLayout.Element) {
+        val p = e.props
+        glass = p.optBoolean("glass", glass)
+        weight = p.optInt("weight", weight)
+        heightPct = p.optInt("height", heightPct).coerceIn(100, 200)
+        widthAxis = p.optInt("width", widthAxis).coerceIn(62, 100)
+        frost = p.optInt("frost", (frost * 100).toInt()).coerceIn(0, 100) / 100f
+        userColor = p.optInt("color", userColor)
+        alphaPct = (e.alpha * 100).toInt().coerceIn(10, 100)
+        // Width in cells sets the size: 6 cells = the whole width (150 %).
+        sizePct = (e.w * 150 / com.loxy.common.LoxyCanvasLayout.COLS).coerceIn(50, 150)
+    }
+
     // Real glass numerals over the lock wallpaper, with the depth effect (LoxyGlassNumerals).
     private val numerals = LoxyGlassNumerals(this)
     private val backdropChanged = Runnable {
@@ -216,6 +254,8 @@ class LoxyClockView(
         for (k in WATCHED) {
             cr.registerContentObserver(Settings.Secure.getUriFor(k), false, observer)
         }
+        cr.registerContentObserver(com.loxy.common.LoxyCanvasStore.URI, false, docObserver)
+        loadDoc()
         if (style == LoxyClockStyle.GLASS) LoxyGlassBackdrop.get(context).addListener(backdropChanged)
         if (large) {
             context.registerReceiver(
@@ -231,6 +271,7 @@ class LoxyClockView(
 
     override fun onDetachedFromWindow() {
         context.contentResolver.unregisterContentObserver(observer)
+        context.contentResolver.unregisterContentObserver(docObserver)
         Choreographer.getInstance().removeFrameCallback(ledCallback)
         removeCallbacks(placeRunnable)
         if (large) {
@@ -318,6 +359,7 @@ class LoxyClockView(
         ledFps = LoxyKeys.getInt(cr, LoxyKeys.LED_MATRIX_FPS, 4).coerceIn(1, 12)
         ledFlicker = LoxyKeys.getBool(cr, LoxyKeys.LED_MATRIX_FLICKER, true)
         ledAnim = LoxyLedAnimation.read(cr)
+        docClock?.let { applyDoc(it) }
         if (isLedActive()) {
             ledStart = 0L
             Choreographer.getInstance().removeFrameCallback(ledCallback)
@@ -475,6 +517,33 @@ class LoxyClockView(
         val screenH = v.height.toFloat()
         if (screenH <= 0f) return
         val h = height.toFloat()
+        val doc = docClock
+        if (doc != null) {
+            // The editor's cells: the canvas is the screen between the status bar and the
+            // navigation bar, 6 x 12 cells (§2).
+            val top = context.getSafeStatusBarHeight().toFloat()
+            val bottomInset =
+                rootWindowInsets?.getInsetsIgnoringVisibility(
+                    android.view.WindowInsets.Type.navigationBars())?.bottom ?: 0
+            val cellH = (screenH - top - bottomInset) / com.loxy.common.LoxyCanvasLayout.ROWS
+            val cellW = v.width.toFloat() / com.loxy.common.LoxyCanvasLayout.COLS
+            val want = top + (doc.row + doc.nudgeY) * cellH + (doc.h * cellH - height) / 2f
+            val ty = want - natural
+            if (abs(ty - translationY) > 0.5f) translationY = ty
+            var naturalLeft = 0f
+            var x: View = this
+            while (true) {
+                naturalLeft += x.left
+                val p = x.parent
+                if (p !is View) break
+                x = p
+            }
+            val centre = (doc.col + doc.w / 2f + doc.nudgeX) * cellW
+            val tx = centre - (naturalLeft + width / 2f)
+            if (abs(tx - translationX) > 0.5f) translationX = tx
+            updateStretch()
+            return
+        }
         val target =
             when (position) {
                 POS_CENTER -> (screenH - h) / 2f
@@ -809,6 +878,8 @@ class LoxyClockView(
             LoxyClockStyle.CURSIVE, LoxyClockStyle.SERIF -> 400..700
             LoxyClockStyle.CYBER, LoxyClockStyle.DOTS -> 400..400
         }
+
+        private val docLoader = java.util.concurrent.Executors.newSingleThreadExecutor()
 
         private val WATCHED = listOf(
             LoxyKeys.CLOCK_GLASS, LoxyKeys.CLOCK_ALPHA, LoxyKeys.CLOCK_WEIGHT, LoxyKeys.CLOCK_COLOR,
