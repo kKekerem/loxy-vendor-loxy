@@ -85,7 +85,7 @@ class LoxyClockView(
 
     // Editor values
     private var glass = true
-    private var alphaPct = 70
+    private var alphaPct = 92
     private var weight = 500
     private var userColor = 0
     private var sizePct = 100
@@ -301,7 +301,7 @@ class LoxyClockView(
     private fun reload() {
         val cr = context.contentResolver
         glass = LoxyKeys.getBool(cr, LoxyKeys.CLOCK_GLASS, true)
-        alphaPct = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_ALPHA, 70).coerceIn(10, 100)
+        alphaPct = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_ALPHA, 92).coerceIn(10, 100)
         weight = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_WEIGHT, defaultWeight())
         userColor = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_COLOR, 0)
         sizePct = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_SIZE, 100).coerceIn(50, 150)
@@ -325,6 +325,8 @@ class LoxyClockView(
         LoxyClockStyle.SERIF -> 400
         LoxyClockStyle.SANS -> 700
         LoxyClockStyle.CURSIVE -> 500
+        // Glass: full-bodied numerals, the glass needs area to show (11 Nov).
+        LoxyClockStyle.GLASS -> 650
         else -> 500
     }
 
