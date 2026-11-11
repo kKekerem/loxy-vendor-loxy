@@ -116,6 +116,9 @@ private fun StudioScreen() {
     var detail by remember { mutableStateOf(StudioPrefs.role(cr, LoxyKeys.ICON_COLOR_DETAIL)) }
     val shape = remember { StudioPrefs.shape(cr) }
     val look = remember(mode, bg, glyph, detail) { StudioPrefs.look(context, mode, bg, glyph, detail) }
+    /** Per-app colours (raw JSON) and the app being coloured on its own (null = every app). */
+    var appRaw by remember { mutableStateOf(StudioPrefs.appColors(cr)) }
+    var target by remember { mutableStateOf<PreviewApp?>(null) }
     val renderer = remember { IconRenderer(context) }
     var apps by remember { mutableStateOf<List<PreviewApp>>(emptyList()) }
     var icons by remember { mutableStateOf<List<ImageBitmap>>(emptyList()) }
@@ -125,13 +128,22 @@ private fun StudioScreen() {
         apps = withContext(renderDispatcher) { IconRenderer.previewApps(context, PREVIEW_COUNT) }
         wallpaper = withContext(renderDispatcher) { loadWallpaper(context) }
     }
-    LaunchedEffect(look, apps) {
+    LaunchedEffect(look, appRaw, apps) {
         if (apps.isEmpty()) return@LaunchedEffect
         icons =
             withContext(renderDispatcher) {
-                apps.map { renderer.render(it, ICON_PX, look).asImageBitmap() }
+                apps.map {
+                    val pkg = it.info.componentName.packageName
+                    val own = StudioPrefs.lookForApp(context, look, appRaw, pkg)
+                    renderer.render(it, ICON_PX, own).asImageBitmap()
+                }
             }
     }
+    val targetPkg = target?.info?.componentName?.packageName
+    // The colour rows edit either every app or the chosen one.
+    val shownBg = if (targetPkg == null) bg else StudioPrefs.appRole(appRaw, targetPkg, "bg")
+    val shownGlyph =
+        if (targetPkg == null) glyph else StudioPrefs.appRole(appRaw, targetPkg, "glyph")
 
     Column(
         modifier =
@@ -153,23 +165,35 @@ private fun StudioScreen() {
             }
             if (look.flat) {
                 item {
+                    Section("Uygulama")
+                    TargetRow(apps, icons, target) { target = it }
+                }
+                item {
                     Section("Zemin")
-                    SwatchRow(look, LoxyKeys.ICON_COLOR_BG, bg) {
-                        bg = it
-                        StudioPrefs.put(cr, LoxyKeys.ICON_COLOR_BG, it)
+                    SwatchRow(look, LoxyKeys.ICON_COLOR_BG, shownBg, targetPkg != null) {
+                        if (targetPkg == null) {
+                            bg = it
+                            StudioPrefs.put(cr, LoxyKeys.ICON_COLOR_BG, it)
+                        } else {
+                            appRaw = StudioPrefs.putAppRole(cr, targetPkg, "bg", it)
+                        }
                     }
                 }
                 item {
                     Section("Simge")
-                    SwatchRow(look, LoxyKeys.ICON_COLOR_GLYPH, glyph) {
-                        glyph = it
-                        StudioPrefs.put(cr, LoxyKeys.ICON_COLOR_GLYPH, it)
+                    SwatchRow(look, LoxyKeys.ICON_COLOR_GLYPH, shownGlyph, targetPkg != null) {
+                        if (targetPkg == null) {
+                            glyph = it
+                            StudioPrefs.put(cr, LoxyKeys.ICON_COLOR_GLYPH, it)
+                        } else {
+                            appRaw = StudioPrefs.putAppRole(cr, targetPkg, "glyph", it)
+                        }
                     }
                 }
-                if (mode == LoxyGlassShader.MODE_TRIO) {
+                if (mode == LoxyGlassShader.MODE_TRIO && targetPkg == null) {
                     item {
                         Section("Üçüncü renk")
-                        SwatchRow(look, LoxyKeys.ICON_COLOR_DETAIL, detail) {
+                        SwatchRow(look, LoxyKeys.ICON_COLOR_DETAIL, detail, false) {
                             detail = it
                             StudioPrefs.put(cr, LoxyKeys.ICON_COLOR_DETAIL, it)
                         }
@@ -201,6 +225,8 @@ private fun StudioScreen() {
                                 bg = ""
                                 glyph = ""
                                 detail = ""
+                                appRaw = ""
+                                target = null
                             }
                             .padding(vertical = 14.dp),
                 )
@@ -265,6 +291,71 @@ private fun Preview(apps: List<PreviewApp>, icons: List<ImageBitmap>, wallpaper:
     }
 }
 
+/** "Tüm uygulamalar" or one app of the preview: what the colour rows below edit. */
+@Composable
+private fun TargetRow(
+    apps: List<PreviewApp>,
+    icons: List<ImageBitmap>,
+    selected: PreviewApp?,
+    onPick: (PreviewApp?) -> Unit,
+) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        item {
+            TargetChip(label = "Tüm uygulamalar", icon = null, on = selected == null) {
+                onPick(null)
+            }
+        }
+        items(apps.size) { i ->
+            val app = apps[i]
+            TargetChip(
+                label = app.label,
+                icon = icons.getOrNull(i),
+                on = selected?.info?.componentName == app.info.componentName,
+            ) {
+                onPick(app)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TargetChip(label: String, icon: ImageBitmap?, on: Boolean, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier.clip(RoundedCornerShape(20.dp))
+                .background(
+                    if (on) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.surfaceContainerHigh
+                )
+                .clickable(onClick = onClick)
+                .padding(
+                    start = if (icon != null) 8.dp else 18.dp,
+                    end = 18.dp,
+                    top = 8.dp,
+                    bottom = 8.dp,
+                ),
+    ) {
+        if (icon != null) {
+            Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            text = label,
+            color =
+                if (on) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.onSurface,
+            fontSize = 15.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 @Composable
 private fun Section(title: String) {
     Text(
@@ -304,7 +395,13 @@ private fun ChipRow(options: List<Pair<String, String>>, selected: String, onPic
 }
 
 @Composable
-private fun SwatchRow(look: IconLook, role: String, selected: String, onPick: (String) -> Unit) {
+private fun SwatchRow(
+    look: IconLook,
+    role: String,
+    selected: String,
+    inherit: Boolean,
+    onPick: (String) -> Unit,
+) {
     val context = LocalContext.current
     LazyRow(
         contentPadding = PaddingValues(horizontal = 20.dp),
@@ -319,7 +416,7 @@ private fun SwatchRow(look: IconLook, role: String, selected: String, onPick: (S
                         spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
                     label = "swatchRing",
                 )
-            val color = Color(StudioPrefs.swatchColor(context, look, swatch, role))
+            val color = Color(StudioPrefs.swatchColor(context, look, swatch, role, inherit))
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.width(64.dp).clickable { onPick(swatch.value) },
