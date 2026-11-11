@@ -623,6 +623,31 @@ android_app_import {
 }
 
 android_app_import {
+    name: "GoogleTrichromeLibrary",
+    apk: "prebuilt/google/arm64/TrichromeLibrary.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+    enforce_uses_libs: false,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "GoogleChrome",
+    apk: "prebuilt/google/arm64/Chrome.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+    enforce_uses_libs: false,
+    required: ["GoogleTrichromeLibrary"],
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
     name: "GoogleYouTube",
     apk: "prebuilt/google/arm64/YouTube.apk",
     presigned: true,
