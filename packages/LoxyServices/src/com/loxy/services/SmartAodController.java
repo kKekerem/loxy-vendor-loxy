@@ -66,7 +66,9 @@ final class SmartAodController {
     private boolean mListening;
     private boolean mSelfWrite;
 
-    private final Runnable mPocketOff = () -> {
+    private final Runnable mPocketOff = this::pocketOff;
+
+    private void pocketOff() {
         if (mScreenOn && mNear && mLux < POCKET_LUX && !inCall()) {
             Log.i(LoxyApp.TAG, "Smart AOD: in a pocket, screen off");
             try {
@@ -75,7 +77,7 @@ final class SmartAodController {
                 Log.w(LoxyApp.TAG, "goToSleep failed", e);
             }
         }
-    };
+    }
 
     private final Runnable mHourly = new Runnable() {
         @Override
