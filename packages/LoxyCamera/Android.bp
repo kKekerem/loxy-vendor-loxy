@@ -17,6 +17,9 @@ android_app {
         "androidx.camera_camera-compose",
         "androidx.activity_activity-compose",
         "androidx.compose.material3_material3",
+        // Listed directly: Soong turns on the Compose compiler plugin only for modules that
+        // have the runtime in their own static_libs.
+        "androidx.compose.runtime_runtime",
         "androidx.compose.material_material-icons-extended",
         "androidx.compose.ui_ui",
         "androidx.compose.foundation_foundation",

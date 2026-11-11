@@ -65,7 +65,7 @@ public class SetupActivity extends Activity {
     private static final float M3_CORNER_LARGE = 16f;
     /** The three-colour system (LoxyDesign): the accent, white text and near-black cards. */
     private int mAccent;
-    private int mSecondary;
+    private int mSecondaryText;
     private int mCard;
     private int mAccentContainer;
 
@@ -141,7 +141,7 @@ public class SetupActivity extends Activity {
         super.onCreate(state);
         mDp = getResources().getDisplayMetrics().density;
         mAccent = LoxyDesign.accent(this);
-        mSecondary = LoxyDesign.withAlpha(0xFFFFFFFF, LoxyDesign.TEXT_SECONDARY_ALPHA[
+        mSecondaryText = LoxyDesign.withAlpha(0xFFFFFFFF, LoxyDesign.TEXT_SECONDARY_ALPHA[
                 LoxyDesign.THEME_DARK]);
         mCard = LoxyDesign.CARD[LoxyDesign.THEME_DARK];
         mAccentContainer = LoxyDesign.tint(mCard, mAccent, 0.22f);
@@ -284,7 +284,7 @@ public class SetupActivity extends Activity {
                 p.addView(mGreeting, matchWrap());
                 mStagger.add(mGreeting);
                 TextView sub = centered(getString(R.string.setup_welcome_subtitle), 17, false);
-                sub.setTextColor(mSecondary);
+                sub.setTextColor(mSecondaryText);
                 LinearLayout.LayoutParams sl = matchWrap();
                 sl.topMargin = dp(12);
                 p.addView(sub, sl);
@@ -354,7 +354,7 @@ public class SetupActivity extends Activity {
                 p.addView(title, matchWrap());
                 mStagger.add(title);
                 TextView sub = centered(getString(R.string.setup_done_subtitle), 17, false);
-                sub.setTextColor(mSecondary);
+                sub.setTextColor(mSecondaryText);
                 LinearLayout.LayoutParams sl = matchWrap();
                 sl.topMargin = dp(12);
                 p.addView(sub, sl);
@@ -547,7 +547,7 @@ public class SetupActivity extends Activity {
         mStagger.add(t);
         if (subtitle != 0) {
             TextView s = text(getString(subtitle), 16, false);
-            s.setTextColor(mSecondary);
+            s.setTextColor(mSecondaryText);
             LinearLayout.LayoutParams lp = matchWrap();
             lp.topMargin = dp(8);
             page.addView(s, lp);
@@ -567,7 +567,7 @@ public class SetupActivity extends Activity {
         LinearLayout texts = column();
         texts.addView(text(getString(title), 17, true), matchWrap());
         TextView b = text(getString(body), 14.5f, false);
-        b.setTextColor(mSecondary);
+        b.setTextColor(mSecondaryText);
         LinearLayout.LayoutParams bl = matchWrap();
         bl.topMargin = dp(4);
         texts.addView(b, bl);
@@ -579,10 +579,7 @@ public class SetupActivity extends Activity {
 
     /** Material 3 buttons: filled (accent) for the main action, a text button otherwise. */
     private TextView button(boolean primary) {
-        MaterialButton b = primary
-                ? new MaterialButton(this)
-                : new MaterialButton(this, null,
-                        com.google.android.material.R.attr.borderlessButtonStyle);
+        MaterialButton b = new MaterialButton(this);
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         b.setAllCaps(false);
         b.setInsetTop(0);
@@ -591,6 +588,12 @@ public class SetupActivity extends Activity {
             b.setBackgroundTintList(ColorStateList.valueOf(mAccent));
             b.setTextColor(0xFFFFFFFF);
         } else {
+            // Material 3 text button: no container, accent ripple.
+            b.setBackgroundTintList(ColorStateList.valueOf(0x00000000));
+            b.setRippleColor(ColorStateList.valueOf(LoxyDesign.withAlpha(mAccent, 0.16f)));
+            b.setStrokeWidth(0);
+            b.setElevation(0f);
+            b.setStateListAnimator(null);
             b.setTextColor(0xCCFFFFFF);
         }
         pressFeedback(b);
