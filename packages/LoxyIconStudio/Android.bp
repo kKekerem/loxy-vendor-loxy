@@ -1,0 +1,32 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Loxy İkon Stüdyosu (user, 11 Nov: "a studio app for the two / three colour icons"): flat,
+// effect-free app icons with a live preview of the installed apps. Writes the launcher's
+// loxy_icon_* keys and the system icon shape overlay; the launcher redraws on its own.
+android_app {
+    name: "LoxyIconStudio",
+    srcs: ["src/**/*.kt"],
+    resource_dirs: ["res"],
+    static_libs: [
+        "LoxyCommon",
+        // MonochromeIconFactory: the same automatic glyph the launcher falls back to.
+        "iconloader_base",
+        "androidx.activity_activity-compose",
+        "androidx.compose.material3_material3",
+        // Listed directly: Soong turns on the Compose compiler plugin only for modules that
+        // have the runtime in their own static_libs.
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.foundation_foundation",
+        "kotlinx_coroutines",
+        "kotlinx_coroutines_android",
+    ],
+    platform_apis: true,
+    certificate: "platform",
+    product_specific: true,
+    optimize: {
+        enabled: false,
+    },
+}
