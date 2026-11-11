@@ -16,6 +16,7 @@ android_filesystem_defaults {
         "LoxySetup",
         "LoxyCamera",
         "LoxyCalculator",
+        "LoxyIconStudio",
         "privapp-permissions-loxy.xml",
         "default-permissions-loxy.xml",
         "init.loxy.rc",
