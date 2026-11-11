@@ -59,6 +59,12 @@ final class FirstBoot {
             }
             Settings.Secure.putInt(cr, MIGRATION_KEY, 3);
         }
+        // 11 Nov: the volume panel opens in the notch (the island shows the level, a tap docks
+        // the full panel on the left).
+        if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 4) {
+            Settings.Secure.putString(cr, LoxyKeys.VOLUME_POSITION, "notch");
+            Settings.Secure.putInt(cr, MIGRATION_KEY, 4);
+        }
         int done = LoxyKeys.getInt(cr, LoxyKeys.FIRST_BOOT_DONE, 0);
         if (done >= BOOT_VERSION) return;
         Log.i(LoxyApp.TAG, "Applying Loxy first boot defaults (v" + BOOT_VERSION + ")");
@@ -71,6 +77,7 @@ final class FirstBoot {
         putIfMissing(cr, LoxyKeys.PBA_MS, "500");
         putIfMissing(cr, LoxyKeys.BOOT_FLOW, "stable");
         putIfMissing(cr, LoxyKeys.QUALITY_MODE, "auto");
+        putIfMissing(cr, LoxyKeys.VOLUME_POSITION, "notch");
         // No synthetic Loxy sounds out of the box: the Android defaults (27 Oct).
         putIfMissing(cr, LoxyKeys.SOUND_THEME, "none");
         putIfMissing(cr, LoxyKeys.NAV_PILL, "thin");

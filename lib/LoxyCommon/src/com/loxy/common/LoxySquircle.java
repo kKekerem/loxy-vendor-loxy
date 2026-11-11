@@ -4,6 +4,7 @@
  */
 package com.loxy.common;
 
+import android.graphics.Outline;
 import android.graphics.Path;
 import android.graphics.RectF;
 
@@ -36,6 +37,42 @@ public final class LoxySquircle {
     /** Adds a superelliptic rounded rect to {@code path}. */
     public static void addRect(Path path, RectF r, float radius, float n) {
         addRect(path, r, radius, n, CORNER_ALL);
+    }
+
+    /**
+     * The clip / outline counterpart of a superellipse: a plain rounded rect of the same radius
+     * (the fill keeps the superellipse). GPUs clip rounded rects analytically, while a
+     * superellipse used as a clip or an outline makes HWUI draw a software mask and upload it
+     * on every frame (11 Nov on begonia: ~30 ms of every notification shade frame).
+     */
+    public static void addClipRect(Path path, RectF r, float radius, int cornersMask) {
+        float rad = Math.max(0f, Math.min(radius, Math.min(r.width(), r.height()) / 2f));
+        if (rad <= 0f || cornersMask == CORNER_NONE) {
+            path.addRect(r, Path.Direction.CW);
+            return;
+        }
+        if (cornersMask == CORNER_ALL) {
+            path.addRoundRect(r, rad, rad, Path.Direction.CW);
+            return;
+        }
+        float tl = (cornersMask & CORNER_TOP_LEFT) != 0 ? rad : 0f;
+        float tr = (cornersMask & CORNER_TOP_RIGHT) != 0 ? rad : 0f;
+        float br = (cornersMask & CORNER_BOTTOM_RIGHT) != 0 ? rad : 0f;
+        float bl = (cornersMask & CORNER_BOTTOM_LEFT) != 0 ? rad : 0f;
+        path.addRoundRect(r, new float[] {tl, tl, tr, tr, br, br, bl, bl}, Path.Direction.CW);
+    }
+
+    /** Sets {@code outline} to the rounded rect of {@link #addClipRect}. */
+    public static void setOutline(Outline outline, RectF r, float radius, int cornersMask) {
+        float rad = Math.max(0f, Math.min(radius, Math.min(r.width(), r.height()) / 2f));
+        if (cornersMask == CORNER_ALL || rad <= 0f || cornersMask == CORNER_NONE) {
+            outline.setRoundRect(Math.round(r.left), Math.round(r.top), Math.round(r.right),
+                    Math.round(r.bottom), cornersMask == CORNER_NONE ? 0f : rad);
+            return;
+        }
+        Path p = new Path();
+        addClipRect(p, r, rad, cornersMask);
+        outline.setPath(p);
     }
 
     /** Adds a superelliptic rounded rect with selective corners to {@code path}. */
