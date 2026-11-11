@@ -123,8 +123,19 @@ class LoxyGlassBackdrop private constructor(private val context: Context) {
                 if (path.isNullOrEmpty()) return null
                 BitmapFactory.decodeFile(path) ?: return null
             } else {
-                wm.getBitmapAsUser(ActivityManager.getCurrentUser(), false, which, true)
-                    ?: return null
+                // A lock-only picture if there is one, else the home picture: begonia keeps a
+                // lock "fallback" record (INITIALIZE_FALLBACK) whose id is > 0 although the home
+                // picture is on both screens, and asking it for a bitmap gave nothing usable, so
+                // the clock drew its gradient stand-in instead of glass (11 Nov).
+                val user = ActivityManager.getCurrentUser()
+                (if (which == WallpaperManager.FLAG_LOCK)
+                    wm.getBitmapAsUser(user, false, WallpaperManager.FLAG_LOCK, false)
+                else null)
+                    ?: wm.getBitmapAsUser(user, false, WallpaperManager.FLAG_SYSTEM, true)
+                    ?: run {
+                        Log.w(TAG, "No wallpaper bitmap for the glass clock")
+                        return null
+                    }
             }
         val bounds = context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
         val sw = bounds.width()
