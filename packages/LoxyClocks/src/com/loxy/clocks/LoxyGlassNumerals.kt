@@ -222,12 +222,13 @@ class LoxyGlassNumerals(private val view: View) {
               // Refraction: the wallpaper bends towards the inside of the numeral at its edges.
               float2 refr = -dir * slope * 14.0 * uDp;
               float3 back = float3(uBack.eval(p + refr).rgb) * (1.0 - uDim);
-              // Frosted glass with a hint of the clock colour.
-              float3 glass = mix(back, float3(1.0), 0.12);
+              // Frosted glass with a hint of the clock colour. Bright enough to read as solid
+              // numerals over dark wallpapers too (user, 11 Nov: the clear glass looked empty).
+              float3 glass = mix(back, float3(1.0), 0.40);
               glass = mix(glass, uTint.rgb, uTintAmt);
               float rim = clamp(dot(dir, uLight), 0.0, 1.0) * slope;
               float shade = clamp(dot(dir, -uLight), 0.0, 1.0) * slope;
-              glass += rim * 0.65 + slope * 0.08;
+              glass += rim * 0.50 + slope * 0.06;
               glass -= shade * 0.10;
               glass = clamp(glass, 0.0, 1.0);
               float a = cover * uAlpha;
