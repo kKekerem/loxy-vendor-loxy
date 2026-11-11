@@ -75,6 +75,13 @@ final class WakeGestureController {
 
     private Sensor mWakeGesture;
     private Sensor mPickup;
+    /**
+     * Vendor wake-up pick-up sensor (begonia: "pickup Wakeup", type 33171036, on-change), used
+     * when there is no standard one-shot TYPE_PICK_UP_GESTURE. Without it the lift fallback was
+     * the accelerometer, which reports nothing while the CPU sleeps (user, 11 Nov: lift to
+     * wake rarely works).
+     */
+    private Sensor mVendorPickup;
     private Sensor mAccel;
     private Sensor mProximity;
 
@@ -94,6 +101,32 @@ final class WakeGestureController {
             });
         }
     };
+
+    /** Vendor pick-up events: 1 = picked up (MIUI), anything else is ignored. */
+    private final SensorEventListener mVendorListener = new SensorEventListener() {
+        @Override
+        public void onSensorChanged(SensorEvent e) {
+            Log.i(TAG, "Vendor pick-up event " + (e.values.length > 0 ? e.values[0] : -1f));
+            if (e.values.length == 0 || e.values[0] != 1f || !mArmed) return;
+            disarm();
+            checkPocketThenWake();
+        }
+
+        @Override
+        public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+    };
+
+    /** A wake-up sensor whose type or name says pick up, null if the device has none. */
+    private Sensor findVendorPickup() {
+        for (Sensor s : mSensors.getSensorList(Sensor.TYPE_ALL)) {
+            String id = (s.getStringType() + " " + s.getName()).toLowerCase(java.util.Locale.ROOT);
+            if (s.isWakeUpSensor() && (id.contains("pickup") || id.contains("pick up")
+                    || id.contains("pick_up"))) {
+                return s;
+            }
+        }
+        return null;
+    }
 
     private final SensorEventListener mAccelListener = new SensorEventListener() {
         @Override
@@ -126,6 +159,7 @@ final class WakeGestureController {
             if (mPickup != null && mPickup.getReportingMode() != Sensor.REPORTING_MODE_ONE_SHOT) {
                 mPickup = null;
             }
+            if (mPickup == null) mVendorPickup = findVendorPickup();
             mAccel = mSensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER, true);
             if (mAccel == null) mAccel = mSensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
             mProximity = mSensors.getDefaultSensor(Sensor.TYPE_PROXIMITY, true);
@@ -133,6 +167,7 @@ final class WakeGestureController {
         }
         Log.i(TAG, "Lift source: " + (mWakeGesture != null ? "wake gesture sensor"
                 : mPickup != null ? "pick-up sensor"
+                : mVendorPickup != null ? "vendor pick-up sensor " + mVendorPickup.getStringType()
                 : mAccel != null ? (mAccel.isWakeUpSensor() ? "wake-up accelerometer"
                         : "accelerometer") : "none"));
 
@@ -223,7 +258,8 @@ final class WakeGestureController {
 
     /** Main thread. Armed only while the screen is off and our own detection is used. */
     private void updateArming() {
-        boolean want = mLiftEnabled && mWakeGesture == null && (mPickup != null || mAccel != null)
+        boolean want = mLiftEnabled && mWakeGesture == null
+                && (mPickup != null || mVendorPickup != null || mAccel != null)
                 && mPower != null && !mPower.isInteractive();
         if (want && !mArmed) {
             arm();
@@ -235,6 +271,12 @@ final class WakeGestureController {
     private void arm() {
         if (mPickup != null) {
             mArmed = mSensors.requestTriggerSensor(mPickupTrigger, mPickup);
+            return;
+        }
+        if (mVendorPickup != null) {
+            // A wake-up sensor: the hub wakes the CPU for its events, no wake lock needed.
+            mArmed = mSensors.registerListener(mVendorListener, mVendorPickup,
+                    SensorManager.SENSOR_DELAY_NORMAL, 0, mMain);
             return;
         }
         if (mSensorHandler == null) {
@@ -250,6 +292,8 @@ final class WakeGestureController {
     private void disarm() {
         if (mPickup != null) {
             mSensors.cancelTriggerSensor(mPickupTrigger, mPickup);
+        } else if (mVendorPickup != null) {
+            mSensors.unregisterListener(mVendorListener);
         } else if (mAccel != null) {
             mSensors.unregisterListener(mAccelListener);
         }
