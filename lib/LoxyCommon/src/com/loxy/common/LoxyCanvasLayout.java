@@ -79,7 +79,7 @@ public final class LoxyCanvasLayout {
         t.put(LED, new Type(LED, 3, 1, 1, true, true, true));
         t.put(NOTIFICATIONS, new Type(NOTIFICATIONS, 1, 6, 3, true, true, true));
         t.put(SHORTCUT, new Type(SHORTCUT, 4, 1, 1, true, false, true));
-        t.put(WIDGET, new Type(WIDGET, 4, 2, 2, true, false, false));
+        t.put(WIDGET, new Type(WIDGET, 4, 2, 2, true, false, true));
         t.put(BATTERY, new Type(BATTERY, 2, 2, 1, true, true, false));
         t.put(MEDIA, new Type(MEDIA, 1, 6, 2, true, true, false));
         t.put(WEATHER, new Type(WEATHER, 2, 2, 1, true, true, false));
