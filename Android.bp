@@ -642,6 +642,8 @@ android_app_import {
     product_specific: true,
     enforce_uses_libs: false,
     required: ["GoogleTrichromeLibrary"],
+    // AOSP Browser2 is the "WebView Browser Tester" (user, 11 Nov: remove "WebView test").
+    overrides: ["Browser2"],
     dex_preopt: {
         enabled: false,
     },
