@@ -120,7 +120,7 @@ class CameraController(private val context: Context) {
         imageCapture?.flashMode = flash.imageMode
     }
 
-    fun setZoom(ratio: Float) {
+    fun zoomTo(ratio: Float) {
         val r = ratio.coerceIn(minZoom, maxZoom)
         camera?.cameraControl?.setZoomRatio(r)
         zoom = r

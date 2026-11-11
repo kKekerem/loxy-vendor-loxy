@@ -190,7 +190,7 @@ private fun Viewfinder(controller: CameraController, modifier: Modifier) {
                 detectTapGestures { o -> controller.focus(o.x, o.y, size.width, size.height) }
             }
             .pointerInput(controller) {
-                detectTransformGestures { _, _, zoom, _ -> controller.setZoom(controller.zoom * zoom) }
+                detectTransformGestures { _, _, zoom, _ -> controller.zoomTo(controller.zoom * zoom) }
             }
     ) {
         if (request != null) {
@@ -313,7 +313,7 @@ private fun ZoomChips(controller: CameraController) {
             val selected = kotlin.math.abs(controller.zoom - s) < 0.05f
             FilterChip(
                 selected = selected,
-                onClick = { controller.setZoom(s) },
+                onClick = { controller.zoomTo(s) },
                 label = { Text(if (s < 1f) "%.1f×".format(s) else "%.0f×".format(s)) },
                 colors =
                     FilterChipDefaults.filterChipColors(
