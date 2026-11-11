@@ -120,16 +120,17 @@ final class DepthMaskController {
     private Bitmap loxyLayer() {
         WallpaperManager wm = WallpaperManager.getInstance(mContext);
         int lockId = wm.getWallpaperId(WallpaperManager.FLAG_LOCK);
-        int id = lockId > 0 ? lockId : wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM);
-        if (id <= 0) return null;
+        int systemId = wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM);
         // The Loxy picture on the lock screen: set by the theme (home + lock pair) or by
-        // Settings > Duvar kağıtları (LOCK_WALL_ID / LOCK_WALL_NAME, any target).
+        // Settings > Duvar kağıtları (LOCK_WALL_ID / LOCK_WALL_NAME, any target). Both ids are
+        // tried: begonia keeps a lock "fallback" record (id > 0) while the home picture is on
+        // both screens (11 Nov).
         String variant = null;
-        if (id == Settings.Secure.getInt(mResolver, LOCK_WALL_ID, -1)) {
+        if (lockId > 0 && lockId == Settings.Secure.getInt(mResolver, LOCK_WALL_ID, -1)) {
             variant = Settings.Secure.getString(mResolver, LOCK_WALL_NAME);
         }
-        if ((variant == null || variant.isEmpty())
-                && id == Settings.Secure.getInt(mResolver, ThemeController.WALL_ID, -1)) {
+        if ((variant == null || variant.isEmpty()) && systemId > 0
+                && systemId == Settings.Secure.getInt(mResolver, ThemeController.WALL_ID, -1)) {
             variant = Settings.Secure.getString(mResolver, ThemeController.WALL_APPLIED);
         }
         if (variant == null || variant.isEmpty()) return null;
@@ -148,9 +149,11 @@ final class DepthMaskController {
 
     private Bitmap lockPicture() {
         WallpaperManager wm = WallpaperManager.getInstance(mContext);
-        int which = wm.getWallpaperId(WallpaperManager.FLAG_LOCK) > 0
-                ? WallpaperManager.FLAG_LOCK : WallpaperManager.FLAG_SYSTEM;
-        return wm.getBitmapAsUser(UserHandle.myUserId(), false, which, true);
+        // A lock-only picture if there is one, else the home picture (see loxyLayer).
+        Bitmap lock = wm.getBitmapAsUser(UserHandle.myUserId(), false,
+                WallpaperManager.FLAG_LOCK, false);
+        return lock != null ? lock : wm.getBitmapAsUser(UserHandle.myUserId(), false,
+                WallpaperManager.FLAG_SYSTEM, true);
     }
 
     /** DeepLab-v3: every pixel whose best class is not "background" (class 0). */

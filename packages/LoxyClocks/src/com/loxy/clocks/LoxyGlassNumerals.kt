@@ -62,14 +62,16 @@ class LoxyGlassNumerals(private val view: View) {
         lightY: Float = DEFAULT_LIGHT_Y,
         frost: Float = DEFAULT_FROST,
     ): Boolean {
-        val s = shader ?: return false
-        if (!canvas.isHardwareAccelerated) return false
-        val st = LoxyGlassBackdrop.get(view.context).state ?: return false
-        if (st.sharp.isRecycled || st.blur.isRecycled) return false
+        val s = shader ?: return miss("no shader")
+        if (!canvas.isHardwareAccelerated) return miss("software canvas")
+        val st = LoxyGlassBackdrop.get(view.context).state ?: return miss("no wallpaper backdrop")
+        if (st.sharp.isRecycled || st.blur.isRecycled) return miss("backdrop recycled")
         val w = view.width
         val h = view.height
         if (w <= 0 || h <= 0) return false
-        if (!ensureMasks(lines, xs, ys, textPaint, w, h, stretch, stretchTop)) return false
+        if (!ensureMasks(lines, xs, ys, textPaint, w, h, stretch, stretchTop)) {
+            return miss("no numeral masks")
+        }
         // Screen -> view-local coordinates (includes translation, scale and every parent). The
         // screen is the root of the window without its own transform: in SystemUI's remote
         // preview the root is scaled down into the preview surface, the wallpaper is not.
@@ -112,6 +114,17 @@ class LoxyGlassNumerals(private val view: View) {
         canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
         paint.shader = null
         return true
+    }
+
+    private var lastMiss: String? = null
+
+    /** Logs once why the glass could not be drawn (the clock falls back to its plain look). */
+    private fun miss(reason: String): Boolean {
+        if (reason != lastMiss) {
+            lastMiss = reason
+            Log.w(TAG, "Glass numerals not drawn: $reason")
+        }
+        return false
     }
 
     fun release() {
