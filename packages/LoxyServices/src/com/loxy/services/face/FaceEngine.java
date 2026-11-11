@@ -96,7 +96,14 @@ final class FaceEngine implements AutoCloseable {
                 mEmbedder.allocateTensors();
                 batch = 1;
             } catch (RuntimeException e) {
-                // fixed batch: the face is fed twice
+                // Fixed batch (the graph's reshape ops): resizeInput() already changed the
+                // input to one face, only allocateTensors() failed. Put the exported shape
+                // back and feed the face to every slot. Before, the input stayed at one face
+                // while the buffer held two and the first camera frame crashed the enrolment
+                // screen, so no face was ever enrolled (LOXY_YAPILACAKLAR_1111.md, items 54
+                // and 60).
+                mEmbedder.resizeInput(0, in);
+                mEmbedder.allocateTensors();
             }
         }
         mEmbBatch = Math.max(1, batch);
