@@ -9,7 +9,9 @@ android_app {
     srcs: ["src/**/*.java"],
     resource_dirs: ["res"],
     static_libs: ["LoxyCommon"],
-    sdk_version: "current",
+    // Platform APIs: WallpaperService.Engine.shouldZoomOutWallpaper (hidden) and
+    // onAmbientModeChanged (system) for the parallax wallpaper.
+    platform_apis: true,
     certificate: "platform",
     privileged: true,
     product_specific: true,

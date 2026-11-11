@@ -456,7 +456,7 @@ public class GalleryActivity extends Activity {
         return iv;
     }
 
-    private View action(int label, View.OnClickListener l) {
+    private TextView action(int label, View.OnClickListener l) {
         TextView t = text(getString(label), 16, true);
         t.setPadding(dp(18), dp(16), dp(18), dp(16));
         t.setBackground(new LoxySquircleDrawable(isDark() ? 0xFF1C1C1E : 0xFFFFFFFF, dp(20)));
