@@ -185,6 +185,8 @@ class LoxyClockView(
      * size, its props the look. Overrides the old clock keys.
      */
     private var docClock: com.loxy.common.LoxyCanvasLayout.Element? = null
+    /** The AOD canvas' clock element: where the clock sits while dozing (§5, §8). */
+    private var docClockAod: com.loxy.common.LoxyCanvasLayout.Element? = null
     private val docObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) = loadDoc()
     }
@@ -196,8 +198,12 @@ class LoxyClockView(
             val e = l.canvas(com.loxy.common.LoxyCanvasLayout.LOCK).firstOrNull {
                 it.type == com.loxy.common.LoxyCanvasLayout.CLOCK
             }
+            val a = l.canvas(com.loxy.common.LoxyCanvasLayout.AOD).firstOrNull {
+                it.type == com.loxy.common.LoxyCanvasLayout.CLOCK
+            }
             post {
                 docClock = e
+                docClockAod = a
                 reload()
             }
         }
@@ -325,7 +331,11 @@ class LoxyClockView(
         // that the burn-in shift of the AOD is never cancelled).
         if (!wasAwake && f == 0f) schedulePlacement()
         // Into the AOD the clock shrinks a little; waking up it grows back past its size.
-        if (large && wasAod != (f > 0.5f)) zoom.animateTo(if (f > 0.5f) AOD_SCALE else 1f)
+        if (large && wasAod != (f > 0.5f)) {
+            zoom.animateTo(if (f > 0.5f) AOD_SCALE else 1f)
+            // Lock screen <-> AOD: the editor gives each its own place.
+            if (docClockAod != null) schedulePlacement()
+        }
         updateTilt()
         invalidate()
     }
@@ -492,8 +502,9 @@ class LoxyClockView(
     // ------------------------------------------------------------------ placement
     private fun schedulePlacement() {
         if (!large || !isAttachedToWindow) return
-        // While dozing the lock screen shifts the clock against burn-in; never fight that.
-        if (doze > 0f) return
+        // While dozing the lock screen shifts the clock against burn-in; only the editor's AOD
+        // place moves it then (the burn-in shift still applies on top, it is the parent's).
+        if (doze > 0f && docClockAod == null) return
         removeCallbacks(placeRunnable)
         // Settle first: scene transitions move the clock frame by frame.
         postDelayed(placeRunnable, PLACE_DELAY_MS)
@@ -505,7 +516,7 @@ class LoxyClockView(
      * of a running transition or of the preview's scaling do not count.
      */
     private fun place() {
-        if (!large || height <= 0 || doze > 0f) return
+        if (!large || height <= 0 || (doze > 0f && docClockAod == null)) return
         var natural = 0f
         var v: View = this
         while (true) {
@@ -517,7 +528,7 @@ class LoxyClockView(
         val screenH = v.height.toFloat()
         if (screenH <= 0f) return
         val h = height.toFloat()
-        val doc = docClock
+        val doc = if (doze > 0.5f) docClockAod else docClock
         if (doc != null) {
             // The editor's cells: the canvas is the screen between the status bar and the
             // navigation bar, 6 x 12 cells (§2).
