@@ -89,6 +89,11 @@ class LoxyClockView(
     private var weight = 500
     private var userColor = 0
     private var sizePct = 100
+    /** Manual numeral height (iOS tall time), on top of the adaptive stretch. */
+    private var heightPct = 100
+    /** Glass numerals: Roboto 'wdth' axis (62 narrow .. 100 normal) and frosting 0..1. */
+    private var widthAxis = 75
+    private var frost = 0.18f
     private var position = POS_TOP
     private var aodStyle = AOD_LOCK
     private var ledFps = 4
@@ -305,6 +310,9 @@ class LoxyClockView(
         weight = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_WEIGHT, defaultWeight())
         userColor = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_COLOR, 0)
         sizePct = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_SIZE, 100).coerceIn(50, 150)
+        heightPct = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_HEIGHT, 100).coerceIn(100, 200)
+        widthAxis = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_WIDTH, 75).coerceIn(62, 100)
+        frost = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_FROST, 18).coerceIn(0, 100) / 100f
         position = LoxyKeys.getString(cr, LoxyKeys.CLOCK_POSITION, POS_TOP)
         aodStyle = LoxyKeys.getString(cr, LoxyKeys.AOD_STYLE, AOD_LOCK)
         ledFps = LoxyKeys.getInt(cr, LoxyKeys.LED_MATRIX_FPS, 4).coerceIn(1, 12)
@@ -359,7 +367,7 @@ class LoxyClockView(
                 // Tall, narrow glass numerals (iOS 26): Roboto's narrowest width; fitting the
                 // width then makes them taller.
                 p.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-                p.fontVariationSettings = "'wght' $w, 'wdth' 75"
+                p.fontVariationSettings = "'wght' $w, 'wdth' $widthAxis"
             }
             else -> {
                 // Roboto is a variable font: every weight from 100 to 900.
@@ -383,6 +391,9 @@ class LoxyClockView(
      * Roboto, Noto Serif and Droid Sans Mono is as wide as "0"), 100 % two thirds of it.
      * Small clock: the size SystemUI asks for, scaled by the same percentage.
      */
+    /** The chosen numeral height on the large one-line clock (1 = the font's own). */
+    private fun manualStretch(): Float = if (large) heightPct / 100f else 1f
+
     private fun textSize(): Float = if (large && largeSize > 0f) largeSize else baseSize * sizePct / 100f
 
     private fun largeTextSize(availWidth: Int): Float {
@@ -416,7 +427,7 @@ class LoxyClockView(
         for (l in ls) w = max(w, textPaint.measureText(l))
         val fm = textPaint.fontMetrics
         var h = (fm.descent - fm.ascent) * ls.size + dateBlock() + chargeBlock()
-        val st = max(stretchTarget, stretch.value())
+        val st = max(stretchTarget, stretch.value()) * manualStretch()
         if (large && st > 1.001f && ls.size == 1) {
             textPaint.getTextBounds(ls[0], 0, ls[0].length, digitBounds)
             h += (st - 1f) * digitBounds.height()
@@ -644,7 +655,7 @@ class LoxyClockView(
             if (large) baseline(fm)
             else (height - totalH) / 2f - fm.ascent
         // Adaptive time: one line stretched down from the top of the numerals.
-        val sy = if (large && ls.size == 1) stretch.value() else 1f
+        val sy = if (large && ls.size == 1) stretch.value() * manualStretch() else 1f
         textPaint.getTextBounds(ls[0], 0, ls[0].length, digitBounds)
         val stretchTop = y + digitBounds.top
         val extra = (sy - 1f) * digitBounds.height()
@@ -672,7 +683,7 @@ class LoxyClockView(
             val tintAmount = if (userColor != 0) 0.45f else 0.10f
             val glassAlpha = alpha / 255f * (if (aodGlass) AOD_GLASS_ALPHA else 1f)
             if (numerals.draw(canvas, ls, xs, ys, textPaint, glassAlpha, color, tintAmount,
-                    sy, stretchTop, lightX.value(), lightY.value())) {
+                    sy, stretchTop, lightX.value(), lightY.value(), frost)) {
                 return
             }
             // The wallpaper is not readable (a live wallpaper, or still loading): the same
@@ -802,6 +813,7 @@ class LoxyClockView(
         private val WATCHED = listOf(
             LoxyKeys.CLOCK_GLASS, LoxyKeys.CLOCK_ALPHA, LoxyKeys.CLOCK_WEIGHT, LoxyKeys.CLOCK_COLOR,
             LoxyKeys.CLOCK_SIZE, LoxyKeys.CLOCK_POSITION, LoxyKeys.AOD_STYLE, LoxyKeys.LED_MATRIX_SIZE,
+            LoxyKeys.CLOCK_HEIGHT, LoxyKeys.CLOCK_WIDTH, LoxyKeys.CLOCK_FROST,
             LoxyKeys.LED_MATRIX_FPS, LoxyKeys.LED_MATRIX_FLICKER, LoxyKeys.LED_MATRIX_FRAMES,
             LoxyLedAnimation.KEY_HOLDS,
         )

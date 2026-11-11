@@ -60,6 +60,7 @@ class LoxyGlassNumerals(private val view: View) {
         stretchTop: Float = 0f,
         lightX: Float = DEFAULT_LIGHT_X,
         lightY: Float = DEFAULT_LIGHT_Y,
+        frost: Float = DEFAULT_FROST,
     ): Boolean {
         val s = shader ?: return false
         if (!canvas.isHardwareAccelerated) return false
@@ -106,6 +107,7 @@ class LoxyGlassNumerals(private val view: View) {
         )
         s.setFloatUniform("uTintAmt", tintAmount.coerceIn(0f, 1f))
         s.setFloatUniform("uLight", lightX, lightY)
+        s.setFloatUniform("uFrost", frost.coerceIn(0f, 1f))
         paint.shader = s
         canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
         paint.shader = null
@@ -191,6 +193,8 @@ class LoxyGlassNumerals(private val view: View) {
         private const val TAG = "LoxyGlassNumerals"
 
         /** Light from the top left when the phone is held upright. */
+        /** Frosting of the glass body (Settings > Kilit ekranı > Cam buzluluğu, 0..1). */
+        const val DEFAULT_FROST = 0.18f
         const val DEFAULT_LIGHT_X = -0.55f
         const val DEFAULT_LIGHT_Y = -0.835f
 
@@ -208,10 +212,19 @@ class LoxyGlassNumerals(private val view: View) {
             uniform float4 uTint;
             uniform float uTintAmt; // 0.10 automatic, more for a chosen colour
             uniform float2 uLight;  // towards the light (screen space, unit); follows the tilt
+            uniform float uFrost;   // 0 clear .. 1 frosted (Settings)
 
             half4 main(float2 p) {
               float cover = uCover.eval(p).a;
-              if (cover < 0.003) { return half4(0.0); }
+              float d = 0.0;
+              if (uDepthOn > 0.5) d = clamp(uDepth.eval(p).r, 0.0, 1.0);
+              if (cover < 0.003) {
+                // A soft shadow under the glass, away from the light, so the numerals stand off
+                // the picture; hidden where the subject is in front.
+                float sh = uHeight.eval(p + uLight * 4.0 * uDp).a;
+                float sa = sh * 0.20 * uAlpha * (1.0 - d);
+                return half4(0.0, 0.0, 0.0, sa);
+              }
               float e = 1.5 * uDp;
               float hx = uHeight.eval(p + float2(e, 0.0)).a - uHeight.eval(p - float2(e, 0.0)).a;
               float hy = uHeight.eval(p + float2(0.0, e)).a - uHeight.eval(p - float2(0.0, e)).a;
@@ -219,23 +232,28 @@ class LoxyGlassNumerals(private val view: View) {
               float len = length(n);
               float slope = clamp(len * 4.0, 0.0, 1.0);
               float2 dir = n / max(len, 0.0001);
-              // Refraction: the wallpaper bends towards the inside of the numeral at its edges.
-              float2 refr = -dir * slope * 14.0 * uDp;
-              float3 back = float3(uBack.eval(p + refr).rgb) * (1.0 - uDim);
-              // Frosted glass with a hint of the clock colour. Bright enough to read as solid
-              // numerals over dark wallpapers too (user, 11 Nov: the clear glass looked empty).
-              float3 glass = mix(back, float3(1.0), 0.40);
+              // Lens: the wallpaper bends towards the inside at the edges, with a little
+              // dispersion (red and blue split apart like real glass).
+              float2 refr = -dir * slope * 22.0 * uDp;
+              float r = uBack.eval(p + refr * 1.10).r;
+              float g = uBack.eval(p + refr).g;
+              float b = uBack.eval(p + refr * 0.90).b;
+              float3 glass = float3(r, g, b) * (1.0 - uDim);
+              // Body: frosted, a touch brighter than what is behind it (readable on any picture).
+              glass = mix(glass, float3(1.0), 0.08 + uFrost * 0.55);
               glass = mix(glass, uTint.rgb, uTintAmt);
-              float rim = clamp(dot(dir, uLight), 0.0, 1.0) * slope;
-              float shade = clamp(dot(dir, -uLight), 0.0, 1.0) * slope;
-              glass += rim * 0.50 + slope * 0.06;
-              glass -= shade * 0.10;
+              // Light: a bright specular rim on the edge facing the light, a soft inner shadow
+              // on the other side, a faint fresnel glow all along the edge.
+              float facing = clamp(dot(dir, uLight), 0.0, 1.0);
+              float away = clamp(dot(dir, -uLight), 0.0, 1.0);
+              glass += pow(facing, 1.5) * slope * 0.85;
+              glass += slope * 0.10;
+              glass -= away * slope * 0.16;
               glass = clamp(glass, 0.0, 1.0);
               float a = cover * uAlpha;
               float3 col = glass;
               if (uDepthOn > 0.5) {
                 // Depth: where the picture's subject is in front, show the wallpaper itself.
-                float d = clamp(uDepth.eval(p).r, 0.0, 1.0);
                 float3 sharp = float3(uSharp.eval(p).rgb) * (1.0 - uDim);
                 col = mix(col, sharp, d);
                 a = mix(a, cover, d);
