@@ -41,6 +41,13 @@ public class LayoutProvider extends ContentProvider {
 
     @Override
     public boolean onCreate() {
+        // The old provider kept its backup as FILE + ".bak", which AtomicFile treats as an
+        // interrupted write and renames over FILE on the next read. Drop a leftover so the
+        // newest document survives the update.
+        File legacy = new File(getContext().getFilesDir(), FILE + ".bak");
+        if (legacy.exists() && !legacy.delete()) {
+            Log.w(TAG, "Cannot remove the legacy " + legacy);
+        }
         return true;
     }
 
