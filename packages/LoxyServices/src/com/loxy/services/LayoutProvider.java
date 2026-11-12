@@ -31,7 +31,11 @@ import java.nio.charset.StandardCharsets;
 public class LayoutProvider extends ContentProvider {
     private static final String TAG = "LoxyLayout";
     private static final String FILE = "canvas_layout.json";
-    private static final String BACKUP = "canvas_layout.json.bak";
+    // Not "canvas_layout.json.bak": that is AtomicFile's own legacy backup of FILE, which it
+    // treats as the sign of an interrupted write and renames back over FILE on the next read.
+    // Every edit then came back as the previous document (editor changes lost, lock screen
+    // unchanged; 12 Nov).
+    private static final String BACKUP = "canvas_layout.prev.json";
 
     private final Object mLock = new Object();
 
