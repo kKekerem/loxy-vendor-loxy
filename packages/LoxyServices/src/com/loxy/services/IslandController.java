@@ -178,6 +178,8 @@ final class IslandController implements LiveActivityListener.Callback,
     private static final float FULL_MIN_HEIGHT = 96f;
     private static final float FULL_RADIUS = LoxyDesign.RADIUS_XL;
     private static final float EDGE = 6f;
+    /** Width of a notch capsule's concave shoulder fillet at the top edge (dp). */
+    private static final float NOTCH_SHOULDER = 10f;
     private static final float GAP_PAD = 6f;
     private static final float SWIPE = 22f;
     private static final float NOWBAR_BOTTOM = 18f;
@@ -1202,21 +1204,35 @@ final class IslandController implements LiveActivityListener.Callback,
         private float mTop = Float.NaN;
         private float mBottom = Float.NaN;
         private int mColor;
+        private boolean mNotch;
 
         Rim() {
             mPaint.setStyle(Paint.Style.STROKE);
         }
 
         Paint paint(RectF r, int appColor, float density) {
+            return paint(r, appColor, density, false);
+        }
+
+        /**
+         * {@code notch}: the capsule grows out of the top bezel. The light then sits on the lower
+         * edge only; a lit top edge read as a thin line between the bezel and the capsule (user,
+         * 12 Nov: "arada az bi pixel var", the capsule looked like a floating island).
+         */
+        Paint paint(RectF r, int appColor, float density, boolean notch) {
             mPaint.setStrokeWidth(Math.max(1f, 0.8f * density));
-            if (r.top != mTop || r.bottom != mBottom || appColor != mColor) {
+            if (r.top != mTop || r.bottom != mBottom || appColor != mColor || notch != mNotch) {
                 mTop = r.top;
                 mBottom = r.bottom;
                 mColor = appColor;
+                mNotch = notch;
                 int bottom = appColor != 0 ? LoxyDesign.withAlpha(appColor, 0.30f) : 0x1AFFFFFF;
+                int[] colors = notch
+                        ? new int[] {0x00FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x0FFFFFFF, bottom}
+                        : new int[] {0x52FFFFFF, 0x14FFFFFF, 0x00FFFFFF, 0x00FFFFFF, bottom};
                 mPaint.setShader(new LinearGradient(0f, r.top, 0f, Math.max(r.top + 1f, r.bottom),
-                        new int[] {0x52FFFFFF, 0x14FFFFFF, 0x00FFFFFF, 0x00FFFFFF, bottom},
-                        new float[] {0f, 0.22f, 0.5f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+                        colors, new float[] {0f, 0.22f, 0.5f, 0.72f, 1f},
+                        Shader.TileMode.CLAMP));
             }
             return mPaint;
         }
@@ -1238,6 +1254,8 @@ final class IslandController implements LiveActivityListener.Callback,
         private final Rim mRim = new Rim();
         private final Rim mBubbleRim = new Rim();
         private final Path mPath = new Path();
+        /** Notch only: sides and bottom of the capsule, without the top edge on the bezel. */
+        private final Path mRimPath = new Path();
         private final Path mBubblePath = new Path();
         // Clips of the panel and the bubble: rounded rects, which the GPU clips analytically
         // (a superellipse clip is a software mask uploaded on every frame of a morph).
@@ -1831,13 +1849,17 @@ final class IslandController implements LiveActivityListener.Callback,
             } else {
                 w = Math.min(sw - 2 * FULL_MARGIN * d, FULL_MAX_WIDTH * d);
             }
-            w = Math.min(w, sw - 2 * EDGE * d);
+            // A notch capsule carries its shoulder fillets outside its rect: they stay on screen,
+            // so a wide panel still reads as growing out of the notch (user, 12 Nov: "kenarları
+            // ekrana sığmıyor").
+            float edge = "notch".equals(shape()) ? (EDGE + NOTCH_SHOULDER) * d : EDGE * d;
+            w = Math.min(w, sw - 2 * edge);
             float cx = (mStage == STAGE_FULL || gap <= 0) ? sw / 2f : mCut.centerX();
             // A pill (no camera) and its split bubble are centred as a pair.
             if (mStage == STAGE_IDLE && gap <= 0 && bubbleContent() != null) {
                 cx -= bubbleSpan() / 2f;
             }
-            float left = Math.max(EDGE * d, Math.min(cx - w / 2f, sw - EDGE * d - w));
+            float left = Math.max(edge, Math.min(cx - w / 2f, sw - edge - w));
             if (mPanel != null) {
                 placeWings(left, w);
                 if (mStage == STAGE_FULL || mPanel.wrapsHeight()) {
@@ -1991,6 +2013,7 @@ final class IslandController implements LiveActivityListener.Callback,
             float w = mRect.width();
             float h = mRect.height();
             mPath.reset();
+            mRimPath.reset();
             mClip.reset();
             if (w < 2 || h < 2) return;
             boolean bare = mC.kind == KIND_NONE && mStage == STAGE_IDLE;
@@ -2003,7 +2026,7 @@ final class IslandController implements LiveActivityListener.Callback,
                 // Top-bezel notch with concave shoulder fillets at y=0, in every stage: a notch
                 // phone's island grows out of the notch, hanging from the top edge (user, 11 Nov:
                 // the expanded island floated as a box with a gap above it).
-                float sh = Math.min(10 * d, w * 0.1f);
+                float sh = Math.min(NOTCH_SHOULDER * d, w * 0.1f);
                 float b = mTmp.bottom;
                 float br = Math.min(mStage == STAGE_IDLE ? 16 * d : 28 * d, b * 0.55f);
                 float l = mTmp.left;
@@ -2017,6 +2040,13 @@ final class IslandController implements LiveActivityListener.Callback,
                 mPath.lineTo(r, sh);
                 mPath.quadTo(r, 0f, r + sh, 0f);
                 mPath.close();
+                // The rim starts below the shoulders: the fillets melt into the bezel.
+                mRimPath.moveTo(l, sh);
+                mRimPath.lineTo(l, b - br);
+                mRimPath.quadTo(l, b, l + br, b);
+                mRimPath.lineTo(r - br, b);
+                mRimPath.quadTo(r, b, r, b - br);
+                mRimPath.lineTo(r, sh);
                 mTmp.top = 0f;
                 LoxySquircle.addClipRect(mClip, mTmp, br,
                         LoxySquircle.CORNER_BOTTOM_LEFT | LoxySquircle.CORNER_BOTTOM_RIGHT);
@@ -2028,7 +2058,11 @@ final class IslandController implements LiveActivityListener.Callback,
             }
             c.drawPath(mPath, mFill);
             if (!bare) {
-                c.drawPath(mPath, mRim.paint(mRect, mC.color, d));
+                if (mRimPath.isEmpty()) {
+                    c.drawPath(mPath, mRim.paint(mRect, mC.color, d));
+                } else {
+                    c.drawPath(mRimPath, mRim.paint(mRect, mC.color, d, true));
+                }
             }
             if (!mBubblePath.isEmpty()) {
                 c.drawPath(mBubblePath, mFill);
