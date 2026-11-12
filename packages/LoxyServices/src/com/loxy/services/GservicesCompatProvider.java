@@ -194,8 +194,7 @@ public class GservicesCompatProvider extends ContentProvider {
     @Override
     public Uri insert(Uri uri, ContentValues values) {
         enforceWrite();
-        if (values != null) {
-            applyValues(uri, values);
+        if (values != null && applyValues(uri, values)) {
             notifyChanged();
         }
         return uri;
@@ -205,20 +204,20 @@ public class GservicesCompatProvider extends ContentProvider {
     public int bulkInsert(Uri uri, ContentValues[] values) {
         enforceWrite();
         if (values == null) return 0;
+        boolean changed = false;
         for (ContentValues cv : values) {
-            if (cv != null) applyValues(uri, cv);
+            if (cv != null && applyValues(uri, cv)) changed = true;
         }
-        notifyChanged();
+        if (changed) notifyChanged();
         return values.length;
     }
 
     @Override
     public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) {
         enforceWrite();
-        if (values != null) {
-            applyValues(uri, values);
+        if (values != null && applyValues(uri, values)) {
+            notifyChanged();
         }
-        notifyChanged();
         return 1;
     }
 
@@ -226,10 +225,17 @@ public class GservicesCompatProvider extends ContentProvider {
     public int delete(Uri uri, String selection, String[] selectionArgs) {
         enforceWrite();
         String path = uri != null ? uri.getLastPathSegment() : null;
-        if ("override".equals(path)) {
+        if ("override".equals(path) && !mOverride.isEmpty()) {
             mOverride.clear();
+            if (mPrefs != null) {
+                SharedPreferences.Editor ed = mPrefs.edit();
+                for (String k : mPrefs.getAll().keySet()) {
+                    if (k.startsWith("ovr:")) ed.remove(k);
+                }
+                ed.apply();
+            }
+            notifyChanged();
         }
-        notifyChanged();
         return 1;
     }
 
@@ -238,25 +244,29 @@ public class GservicesCompatProvider extends ContentProvider {
         return new Bundle();
     }
 
-    private void applyValues(Uri uri, ContentValues values) {
+    /** Stores {@code values}; returns whether any stored value actually changed. */
+    private boolean applyValues(Uri uri, ContentValues values) {
+        boolean changed = false;
         String auth = uri != null ? uri.getAuthority() : "";
         String path = uri != null ? uri.getLastPathSegment() : "";
         SharedPreferences.Editor ed = mPrefs != null ? mPrefs.edit() : null;
         if (AUTHORITY_SETTINGS.equals(auth) || "partner".equals(path)) {
             String name = values.getAsString("name");
             String val = values.getAsString("value");
-            if (name != null && val != null) {
-                mPartner.put(name, val);
+            if (name != null && val != null && !val.equals(mPartner.put(name, val))) {
+                changed = true;
                 if (ed != null) ed.putString("prt:" + name, val);
             }
         } else if ("override".equals(path)) {
             for (String k : values.keySet()) {
                 String v = values.getAsString(k);
                 if (v != null) {
-                    mOverride.put(k, v);
-                    if (ed != null) ed.putString("ovr:" + k, v);
-                } else {
-                    mOverride.remove(k);
+                    if (!v.equals(mOverride.put(k, v))) {
+                        changed = true;
+                        if (ed != null) ed.putString("ovr:" + k, v);
+                    }
+                } else if (mOverride.remove(k) != null) {
+                    changed = true;
                     if (ed != null) ed.remove("ovr:" + k);
                 }
             }
@@ -264,24 +274,44 @@ public class GservicesCompatProvider extends ContentProvider {
             if (values.containsKey("name") && values.containsKey("value") && values.size() == 2) {
                 String k = values.getAsString("name");
                 String v = values.getAsString("value");
-                if (k != null && v != null) {
-                    mMain.put(k, v);
+                if (k != null && v != null && !v.equals(mMain.put(k, v))) {
+                    changed = true;
                     if (ed != null) ed.putString(k, v);
                 }
             } else {
                 for (String k : values.keySet()) {
                     String v = values.getAsString(k);
-                    if (v != null) {
-                        mMain.put(k, v);
+                    if (v != null && !v.equals(mMain.put(k, v))) {
+                        changed = true;
                         if (ed != null) ed.putString(k, v);
                     }
                 }
             }
         }
-        if (ed != null) ed.apply();
+        if (ed != null && changed) ed.apply();
+        return changed;
     }
 
+    /**
+     * Loxy (12 Nov): one notification for a burst of changes, at most once a second. The provider
+     * used to broadcast GSERVICES_CHANGED on every write, even of an unchanged value; Partner
+     * Setup re-wrote its values on every GSERVICES_CHANGED, so the two fed each other: ~20
+     * broadcasts a second, 100k queued, Play services and system_server using about four cores
+     * and the phone heating up (LOXY_YAPILACAKLAR_1111.md, item 86).
+     */
+    private final android.os.Handler mNotifyHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable mNotify = this::notifyChangedNow;
+    private long mLastNotify;
+
     private void notifyChanged() {
+        mNotifyHandler.removeCallbacks(mNotify);
+        long wait = Math.max(0L, mLastNotify + 1000L - android.os.SystemClock.uptimeMillis());
+        mNotifyHandler.postDelayed(mNotify, Math.max(wait, 100L));
+    }
+
+    private void notifyChangedNow() {
+        mLastNotify = android.os.SystemClock.uptimeMillis();
         try {
             Context ctx = getContext();
             if (ctx != null) {
