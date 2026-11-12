@@ -17,8 +17,10 @@ import java.util.Random;
  * Weather drawn over a wallpaper (loxy_wall_effect: "rain" | "snow" | "fog" | "none").
  *
  * <p>Rain and snow land on the objects in the picture: a per-column "ground" height is
- * estimated once from the image (the first strong edge from the top in the lower 85%), so drops
- * splash on roofs, heads or hills instead of falling through them. Fog drifts on top. Used by
+ * estimated once from the image (the first edge in the lower half below which the picture is
+ * clearly darker and not sky blue), so drops splash on roofs, heads or hills instead of falling
+ * through them, and not on clouds (12 Nov night: drops stopped on cloud edges in mid air). Fog
+ * drifts on top. Used by
  * SystemUI's ImageWallpaper (any still wallpaper, home and lock screen) and by the Loxy photo +
  * weather live wallpaper.
  *
@@ -27,7 +29,8 @@ import java.util.Random;
  * drop is a soft motion streak, not a stroke. It fades from a transparent tail to its head and
  * from its centre line to its edges. The streak is one small texture drawn scaled, so the GPU
  * batches all drops. A streak is as long as the drop travels in one frame at 30 fps, so the fall
- * reads as continuous. Near and middle drops leave a small fading ring where they land.
+ * reads as continuous. Near and middle drops leave a small soft mark that fades where they land
+ * (a stroked ring floating on the picture looked like a fault).
  */
 public final class LoxyWeatherLayer {
     public static final String KEY = "loxy_wall_effect";
@@ -112,13 +115,24 @@ public final class LoxyWeatherLayer {
         Bitmap small = Bitmap.createScaledBitmap(picture, sw, sh, true);
         int[] px = new int[sw * sh];
         small.getPixels(px, 0, sw, 0, 0, sw, sh);
+        final float[] raw = new float[sw];
         for (int x = 0; x < sw; x++) {
-            for (int y = (int) (sh * 0.15f); y < sh - 1; y++) {
-                if (Math.abs(lum(px[y * sw + x]) - lum(px[(y + 1) * sw + x])) > 0.18f) {
-                    mGround[x] = y / (float) sh;
+            raw[x] = 1f;
+            for (int y = (int) (sh * 0.5f); y < sh - BAND - 1; y++) {
+                float above = bandLum(px, sw, x, y - BAND, y);
+                float below = bandLum(px, sw, x, y + 1, y + 1 + BAND);
+                if (above - below > 0.15f && !skyBlue(px, sw, x, y + 1, y + 1 + BAND)) {
+                    raw[x] = y / (float) sh;
                     break;
                 }
             }
+        }
+        // A lone column is noise: each column takes the median of itself and its neighbours.
+        final float[] win = new float[5];
+        for (int x = 0; x < sw; x++) {
+            for (int k = -2; k <= 2; k++) win[k + 2] = raw[Math.max(0, Math.min(sw - 1, x + k))];
+            java.util.Arrays.sort(win);
+            mGround[x] = win[2];
         }
         if (small != picture) small.recycle();
     }
@@ -133,6 +147,38 @@ public final class LoxyWeatherLayer {
             case FOG: drawFog(c); break;
             default: break;
         }
+    }
+
+    /** Rows of the edge bands of the ground search (of 160). */
+    private static final int BAND = 4;
+
+    /** Mean luminance of column {@code x}, rows [{@code from}, {@code to}). */
+    private static float bandLum(int[] px, int sw, int x, int from, int to) {
+        float sum = 0f;
+        int n = 0;
+        for (int y = Math.max(0, from); y < to; y++) {
+            sum += lum(px[y * sw + x]);
+            n++;
+        }
+        return n == 0 ? 0f : sum / n;
+    }
+
+    /** Whether column {@code x}, rows [{@code from}, {@code to}), is still blue sky. */
+    private static boolean skyBlue(int[] px, int sw, int x, int from, int to) {
+        float r = 0f, g = 0f, b = 0f;
+        int n = 0;
+        for (int y = Math.max(0, from); y < to; y++) {
+            int c = px[y * sw + x];
+            r += Color.red(c);
+            g += Color.green(c);
+            b += Color.blue(c);
+            n++;
+        }
+        if (n == 0) return false;
+        r /= n * 255f;
+        g /= n * 255f;
+        b /= n * 255f;
+        return b > r + 0.12f && b > g + 0.02f;
     }
 
     private static float lum(int c) {
@@ -216,20 +262,23 @@ public final class LoxyWeatherLayer {
         }
         c.restore();
 
-        // Landing rings (middle and near drops).
-        mPaint.setStyle(Paint.Style.STROKE);
-        mPaint.setStrokeWidth(0.7f * d);
+        // Landing marks (middle and near drops): a small soft drop that spreads a little and
+        // fades, drawn as two filled ellipses (a faint halo and a brighter core).
+        mPaint.setStyle(Paint.Style.FILL);
         for (int i = 0; i < RAIN_DROPS; i++) {
             if (mSplash[i] <= 0f) continue;
-            mSplash[i] -= dt * 3.2f;
+            mSplash[i] -= dt * 4f;
             float s = Math.max(0f, mSplash[i]);
             int layer = mLayer[i];
-            float rx = (0.35f + 0.65f * (1f - s)) * (layer == 2 ? 6f : 4f) * d;
-            mPaint.setColor(Color.argb(Math.round((layer == 2 ? 90 : 60) * s), 235, 240, 255));
-            c.drawOval(mX[i] - rx, mY[i] - rx * 0.28f, mX[i] + rx, mY[i] + rx * 0.28f, mPaint);
+            float rx = (0.6f + 0.4f * (1f - s)) * (layer == 2 ? 3f : 2f) * d;
+            int a = Math.round((layer == 2 ? 70 : 45) * s);
+            mPaint.setColor(Color.argb(a / 3, 235, 240, 255));
+            c.drawOval(mX[i] - rx * 1.6f, mY[i] - rx * 0.7f, mX[i] + rx * 1.6f,
+                    mY[i] + rx * 0.7f, mPaint);
+            mPaint.setColor(Color.argb(a, 240, 244, 255));
+            c.drawOval(mX[i] - rx, mY[i] - rx * 0.45f, mX[i] + rx, mY[i] + rx * 0.45f, mPaint);
             if (mSplash[i] <= 0f) respawn(i, false);
         }
-        mPaint.setStyle(Paint.Style.FILL);
     }
 
     private void stepSnow(Canvas c, float dt) {
