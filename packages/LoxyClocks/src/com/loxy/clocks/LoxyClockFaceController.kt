@@ -27,7 +27,7 @@ class LoxyClockFaceController(
     private val pluginCtx: Context,
     settings: ClockSettings,
     style: LoxyClockStyle,
-    timeFormatter: DigitalFormatter,
+    private val timeFormatter: DigitalFormatter,
     messageBuffer: MessageBuffer,
     isLargeClock: Boolean,
 ) : ClockFaceController {
@@ -47,6 +47,9 @@ class LoxyClockFaceController(
 
     override val events = object : ClockFaceEvents {
         override fun onTimeTick() {
+            // The time keeper's calendar moves only when updated (13 Nov: the lock and AOD
+            // clock stood at the minute the clock was created).
+            timeFormatter.timeKeeper.updateTime()
             view.setTime(timespec.getText().toString())
         }
 
