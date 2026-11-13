@@ -78,7 +78,40 @@ public final class LoxyCanvasRenderer {
         float ch = area.height() / (float) LoxyCanvasLayout.ROWS;
         float left = area.left + (e.col + e.nudgeX) * cw;
         float top = area.top + (e.row + e.nudgeY) * ch;
+        // Item 120: a nudge never lifts an element above the canvas (into the notch strip).
+        top = Math.max(top, area.top);
         out.set(left, top, left + e.w * cw, top + e.h * ch);
+    }
+
+    /** Item 120: free space kept under the notch (display cutout), dp. */
+    public static final float NOTCH_GAP_DP = 8f;
+
+    /**
+     * Item 120: top of the lock / AOD canvas on the screen, px: below the status bar and below
+     * the display cutout plus {@link #NOTCH_GAP_DP}. Nothing of the canvas is drawn above it;
+     * the notch strip belongs to the status bar and the Loxy island.
+     */
+    public static int canvasTop(int barsTop, int cutoutTop, float density) {
+        int gap = cutoutTop > 0 ? Math.round(NOTCH_GAP_DP * density) : 0;
+        return Math.max(barsTop, cutoutTop + gap);
+    }
+
+    /** {@link #canvasTop(int, int, float)} for a view on the lock screen / AOD. */
+    public static int canvasTop(android.view.View v) {
+        android.view.WindowInsets wi = v.getRootWindowInsets();
+        int bars = wi != null
+                ? wi.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars()).top
+                : 0;
+        int cut = 0;
+        android.view.Display d = v.getDisplay();
+        android.view.DisplayCutout dc = d != null ? d.getCutout() : null;
+        if (dc != null) {
+            cut = dc.getSafeInsetTop();
+        } else if (wi != null) {
+            cut = wi.getInsetsIgnoringVisibility(
+                    android.view.WindowInsets.Type.displayCutout()).top;
+        }
+        return canvasTop(bars, cut, v.getResources().getDisplayMetrics().density);
     }
 
     /** Draws every element of {@code canvas} that this class draws, in z order. */

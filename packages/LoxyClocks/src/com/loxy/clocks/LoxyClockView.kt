@@ -275,10 +275,15 @@ class LoxyClockView(
     /** The editor's clock element for the current state (AOD canvas while dozing). */
     private fun faceElement() = if (doze > 0.5f) (docClockAod ?: docClock) else docClock
 
+    /** Item 120: top of the lock canvas: below the status bar and the notch (+ gap). */
+    private fun loxyCanvasTop(): Float =
+        max(context.getSafeStatusBarHeight(), com.loxy.common.LoxyCanvasRenderer.canvasTop(this))
+            .toFloat()
+
     /** {cell width, cell height} of the editor grid on this screen (§2). */
     private fun cellSize(): FloatArray {
         val dm = resources.displayMetrics
-        val top = context.getSafeStatusBarHeight().toFloat()
+        val top = loxyCanvasTop()
         val bottom =
             rootWindowInsets?.getInsetsIgnoringVisibility(
                 android.view.WindowInsets.Type.navigationBars())?.bottom ?: 0
@@ -669,13 +674,15 @@ class LoxyClockView(
         if (doc != null) {
             // The editor's cells: the canvas is the screen between the status bar and the
             // navigation bar, 6 x 12 cells (§2).
-            val top = context.getSafeStatusBarHeight().toFloat()
+            val top = loxyCanvasTop()
             val bottomInset =
                 rootWindowInsets?.getInsetsIgnoringVisibility(
                     android.view.WindowInsets.Type.navigationBars())?.bottom ?: 0
             val cellH = (screenH - top - bottomInset) / com.loxy.common.LoxyCanvasLayout.ROWS
             val cellW = v.width.toFloat() / com.loxy.common.LoxyCanvasLayout.COLS
-            val want = top + (doc.row + doc.nudgeY) * cellH + (doc.h * cellH - height) / 2f
+            // Item 120: never above the canvas top (the notch strip).
+            val want = (top + (doc.row + doc.nudgeY) * cellH + (doc.h * cellH - height) / 2f)
+                .coerceAtLeast(top)
             val ty = want - natural
             if (abs(ty - translationY) > 0.5f) translationY = ty
             // Horizontal: the clock region is centred on the screen. Its Compose interop
@@ -693,7 +700,7 @@ class LoxyClockView(
                 POS_CENTER -> (screenH - h) / 2f
                 // Above the lock icon and the lock screen shortcuts.
                 POS_BOTTOM -> screenH * 0.78f - h
-                else -> context.getSafeStatusBarHeight() + 4 * density
+                else -> loxyCanvasTop() + 4 * density
             }
         val t = target - natural
         if (abs(t - translationY) > 0.5f) translationY = t
