@@ -599,16 +599,12 @@ class LoxyClockView(
             val want = top + (doc.row + doc.nudgeY) * cellH + (doc.h * cellH - height) / 2f
             val ty = want - natural
             if (abs(ty - translationY) > 0.5f) translationY = ty
-            var naturalLeft = 0f
-            var x: View = this
-            while (true) {
-                naturalLeft += x.left
-                val p = x.parent
-                if (p !is View) break
-                x = p
-            }
+            // Horizontal: the clock region is centred on the screen. Its Compose interop
+            // holder's View.left is not where Compose draws it (13 Nov: left 90, drawn at 40),
+            // so summing lefts put the clock 50 px left; the editor's place is an offset from
+            // the screen centre instead (item 111).
             val centre = (doc.col + doc.w / 2f + doc.nudgeX) * cellW
-            val tx = centre - (naturalLeft + width / 2f)
+            val tx = centre - v.width / 2f
             if (abs(tx - translationX) > 0.5f) translationX = tx
             updateStretch()
             return
