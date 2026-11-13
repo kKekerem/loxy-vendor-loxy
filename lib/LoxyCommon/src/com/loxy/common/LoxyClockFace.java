@@ -14,11 +14,15 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.os.Build;
+import android.util.Log;
 
 import org.json.JSONObject;
 
+import java.nio.ByteBuffer;
 import java.util.Calendar;
 import java.util.Locale;
 
@@ -26,9 +30,10 @@ import java.util.Locale;
  * The Loxy clock, redrawn from scratch (LOXY_SAAT_TASARIMI.md): one drawer for the editor's
  * preview and the lock screen, four faces from one design language, the AOD look derived by
  * the face itself. The numerals are Roboto Flex at its own axes (weight, width, figure height
- * YTFI, optical size), never stretched. Glass is a milky veil over the very blurred wallpaper
- * with a sharp light edge and an inner shade; nothing bends the wallpaper (the old refraction
- * made the numerals muddy).
+ * YTFI, optical size), never stretched. Glass is a real glass body (item 117): every numeral is
+ * a clear rod that bends the sharp wallpaper behind it where it is on the screen right now, with
+ * Fresnel rims, a highlight that follows the tilt and a light shadow. Without RuntimeShader or the
+ * sharp wallpaper it falls back to a milky veil over the blurred wallpaper.
  */
 public final class LoxyClockFace {
 
@@ -96,6 +101,17 @@ public final class LoxyClockFace {
         public float lightAngle = (float) Math.toRadians(-125);
         /** True when the wallpaper is light (dark veil, dark ink). */
         public boolean lightWallpaper;
+        /** The sharp wallpaper the glass body bends (item 117); null = the milky glass. */
+        public Bitmap sharpWallpaper;
+        /**
+         * Wallpaper bitmap pixels -> screen pixels as the wallpaper is drawn at this frame (tilt
+         * slide included); null = the bitmap stretched over screenW x screenH.
+         */
+        public Matrix sharpToScreen;
+        public Matrix blurToScreen;
+        /** The viewer's tilt -1..1 (the wallpaper slide): what is behind shifts in the glass. */
+        public float tiltX;
+        public float tiltY;
     }
 
     private final Paint mText = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
@@ -107,6 +123,8 @@ public final class LoxyClockFace {
     private final Rect mBounds = new Rect();
     private final RectF mInk = new RectF();
     private String mFontKey = "";
+    /** What {@link #mPath} holds (text, size, box, font): the glass normals follow it. */
+    private String mPathKey = "";
 
     public LoxyClockFace() {
         mStroke.setStyle(Paint.Style.STROKE);
@@ -180,6 +198,7 @@ public final class LoxyClockFace {
             mPath.addPath(mLine);
         }
         float d = env.density;
+        mPathKey = String.join("|", lines) + "@" + size + "@" + box + "@" + align + "@" + mFontKey;
         if (aod) {
             drawAod(c, s, d);
             return;
@@ -221,8 +240,302 @@ public final class LoxyClockFace {
         mFill.clearShadowLayer();
     }
 
-    /** Milky glass over the very blurred wallpaper, a sharp light edge, an inner shade. */
+    // ------------------------------------------------------------------ real glass (item 117)
+
+    private static final String TAG = "LoxyClockFace";
+
+    /**
+     * One numeral pixel of the glass body. uN: slope (rg, -1..1 as 0..1) and height (b) of the
+     * rod; uSharp / uSoft: the wallpaper (sharp / blurred) in canvas space as it is on the screen.
+     */
+    private static final String GLASS_AGSL = String.join("\n",
+            "uniform shader uN;",
+            "uniform shader uSharp;",
+            "uniform shader uSoft;",
+            "uniform float uThick;",
+            "uniform float uDisp;",
+            "uniform float uFrost;",
+            "uniform float2 uView;",
+            "uniform float2 uLight;",
+            "uniform float uLift;",
+            "float3 behind(float2 q) {",
+            "    return mix(float3(uSharp.eval(q).rgb), float3(uSoft.eval(q).rgb), uFrost);",
+            "}",
+            "half4 main(float2 p) {",
+            "    float4 m = float4(uN.eval(p));",
+            "    float2 nxy = (m.rg - 0.5) * 2.0;",
+            "    float hgt = m.b;",
+            "    float nz = sqrt(max(1.0 - dot(nxy, nxy), 0.0));",
+            "    float3 N = float3(nxy, nz);",
+            // Snell (glass n = 1.5): the view ray bends towards the normal and lands on the
+            // picture inside the numeral; the rims magnify and shift what is behind.
+            "    float eta = 0.667;",
+            "    float k = 1.0 - eta * eta * (1.0 - nz * nz);",
+            "    float3 T = float3(0.0, 0.0, -eta) + (eta * nz - sqrt(max(k, 0.0))) * N;",
+            "    float depth = uThick * (0.35 + 0.65 * hgt);",
+            "    float2 off = T.xy / max(-T.z, 0.3) * depth + uView * depth * 0.6;",
+            "    float3 col = float3(behind(p + off * (1.0 + uDisp)).r, behind(p + off).g,",
+            "            behind(p + off * (1.0 - uDisp)).b);",
+            // Fresnel: steep rims reflect more than they let through.
+            "    float fres = 0.04 + 0.96 * pow(1.0 - nz, 5.0);",
+            "    float3 refl = float3(uSoft.eval(p - nxy * uThick * 2.0).rgb) * 1.12 + 0.08;",
+            "    col = mix(col, refl, min(fres * 0.9, 1.0));",
+            // Light: sharp highlight on the bevels facing it, a soft sheen, and the light that
+            // went through coming out on the far rim.
+            "    float3 L = normalize(float3(uLight, 0.8));",
+            "    float3 H = normalize(L + float3(0.0, 0.0, 1.0));",
+            "    float nh = max(dot(N, H), 0.0);",
+            "    float spec = pow(nh, 90.0) * 0.85 + pow(nh, 14.0) * 0.07;",
+            "    float rim = pow(max(dot(nxy, -uLight), 0.0), 2.0) * (1.0 - nz) * 0.25;",
+            "    col += float3(spec + rim);",
+            "    col = col * (1.0 - uLift) + uLift;",
+            "    return half4(float4(clamp(col, 0.0, 1.0), 1.0));",
+            "}");
+
+    private RuntimeShader mGlassProgram;
+    private boolean mGlassFailed;
+    private final Paint mGlass = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** Slope and height of the rods at {@link #mNormalsScale} of canvas pixels. */
+    private Bitmap mNormals;
+    private String mNormalsKey = "";
+    private float mNormalsLeft;
+    private float mNormalsTop;
+    private float mNormalsScale = 1f;
+    /** Radius of the rods' round profile, canvas pixels. */
+    private float mBevel;
+    private final Matrix mGlassM = new Matrix();
+
+    private RuntimeShader glassProgram() {
+        if (mGlassFailed || Build.VERSION.SDK_INT < 33) return null;
+        if (mGlassProgram == null) {
+            try {
+                mGlassProgram = new RuntimeShader(GLASS_AGSL);
+            } catch (RuntimeException e) {
+                mGlassFailed = true;
+                Log.w(TAG, "Glass body shader unavailable, milky glass", e);
+                return null;
+            }
+        }
+        return mGlassProgram;
+    }
+
+    /** The glass clock: the real glass body, or the milky veil when it cannot be drawn. */
     private void drawGlass(Canvas c, Style s, Env env, float d) {
+        if (!drawGlassBody(c, s, env, d)) drawMilkyGlass(c, s, env, d);
+    }
+
+    private boolean drawGlassBody(Canvas c, Style s, Env env, float d) {
+        Bitmap sharp = env.sharpWallpaper;
+        if (sharp == null || sharp.isRecycled() || !c.isHardwareAccelerated()) return false;
+        RuntimeShader rs = glassProgram();
+        if (rs == null || !ensureNormals(d)) return false;
+        Bitmap soft = env.blurredWallpaper;
+        Matrix softM = env.blurToScreen;
+        if (soft == null || soft.isRecycled()) {
+            soft = sharp;
+            softM = env.sharpToScreen;
+        }
+        mGlassM.setScale(1f / mNormalsScale, 1f / mNormalsScale);
+        mGlassM.postTranslate(mNormalsLeft, mNormalsTop);
+        BitmapShader normals = new BitmapShader(mNormals, Shader.TileMode.CLAMP,
+                Shader.TileMode.CLAMP);
+        normals.setLocalMatrix(mGlassM);
+        normals.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
+        rs.setInputShader("uN", normals);
+        rs.setInputShader("uSharp", wallShader(sharp, env.sharpToScreen, env));
+        rs.setInputShader("uSoft", wallShader(soft, softM, env));
+        // "Tül" 0.2..0.7: clear .. frosted glass.
+        float frost = Math.max(0f, Math.min(0.6f, (s.veil - 0.2f) * 1.2f));
+        float lx = (float) Math.cos(env.lightAngle);
+        float ly = (float) Math.sin(env.lightAngle);
+        rs.setFloatUniform("uThick", mBevel * 0.9f);
+        rs.setFloatUniform("uDisp", 0.07f);
+        rs.setFloatUniform("uFrost", frost);
+        rs.setFloatUniform("uView", env.tiltX, env.tiltY);
+        rs.setFloatUniform("uLight", lx, ly);
+        rs.setFloatUniform("uLift", env.lightWallpaper ? 0f : 0.02f + frost * 0.1f);
+
+        // A light shadow away from the light: glass lets most of the light through.
+        mFill.setShader(null);
+        mFill.setColor(0x1F000000);
+        mFill.setShadowLayer(16f * d, -lx * 5f * d, -ly * 5f * d, 0x30000000);
+        c.drawPath(mPath, mFill);
+        mFill.clearShadowLayer();
+        // The body.
+        mGlass.setShader(rs);
+        c.drawPath(mPath, mGlass);
+        mGlass.setShader(null);
+        // A hairline edge, bright towards the light.
+        RectF b = new RectF();
+        mPath.computeBounds(b, true);
+        float r = Math.max(b.width(), b.height()) / 2f;
+        mStroke.setShader(new LinearGradient(b.centerX() + lx * r, b.centerY() + ly * r,
+                b.centerX() - lx * r, b.centerY() - ly * r,
+                new int[] {0xB3FFFFFF, 0x33FFFFFF, 0x0DFFFFFF}, new float[] {0f, 0.45f, 1f},
+                Shader.TileMode.CLAMP));
+        mStroke.setStrokeWidth(0.9f * d);
+        c.drawPath(mPath, mStroke);
+        mStroke.setShader(null);
+        return true;
+    }
+
+    /** A wallpaper bitmap mapped into the canvas: bitmap -> screen -> canvas origin. */
+    private static BitmapShader wallShader(Bitmap b, Matrix toScreen, Env env) {
+        Matrix m = new Matrix();
+        if (toScreen != null) {
+            m.set(toScreen);
+        } else {
+            m.setScale(env.screenW / (float) b.getWidth(), env.screenH / (float) b.getHeight());
+        }
+        m.postTranslate(-env.screenX, -env.screenY);
+        BitmapShader sh = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        sh.setLocalMatrix(m);
+        sh.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
+        return sh;
+    }
+
+    /**
+     * The rods' slope and height for the current {@link #mPath}: the distance to the numeral's
+     * edge (chamfer), a round profile over it, smoothed, as an opaque bitmap (r, g = slope, b =
+     * height). Built only when the path changes (each minute).
+     */
+    private boolean ensureNormals(float d) {
+        if (mNormals != null && !mNormals.isRecycled() && mPathKey.equals(mNormalsKey)) {
+            return true;
+        }
+        if (mNormals != null) mNormals.recycle();
+        mNormals = null;
+        mNormalsKey = "";
+        RectF pb = new RectF();
+        mPath.computeBounds(pb, true);
+        if (pb.isEmpty()) return false;
+        float area = (pb.width() + 4f) * (pb.height() + 4f);
+        float q = area > 250_000f ? 0.5f : 1f;
+        float left = (float) Math.floor(pb.left) - 2f;
+        float top = (float) Math.floor(pb.top) - 2f;
+        int w = (int) Math.ceil((pb.right + 2f - left) * q);
+        int h = (int) Math.ceil((pb.bottom + 2f - top) * q);
+        if (w <= 2 || h <= 2 || (long) w * h > 2_000_000L) return false;
+        try {
+            Bitmap mask = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8);
+            Canvas mc = new Canvas(mask);
+            mc.scale(q, q);
+            mc.translate(-left, -top);
+            Paint mp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            mp.setColor(Color.WHITE);
+            mc.drawPath(mPath, mp);
+            int stride = mask.getRowBytes();
+            ByteBuffer buf = ByteBuffer.allocate(stride * h);
+            mask.copyPixelsToBuffer(buf);
+            mask.recycle();
+            byte[] cov = buf.array();
+            int n = w * h;
+            float[] dist = new float[n];
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    dist[y * w + x] = (cov[y * stride + x] & 0xFF) >= 128 ? 1e6f : 0f;
+                }
+            }
+            final float diag = 1.4142135f;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int i = y * w + x;
+                    float v = dist[i];
+                    if (v == 0f) continue;
+                    if (x > 0) v = Math.min(v, dist[i - 1] + 1f);
+                    if (y > 0) {
+                        v = Math.min(v, dist[i - w] + 1f);
+                        if (x > 0) v = Math.min(v, dist[i - w - 1] + diag);
+                        if (x < w - 1) v = Math.min(v, dist[i - w + 1] + diag);
+                    }
+                    dist[i] = v;
+                }
+            }
+            float max = 0f;
+            for (int y = h - 1; y >= 0; y--) {
+                for (int x = w - 1; x >= 0; x--) {
+                    int i = y * w + x;
+                    float v = dist[i];
+                    if (v == 0f) continue;
+                    if (x < w - 1) v = Math.min(v, dist[i + 1] + 1f);
+                    if (y < h - 1) {
+                        v = Math.min(v, dist[i + w] + 1f);
+                        if (x < w - 1) v = Math.min(v, dist[i + w + 1] + diag);
+                        if (x > 0) v = Math.min(v, dist[i + w - 1] + diag);
+                    }
+                    dist[i] = v;
+                    if (v > max) max = v;
+                }
+            }
+            // Round profile over the half width of the strokes (a rod), in bitmap pixels.
+            float bevel = Math.max(2f * d * q, Math.min(max * 0.95f, 28f * d * q));
+            float[] hgt = new float[n];
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int i = y * w + x;
+                    float c = (cov[y * stride + x] & 0xFF) / 255f;
+                    float de = (dist[i] > 0f ? dist[i] - 1f : 0f) + c;
+                    float o = 1f - Math.min(1f, de / bevel);
+                    hgt[i] = (float) Math.sqrt(Math.max(0f, 1f - o * o));
+                }
+            }
+            float[] tmp = new float[n];
+            box3(hgt, tmp, w, h);
+            box3(hgt, tmp, w, h);
+            int[] px = new int[n];
+            for (int y = 0; y < h; y++) {
+                int y0 = Math.max(0, y - 1);
+                int y1 = Math.min(h - 1, y + 1);
+                for (int x = 0; x < w; x++) {
+                    int x0 = Math.max(0, x - 1);
+                    int x1 = Math.min(w - 1, x + 1);
+                    // Slope per bevel radius; the normal leans outwards (downhill).
+                    float gx = (hgt[y * w + x1] - hgt[y * w + x0]) / Math.max(1, x1 - x0) * bevel;
+                    float gy = (hgt[y1 * w + x] - hgt[y0 * w + x]) / Math.max(1, y1 - y0) * bevel;
+                    float nz = (float) (1.0 / Math.sqrt(1.0 + gx * gx + gy * gy));
+                    int r = Math.round(127.5f - 127.5f * gx * nz);
+                    int g = Math.round(127.5f - 127.5f * gy * nz);
+                    int bl = Math.round(255f * hgt[y * w + x]);
+                    px[y * w + x] = 0xFF000000 | (clamp(r, 0, 255) << 16)
+                            | (clamp(g, 0, 255) << 8) | clamp(bl, 0, 255);
+                }
+            }
+            mNormals = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+            mNormalsLeft = left;
+            mNormalsTop = top;
+            mNormalsScale = q;
+            mBevel = bevel / q;
+            mNormalsKey = mPathKey;
+            return true;
+        } catch (OutOfMemoryError | RuntimeException e) {
+            Log.w(TAG, "Glass normals failed, milky glass", e);
+            mNormals = null;
+            return false;
+        }
+    }
+
+    /** 3 x 3 box blur in place (separable, edges clamped). */
+    private static void box3(float[] a, float[] tmp, int w, int h) {
+        for (int y = 0; y < h; y++) {
+            int row = y * w;
+            for (int x = 0; x < w; x++) {
+                float l = a[row + Math.max(0, x - 1)];
+                float r = a[row + Math.min(w - 1, x + 1)];
+                tmp[row + x] = (l + a[row + x] + r) / 3f;
+            }
+        }
+        for (int y = 0; y < h; y++) {
+            int up = Math.max(0, y - 1) * w;
+            int dn = Math.min(h - 1, y + 1) * w;
+            int row = y * w;
+            for (int x = 0; x < w; x++) {
+                a[row + x] = (tmp[up + x] + tmp[row + x] + tmp[dn + x]) / 3f;
+            }
+        }
+    }
+
+    /** Milky glass over the very blurred wallpaper (fallback without the glass body). */
+    private void drawMilkyGlass(Canvas c, Style s, Env env, float d) {
         // Soft shadow under the numerals.
         mFill.setShader(null);
         mFill.setColor(0x2E000000);

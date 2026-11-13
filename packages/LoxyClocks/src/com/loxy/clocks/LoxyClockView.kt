@@ -165,6 +165,7 @@ class LoxyClockView(
         }
 
     private fun updateTilt() {
+        updateGlassMotion()
         // Only the classic glass numerals use the light; the document clock face does not
         // (its tilt listener redrew the lock screen ~25 times a second for nothing, item 112).
         val want = isAttachedToWindow && large && style == LoxyClockStyle.GLASS && glass &&
@@ -225,6 +226,51 @@ class LoxyClockView(
     private val faceEnv = com.loxy.common.LoxyClockFace.Env()
     private val faceBox = android.graphics.RectF()
     private val screenLoc = IntArray(2)
+    private val sharpToScreen = Matrix()
+    private val blurToScreen = Matrix()
+
+    // Item 117: the glass body follows what is behind it. The wallpaper's tilt slide
+    // (LoxyWallMotion) and the clock's own place on the screen redraw it, at most every
+    // GLASS_FRAME_MS (each clock frame redraws the whole notification shade window).
+    private var glassMotionOn = false
+    private var glassVto: ViewTreeObserver? = null
+    private val glassLoc = IntArray(2)
+    private val probeLoc = IntArray(2)
+    private var lastGlassDraw = 0L
+    private val glassRedraw = Runnable {
+        lastGlassDraw = android.os.SystemClock.uptimeMillis()
+        invalidate()
+    }
+    private val glassMotion = Runnable { glassInvalidate() }
+    private val glassProbe = ViewTreeObserver.OnPreDrawListener {
+        getLocationOnScreen(probeLoc)
+        if (probeLoc[0] != glassLoc[0] || probeLoc[1] != glassLoc[1]) glassInvalidate()
+        true
+    }
+
+    private fun glassInvalidate() {
+        val wait = GLASS_FRAME_MS - (android.os.SystemClock.uptimeMillis() - lastGlassDraw)
+        removeCallbacks(glassRedraw)
+        if (wait <= 0) glassRedraw.run() else postDelayed(glassRedraw, wait)
+    }
+
+    private fun updateGlassMotion() {
+        val e = faceElement()
+        val want = isAttachedToWindow && large && doze == 0f && windowVisibility == VISIBLE &&
+            e != null && com.loxy.common.LoxyClockFace.Style.fromProps(e.props).face ==
+                com.loxy.common.LoxyClockFace.GLASS
+        if (want == glassMotionOn) return
+        glassMotionOn = want
+        if (want) {
+            com.loxy.common.LoxyWallMotion.addListener(glassMotion)
+            glassVto = viewTreeObserver.also { it.addOnPreDrawListener(glassProbe) }
+        } else {
+            com.loxy.common.LoxyWallMotion.removeListener(glassMotion)
+            glassVto?.takeIf { it.isAlive }?.removeOnPreDrawListener(glassProbe)
+            glassVto = null
+            removeCallbacks(glassRedraw)
+        }
+    }
 
     /** The editor's clock element for the current state (AOD canvas while dozing). */
     private fun faceElement() = if (doze > 0.5f) (docClockAod ?: docClock) else docClock
@@ -258,6 +304,28 @@ class LoxyClockView(
         faceEnv.screenY = screenLoc[1].toFloat()
         faceEnv.screenW = st?.screenW ?: dm.widthPixels
         faceEnv.screenH = st?.screenH ?: dm.heightPixels
+        // Item 117: the glass body bends the sharp wallpaper as it is drawn at this frame
+        // (ImageWallpaper's tilt slide), not a picture of where the clock once was.
+        if (st != null && !st.sharp.isRecycled && !st.blur.isRecycled) {
+            LoxyGlassBackdrop.pictureToScreen(st.sharp.width, st.sharp.height, st.screenW,
+                st.screenH, sharpToScreen, st.zoom)
+            com.loxy.common.LoxyWallMotion.apply(sharpToScreen)
+            LoxyGlassBackdrop.pictureToScreen(st.blur.width, st.blur.height, st.screenW,
+                st.screenH, blurToScreen, st.zoom)
+            com.loxy.common.LoxyWallMotion.apply(blurToScreen)
+            faceEnv.sharpWallpaper = st.sharp
+            faceEnv.sharpToScreen = sharpToScreen
+            faceEnv.blurToScreen = blurToScreen
+        } else {
+            faceEnv.sharpWallpaper = null
+            faceEnv.sharpToScreen = null
+            faceEnv.blurToScreen = null
+        }
+        faceEnv.tiltX = com.loxy.common.LoxyWallMotion.tiltX()
+        faceEnv.tiltY = com.loxy.common.LoxyWallMotion.tiltY()
+        faceEnv.lightAngle = LIGHT_BASE + faceEnv.tiltX * 0.35f
+        glassLoc[0] = screenLoc[0]
+        glassLoc[1] = screenLoc[1]
         val style = com.loxy.common.LoxyClockFace.Style.fromProps(e.props)
         clockFace.draw(canvas, faceBox, System.currentTimeMillis(), style, faceEnv, e.align)
         // Seconds tick on the lock screen only; otherwise the host's minute tick redraws.
@@ -941,6 +1009,10 @@ class LoxyClockView(
         private const val AOD_SCALE = 0.9f
         /** Light moves smaller than this (unit vector) are sensor noise (item 112). */
         private const val LIGHT_DEAD_BAND = 0.03f
+        /** Glass body redraws for the wallpaper slide / own movement: ~30 a second at most. */
+        private const val GLASS_FRAME_MS = 33L
+        /** The glass light from the top left (-125 degrees), turned a little by the tilt. */
+        private const val LIGHT_BASE = -2.1816616f
         /** The glass clock on the AOD: a little fainter than on the lock screen. */
         private const val AOD_GLASS_ALPHA = 0.8f
         private const val ENTER_SCALE = 0.86f
