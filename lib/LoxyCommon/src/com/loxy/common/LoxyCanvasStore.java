@@ -54,6 +54,48 @@ public final class LoxyCanvasStore {
     }
 
     /**
+     * Writes what SystemUI still reads from the old keys: the first lock screen clock's face
+     * (loxy_clock_style + lock_screen_custom_clock_face, as ClockRegistry reads it) and depth,
+     * and the notification look. Only keys that differ are written. The document is the one
+     * place these are set (LOXY_YAPILACAKLAR_1111.md item 105).
+     */
+    public static void mirrorLegacy(ContentResolver cr, LoxyCanvasLayout l) {
+        try {
+            LoxyCanvasLayout.Element clock = first(l, LoxyCanvasLayout.LOCK,
+                    LoxyCanvasLayout.CLOCK);
+            LoxyCanvasLayout.Element notif = first(l, LoxyCanvasLayout.LOCK,
+                    LoxyCanvasLayout.NOTIFICATIONS);
+            String face = clock != null ? clock.props.optString("face", "") : "";
+            if (!face.isEmpty() && !face.equals(Settings.Secure.getString(cr,
+                    LoxyKeys.CLOCK_STYLE))) {
+                Settings.Secure.putString(cr, LoxyKeys.CLOCK_STYLE, face);
+                JSONObject json = new JSONObject();
+                json.put("clockId", face);
+                json.put("_applied_timestamp", System.currentTimeMillis());
+                Settings.Secure.putString(cr, CLOCK_FACE_KEY, json.toString());
+                Log.i(TAG, "Lock screen face from the document: " + face);
+            }
+            if (clock != null && clock.props.has("depth")) {
+                int depth = clock.props.optBoolean("depth", true) ? 1 : 0;
+                if (LoxyKeys.getInt(cr, LoxyKeys.CLOCK_DEPTH, -1) != depth) {
+                    Settings.Secure.putInt(cr, LoxyKeys.CLOCK_DEPTH, depth);
+                }
+            }
+            String mode = notif != null ? notif.props.optString("mode", "") : "";
+            if (!mode.isEmpty()) {
+                String legacy = "icons".equals(mode) ? "compact" : mode;
+                if (!legacy.equals(Settings.Secure.getString(cr, LoxyKeys.LOCK_NOTIF_MODE))) {
+                    Settings.Secure.putString(cr, LoxyKeys.LOCK_NOTIF_MODE, legacy);
+                }
+            }
+        } catch (JSONException | RuntimeException e) {
+            Log.w(TAG, "Old keys not written", e);
+        }
+    }
+
+    private static final String CLOCK_FACE_KEY = "lock_screen_custom_clock_face";
+
+    /**
      * The first document, built once from the settings the editor replaces (§10): the clock
      * keys, the LED animation, the two lock shortcuts and the notification look. No template.
      */
