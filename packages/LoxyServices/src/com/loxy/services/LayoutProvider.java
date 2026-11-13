@@ -9,6 +9,7 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
+import android.os.Binder;
 import android.os.Bundle;
 import android.util.AtomicFile;
 import android.util.Log;
@@ -48,6 +49,16 @@ public class LayoutProvider extends ContentProvider {
         if (legacy.exists() && !legacy.delete()) {
             Log.w(TAG, "Cannot remove the legacy " + legacy);
         }
+        // The keys SystemUI reads follow the document (item 105): a face picked while the
+        // 12 Nov save bug dropped the document stayed on the phone, the editor showed another.
+        new Thread(() -> {
+            String json;
+            synchronized (mLock) {
+                json = current();
+            }
+            LoxyCanvasStore.mirrorLegacy(getContext().getContentResolver(),
+                    LoxyCanvasLayout.parse(json));
+        }, "LoxyLayoutMirror").start();
         return true;
     }
 
@@ -62,6 +73,14 @@ public class LayoutProvider extends ContentProvider {
                 String json = LoxyCanvasLayout.parse(arg).toJson();
                 if (!write(json)) throw new IllegalStateException("layout not written");
                 out.putString(LoxyCanvasStore.EXTRA_JSON, json);
+                // Before the change notice, so observers find the clock face already set.
+                long token = Binder.clearCallingIdentity();
+                try {
+                    LoxyCanvasStore.mirrorLegacy(getContext().getContentResolver(),
+                            LoxyCanvasLayout.parse(json));
+                } finally {
+                    Binder.restoreCallingIdentity(token);
+                }
                 getContext().getContentResolver().notifyChange(LoxyCanvasStore.URI, null);
             } else {
                 throw new IllegalArgumentException("unknown method " + method);
