@@ -137,6 +137,8 @@ class LoxyClockView(
         invalidate()
     }
     private var tiltOn = false
+    private var lightTargetX = LoxyGlassNumerals.DEFAULT_LIGHT_X
+    private var lightTargetY = LoxyGlassNumerals.DEFAULT_LIGHT_Y
     private val tiltListener =
         object : SensorEventListener {
             override fun onSensorChanged(e: SensorEvent) {
@@ -149,6 +151,12 @@ class LoxyClockView(
                 if (len < 0.001f) return
                 x /= len
                 y /= len
+                // Sensor noise of a phone lying still must not keep the springs (and the whole
+                // lock screen) redrawing: small moves of the light are ignored (item 112).
+                if (abs(x - lightTargetX) < LIGHT_DEAD_BAND &&
+                    abs(y - lightTargetY) < LIGHT_DEAD_BAND) return
+                lightTargetX = x
+                lightTargetY = y
                 lightX.animateTo(x)
                 lightY.animateTo(y)
             }
@@ -157,8 +165,10 @@ class LoxyClockView(
         }
 
     private fun updateTilt() {
+        // Only the classic glass numerals use the light; the document clock face does not
+        // (its tilt listener redrew the lock screen ~25 times a second for nothing, item 112).
         val want = isAttachedToWindow && large && style == LoxyClockStyle.GLASS && glass &&
-            doze == 0f && windowVisibility == VISIBLE
+            doze == 0f && windowVisibility == VISIBLE && faceElement() == null
         if (want == tiltOn) return
         val sm = context.getSystemService(SensorManager::class.java) ?: return
         if (want) {
@@ -205,6 +215,7 @@ class LoxyClockView(
                 docClock = e
                 docClockAod = a
                 reload()
+                updateTilt()
             }
         }
     }
@@ -928,6 +939,8 @@ class LoxyClockView(
         const val AOD_DIM_WALLPAPER = "dim_wallpaper"
         /** Clock size in the AOD and where it grows in from (see [zoom]). */
         private const val AOD_SCALE = 0.9f
+        /** Light moves smaller than this (unit vector) are sensor noise (item 112). */
+        private const val LIGHT_DEAD_BAND = 0.03f
         /** The glass clock on the AOD: a little fainter than on the lock screen. */
         private const val AOD_GLASS_ALPHA = 0.8f
         private const val ENTER_SCALE = 0.86f
