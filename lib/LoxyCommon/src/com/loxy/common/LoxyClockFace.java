@@ -105,6 +105,7 @@ public final class LoxyClockFace {
     private final Path mLine = new Path();
     private final Matrix mMatrix = new Matrix();
     private final Rect mBounds = new Rect();
+    private final RectF mInk = new RectF();
     private String mFontKey = "";
 
     public LoxyClockFace() {
@@ -162,6 +163,20 @@ public final class LoxyClockFace {
             float baseline = box.top + lineH * i + (lineH + mBounds.height()) / 2f
                     - mBounds.bottom;
             mText.getTextPath(lines[i], 0, lines[i].length(), x, baseline, mLine);
+            // Place the line by its ink, not its advance: the time fills the box, and unequal
+            // side bearings put the numerals left of the middle (item 111).
+            mLine.computeBounds(mInk, true);
+            if (!mInk.isEmpty()) {
+                float dx;
+                if ("start".equals(align)) {
+                    dx = box.left - mInk.left;
+                } else if ("end".equals(align)) {
+                    dx = box.right - mInk.right;
+                } else {
+                    dx = box.centerX() - mInk.centerX();
+                }
+                mLine.offset(dx, 0f);
+            }
             mPath.addPath(mLine);
         }
         float d = env.density;
