@@ -65,7 +65,9 @@ public final class LoxyCanvasStore {
                     LoxyCanvasLayout.CLOCK);
             LoxyCanvasLayout.Element notif = first(l, LoxyCanvasLayout.LOCK,
                     LoxyCanvasLayout.NOTIFICATIONS);
-            String face = clock != null ? clock.props.optString("face", "") : "";
+            // Item 116: the Loxy clock while the document has a clock (its look is the
+            // document's); an old face id must not choose another clock past the editor.
+            String face = clock != null ? "LOXY_GLASS" : "";
             if (!face.isEmpty() && !face.equals(Settings.Secure.getString(cr,
                     LoxyKeys.CLOCK_STYLE))) {
                 Settings.Secure.putString(cr, LoxyKeys.CLOCK_STYLE, face);
