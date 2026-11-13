@@ -789,6 +789,14 @@ class LoxyClockView(
         for (l in ls) widest = max(widest, textPaint.measureText(l))
         val room = width - 2 * (if (position == POS_LEFT) sideMargin else pad)
         if (widest > room && room > 0f) textPaint.textSize = textPaint.textSize * room / widest
+        if (!large) {
+            // The small clock (the notification shade's Clock.Small box) also fits the height of
+            // its box: centred, it must never rise into the header and under the notch (item 108).
+            val fit = textPaint.fontMetrics
+            val need = (fit.descent - fit.ascent) * ls.size
+            val roomH = height - 2 * pad
+            if (need > roomH && roomH > 0f) textPaint.textSize = textPaint.textSize * roomH / need
+        }
         val fm = textPaint.fontMetrics
         val lineH = fm.descent - fm.ascent
         val totalH = lineH * ls.size
