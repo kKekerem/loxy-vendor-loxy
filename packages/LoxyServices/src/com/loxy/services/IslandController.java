@@ -1319,12 +1319,12 @@ final class IslandController implements LiveActivityListener.Callback,
             return mStage;
         }
 
-        // Only the capsule (and the split bubble) is touchable while idle: the status bar, the
-        // shade pull-down and apps receive touches normally. Open stages take the whole window
-        // (tap outside closes).
+        // Only the capsule (and the split bubble) is touchable while idle or half open: the
+        // status bar, the shade pull-down and apps (games) receive every other touch. Only the
+        // full stage (opened on purpose, with the scrim) takes the whole window (item 130).
         private final ViewTreeObserver.OnComputeInternalInsetsListener mInsets = info -> {
             info.setTouchableInsets(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION);
-            if (mStage > STAGE_IDLE) {
+            if (mStage == STAGE_FULL) {
                 info.touchableRegion.set(0, 0, getWidth(), getHeight());
             } else if (mRect.width() > 2) {
                 info.touchableRegion.set(Math.round(mRect.left), Math.round(mRect.top),
@@ -1686,12 +1686,15 @@ final class IslandController implements LiveActivityListener.Callback,
             }
         }
 
-        /** Open stages take focus so Back reaches the capsule; idle never does. */
+        /**
+         * Only the full stage (modal, with the scrim) takes focus so Back reaches the capsule.
+         * Idle and half open never do: a game in front keeps its focus and touches (item 130).
+         */
         private void updateWindowFocus() {
             WindowManager.LayoutParams lp = mLp;
             if (lp == null || !isAttachedToWindow() || mView != this) return;
             int flags = lp.flags;
-            if (mStage != STAGE_IDLE) {
+            if (mStage == STAGE_FULL) {
                 // Focusable for Back, but never an input method target.
                 flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
                 flags |= WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
@@ -1707,7 +1710,12 @@ final class IslandController implements LiveActivityListener.Callback,
                     Log.w(TAG, "Unable to update the capsule window", e);
                 }
             }
-            if (mStage != STAGE_IDLE) requestFocus();
+            if (mStage == STAGE_FULL) requestFocus();
+        }
+
+        /** Item 130: half open by the user (not a notification popup, which times out). */
+        private boolean isUserOpenedHalf() {
+            return mStage == STAGE_HALF && !(mTransient != null && mC == mTransient);
         }
 
         // ----------------------------------------------------------- geometry
@@ -1969,7 +1977,9 @@ final class IslandController implements LiveActivityListener.Callback,
         protected void onMeasure(int wSpec, int hSpec) {
             int width = MeasureSpec.getSize(wSpec);
             int height;
-            if (mStage != STAGE_IDLE || mScrim.value() > 0.01f) {
+            // Item 130: only the full stage (scrim) needs the whole screen; half open stays
+            // as tall as the capsule so the window covers nothing else.
+            if (mStage == STAGE_FULL || mScrim.value() > 0.01f) {
                 height = screenH();
             } else {
                 // Headroom for the spring overshoot so the capsule is never clipped mid-motion.
@@ -2094,7 +2104,8 @@ final class IslandController implements LiveActivityListener.Callback,
         @Override
         public boolean dispatchKeyEvent(KeyEvent e) {
             if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && mStage != STAGE_IDLE) {
-                if (e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()) collapseOneStage();
+                // Item 130: Back closes the island, not one stage (half open has no focus).
+                if (e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()) setStage(STAGE_IDLE);
                 return true;
             }
             return super.dispatchKeyEvent(e);
@@ -2127,7 +2138,9 @@ final class IslandController implements LiveActivityListener.Callback,
             float y = e.getY();
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_OUTSIDE:
-                    if (mStage != STAGE_IDLE) collapseOneStage();
+                    // Item 130: the touch itself goes to the app below. It closes what the user
+                    // opened; a notification popup keeps its time.
+                    if (mStage == STAGE_FULL || isUserOpenedHalf()) setStage(STAGE_IDLE);
                     return true;
                 case MotionEvent.ACTION_DOWN:
                     mDownX = x;
@@ -2167,7 +2180,8 @@ final class IslandController implements LiveActivityListener.Callback,
                     } else if (mRect.contains(x, y)) {
                         onCapsuleTap();
                     } else if (mStage != STAGE_IDLE) {
-                        collapseOneStage();
+                        // Item 130: a tap on the scrim closes the island completely.
+                        setStage(STAGE_IDLE);
                     }
                     return true;
                 }
