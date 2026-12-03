@@ -69,7 +69,7 @@ public final class LoxyKeys {
     public static final String LED_MATRIX_FLICKER = "loxy_led_flicker";   // 0/1
 
     // ---------------------------------------------------------------- charging & biometrics
-    public static final String CHARGE_ANIM = "loxy_charge_anim"; // energy|capsule|crystal|liquid|off
+    public static final String CHARGE_ANIM = "loxy_charge_anim"; // notch (default)|energy|capsule|crystal|liquid|wave|rings|bolt|off
     public static final String CHARGE_ENERGY_HEIGHT = "loxy_charge_height"; // 0..100 % of screen
     public static final String FP_ANIM = "loxy_fp_anim";
     public static final String UNLOCK_ANIM = "loxy_unlock_anim";          // zoom|slide

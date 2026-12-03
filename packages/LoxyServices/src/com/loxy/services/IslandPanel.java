@@ -633,6 +633,11 @@ final class IslandPanel {
             case IslandController.KIND_CHARGE:
                 setIcon(mIcon, R.drawable.ic_island_charging, mPositive);
                 showText(mText, percent(c.chargePct), mPositive);
+                // item 145: a green level bar, like iOS charging in the Dynamic Island
+                show(mLevel, true);
+                mLevel.setIndicatorColor(mPositive);
+                mLevel.setTrackColor(mControl);
+                mLevel.setProgressCompat(Math.round(Math.max(0, c.chargePct) * 10f), true);
                 break;
             case IslandController.KIND_BATTERY_LOW:
                 setIcon(mIcon, R.drawable.ic_island_battery_alert, mNegative);
