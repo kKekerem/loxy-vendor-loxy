@@ -1,0 +1,13 @@
+// Loxy Galeri (item 153): prototype gallery of the Loxy UI library; adb-installed for review, not in the product.
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+android_app {
+    name: "LoxyGallery",
+    srcs: ["src/**/*.java"],
+    sdk_version: "current",
+    min_sdk_version: "31",
+    static_libs: ["LoxyCommon"],
+    product_specific: true,
+}
