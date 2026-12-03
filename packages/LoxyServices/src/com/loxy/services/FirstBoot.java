@@ -73,7 +73,7 @@ final class FirstBoot {
         putIfMissing(cr, LoxyKeys.ROOT_ENABLED, "0");
         putIfMissing(cr, LoxyKeys.ROOT_AUTOGRANT, "0");
         putIfMissing(cr, LoxyKeys.FP_ANIM, "pressure_ripple");
-        putIfMissing(cr, LoxyKeys.CHARGE_ANIM, "notch");   // item 144
+        putIfMissing(cr, LoxyKeys.CHARGE_ANIM, "energy");
         putIfMissing(cr, LoxyKeys.PBA_MS, "500");
         putIfMissing(cr, LoxyKeys.BOOT_FLOW, "stable");
         putIfMissing(cr, LoxyKeys.QUALITY_MODE, "auto");
