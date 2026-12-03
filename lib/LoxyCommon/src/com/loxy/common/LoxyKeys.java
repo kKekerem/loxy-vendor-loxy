@@ -69,6 +69,10 @@ public final class LoxyKeys {
     public static final String LED_MATRIX_FLICKER = "loxy_led_flicker";   // 0/1
 
     // ---------------------------------------------------------------- charging & biometrics
+    /** Item 149 (3 Dec 2026): glass transparency 0 (fully tinted) .. 100 (ultra clear), default 70. */
+    public static final String GLASS_TRANSPARENCY = "loxy_glass_transparency";
+    /** Item 149: 1 = every material becomes opaque acrylic (accessibility). */
+    public static final String REDUCE_TRANSPARENCY = "loxy_reduce_transparency";
     public static final String CHARGE_ANIM = "loxy_charge_anim"; // energy (default)|notch (island only)|capsule|crystal|liquid|wave|rings|bolt|off
     public static final String CHARGE_ENERGY_HEIGHT = "loxy_charge_height"; // 0..100 % of screen
     public static final String FP_ANIM = "loxy_fp_anim";
