@@ -10,6 +10,7 @@ import android.graphics.Point;
 import android.os.Handler;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.provider.Settings;
 import android.util.Log;
 import android.view.Display;
 import android.view.IWindowManager;
@@ -23,6 +24,11 @@ import com.loxy.common.LoxyKeys;
  * stock AOSP). Resolution presets render at 1440/1080/720 px width (never
  * upscaling) and the density follows, so the chosen scale stays the same.
  * Uses the same forced size/density mechanism as AOSP's own settings.
+ *
+ * One setting, one place (15 Dec, item 243-20): the size itself is Android's own "Display size" slider
+ * (Settings > Display > Display size and text). This class keeps the percentage that slider picked
+ * ({@link LoxyKeys#UI_SCALE}, no longer shown anywhere) so a resolution change keeps the same size, and applies
+ * Loxy's first-boot 90 %.
  */
 final class ScaleController {
     private static final int MIN = 75;
@@ -30,6 +36,8 @@ final class ScaleController {
 
     private final Context mContext;
     private final Handler mHandler;
+    /** The density this class forced last (-1 none): its own write must not be read back as the user's. */
+    private int mWritten = -1;
 
     ScaleController(Context context, Handler handler) {
         mContext = context;
@@ -47,7 +55,60 @@ final class ScaleController {
                 LoxyKeys.uri(LoxyKeys.UI_SCALE), false, o, UserHandle.USER_ALL);
         mContext.getContentResolver().registerContentObserver(
                 LoxyKeys.uri(LoxyKeys.RESOLUTION), false, o, UserHandle.USER_ALL);
+        // Android's Display size slider: remember the percentage it chose
+        mContext.getContentResolver().registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.DISPLAY_DENSITY_FORCED), false,
+                new ContentObserver(mHandler) {
+                    @Override
+                    public void onChange(boolean selfChange) {
+                        follow();
+                    }
+                }, UserHandle.USER_ALL);
         apply();
+    }
+
+    /** Stores the percentage of the density the user set in Android's Display size slider. */
+    void follow() {
+        IWindowManager wm = WindowManagerGlobal.getWindowManagerService();
+        if (wm == null) return;
+        try {
+            final int display = Display.DEFAULT_DISPLAY;
+            int base = wm.getBaseDisplayDensity(display);
+            if (base <= 0 || base == mWritten) return;
+            float full = fullDensity(wm, display);
+            if (full <= 0f) return;
+            int pct = Math.max(MIN, Math.min(MAX, Math.round(base * 100f / full)));
+            if (pct != LoxyKeys.getInt(mContext.getContentResolver(), LoxyKeys.UI_SCALE,
+                    LoxyKeys.UI_SCALE_DEFAULT)) {
+                // the observer of UI_SCALE re-applies: same density, so nothing moves
+                mWritten = base;
+                Settings.Secure.putString(mContext.getContentResolver(), LoxyKeys.UI_SCALE,
+                        String.valueOf(pct));
+            }
+            Log.i(LoxyApp.TAG, "Display size " + base + " dpi = " + pct + "%");
+        } catch (RemoteException e) {
+            Log.w(LoxyApp.TAG, "Unable to read the display size", e);
+        }
+    }
+
+    /** The density of 100 % at the chosen resolution (the same formula as {@link #apply}). */
+    private float fullDensity(IWindowManager wm, int display) throws RemoteException {
+        Point initial = new Point();
+        wm.getInitialDisplaySize(display, initial);
+        int initialDensity = wm.getInitialDisplayDensity(display);
+        if (initialDensity <= 0 || initial.x <= 0) return -1f;
+        int nativeShort = Math.min(initial.x, initial.y);
+        String res = LoxyKeys.getString(mContext.getContentResolver(), LoxyKeys.RESOLUTION, "native");
+        int targetShort = nativeShort;
+        switch (res) {
+            case "qhd": targetShort = Math.min(nativeShort, 1440); break;
+            case "fhd": targetShort = Math.min(nativeShort, 1080); break;
+            case "hd": targetShort = Math.min(nativeShort, 720); break;
+            default: break;
+        }
+        int effective = initialDensity;
+        if (nativeShort >= 1000 && nativeShort <= 1440 && initialDensity < 380) effective = 420;
+        return effective * (targetShort / (float) nativeShort);
     }
 
     void apply() {
@@ -100,6 +161,7 @@ final class ScaleController {
                     wm.clearForcedDisplayDensityForUser(display, UserHandle.USER_CURRENT);
                 }
             } else if (base != target) {
+                mWritten = target;
                 wm.setForcedDisplayDensityForUser(display, target, UserHandle.USER_CURRENT);
             }
             Log.i(LoxyApp.TAG, "UI scale " + pct + "%, resolution " + res + " -> " + target

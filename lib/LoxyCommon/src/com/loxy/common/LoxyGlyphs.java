@@ -54,6 +54,74 @@ public final class LoxyGlyphs extends Drawable {
     public static final int PAGES = 31;
     public static final int EYEDROPPER = 32;
     public static final int AIRDROP = 33;
+    // second set (item 161): interface symbols, drawn in LoxyGlyphsExtra
+    public static final int CLOSE = 34;
+    public static final int BACK = 35;
+    public static final int CHEVRON_DOWN = 36;
+    public static final int CHEVRON_UP = 37;
+    public static final int UP_DOWN = 38;
+    public static final int MORE = 39;
+    public static final int SHARE = 40;
+    public static final int INFO = 41;
+    public static final int MINUS = 42;
+    public static final int TRASH = 43;
+    public static final int COMPOSE = 44;
+    public static final int FILTER = 45;
+    public static final int UNDO = 46;
+    public static final int REDO = 47;
+    public static final int STAR = 48;
+    public static final int STAR_FILL = 49;
+    public static final int HEART = 50;
+    public static final int FOLDER = 51;
+    public static final int CALENDAR = 52;
+    public static final int CLOCK = 53;
+    public static final int PERSON = 54;
+    public static final int MIC = 55;
+    public static final int ARROW_UP = 56;
+    public static final int LIST = 57;
+    public static final int PIN = 58;
+    public static final int BOOKMARK = 59;
+    public static final int COPY = 60;
+    public static final int LINK = 61;
+    public static final int LOCATION = 62;
+    public static final int HOME = 63;
+    public static final int PHOTO = 64;
+    public static final int DOWNLOAD = 65;
+    public static final int REFRESH = 66;
+    public static final int FLAG = 67;
+    public static final int ARCHIVE = 68;
+    public static final int MAIL = 69;
+    public static final int MESSAGE = 70;
+    public static final int PHONE = 71;
+    public static final int PAUSE = 72;
+    public static final int BELL_SLASH = 73;
+    public static final int EYE = 74;
+    public static final int EYE_SLASH = 75;
+    public static final int PENCIL = 76;
+    public static final int SCAN = 77;
+    public static final int GRID = 78;
+    public static final int ELLIPSIS_CIRCLE = 79;
+    public static final int FILTER_CIRCLE = 80;
+    public static final int CHECK_CIRCLE = 81;
+    public static final int XMARK_CIRCLE = 82;
+    public static final int PLUS_CIRCLE = 83;
+    public static final int MINUS_CIRCLE = 84;
+    public static final int WARNING = 85;
+    public static final int QUESTION = 86;
+    public static final int LIGHTBULB = 87;
+    public static final int MUSIC = 88;
+    public static final int GLOBE = 89;
+    public static final int KEYBOARD = 90;
+    public static final int SLIDERS = 91;
+    public static final int TAG = 92;
+    public static final int TEXT_FORMAT = 93;
+    public static final int SQUARE_DASHED = 94;
+    public static final int SIDEBAR = 95;
+    public static final int WAVEFORM = 96;
+    /** Speaker without waves (quiet end of a volume slider). */
+    public static final int SPEAKER_0 = 97;
+    /** Number of glyph ids. */
+    public static final int COUNT = 98;
 
     private final int mType;
     private final Paint mStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -62,6 +130,14 @@ public final class LoxyGlyphs extends Drawable {
     private final RectF mOval = new RectF();
     private int mColor = 0xFF000000;
     private int mAlpha = 255;
+    private float mWeight = 1.9f;
+
+    /** Stroke weight on the 24-unit grid (1.9 regular; 2.4 semibold, as Control Center symbols). */
+    public LoxyGlyphs setWeight(float weight) {
+        mWeight = weight;
+        invalidateSelf();
+        return this;
+    }
 
     public LoxyGlyphs(int type) {
         mType = type;
@@ -92,7 +168,7 @@ public final class LoxyGlyphs extends Drawable {
         int rgb = mColor & 0x00FFFFFF;
         mStroke.setColor(rgb | (a << 24));
         mFill.setColor(rgb | (a << 24));
-        mStroke.setStrokeWidth(1.9f);
+        mStroke.setStrokeWidth(mWeight);
         drawGlyph(c);
         c.restoreToCount(save);
     }
@@ -104,7 +180,7 @@ public final class LoxyGlyphs extends Drawable {
 
     private void roundRect(Canvas c, float l, float t, float r, float b, float rad, Paint p) {
         mOval.set(l, t, r, b);
-        c.drawRoundRect(mOval, rad, rad, p);
+        LoxySquircle.draw(c, mOval, rad, p);
     }
 
     private void drawGlyph(Canvas c) {
@@ -238,20 +314,29 @@ public final class LoxyGlyphs extends Drawable {
                 break;
             }
             case SPEAKER:
-            case SPEAKER_LOUD:
-                p.moveTo(3.5f, 9.3f);
-                p.lineTo(7f, 9.3f);
-                p.lineTo(11.5f, 5f);
-                p.lineTo(11.5f, 19f);
-                p.lineTo(7f, 14.7f);
-                p.lineTo(3.5f, 14.7f);
+            case SPEAKER_LOUD: {
+                // speaker: a small rounded box and a cone with softened corners (filled and stroked with round
+                // joins), then waves of growing radius with round caps, centred on the cone's mouth
+                boolean loud = mType == SPEAKER_LOUD;
+                float sx = loud ? -1.2f : 0.6f;
+                p.moveTo(2.6f + sx, 9.6f);
+                p.cubicTo(2.6f + sx, 9.0f, 3.0f + sx, 8.6f, 3.6f + sx, 8.6f);
+                p.lineTo(6.4f + sx, 8.6f);
+                p.lineTo(10.6f + sx, 5.0f);
+                p.cubicTo(11.2f + sx, 4.5f, 12.1f + sx, 4.9f, 12.1f + sx, 5.7f);
+                p.lineTo(12.1f + sx, 18.3f);
+                p.cubicTo(12.1f + sx, 19.1f, 11.2f + sx, 19.5f, 10.6f + sx, 19.0f);
+                p.lineTo(6.4f + sx, 15.4f);
+                p.lineTo(3.6f + sx, 15.4f);
+                p.cubicTo(3.0f + sx, 15.4f, 2.6f + sx, 15.0f, 2.6f + sx, 14.4f);
                 p.close();
                 c.drawPath(p, mFill);
-                arc(c, 11.5f, 12f, 4.2f, -45f, 90f);
-                if (mType == SPEAKER_LOUD) {
-                    arc(c, 11.5f, 12f, 7.6f, -48f, 96f);
-                }
+                float mx = 12.6f + sx;
+                arc(c, mx, 12f, 3.3f, -50f, 100f);
+                arc(c, mx, 12f, 6.4f, -50f, 100f);
+                if (loud) arc(c, mx, 12f, 9.5f, -50f, 100f);
                 break;
+            }
             case PLAY:
                 p.moveTo(7f, 4.5f);
                 p.lineTo(19f, 12f);
@@ -399,7 +484,7 @@ public final class LoxyGlyphs extends Drawable {
                 arc(c, 12f, 16f, 9f, 205f, 130f);
                 break;
             default:
-                c.drawCircle(12f, 12f, 4f, mFill);
+                if (!LoxyGlyphsExtra.draw(mType, c, mStroke, mFill, p, mOval)) c.drawCircle(12f, 12f, 4f, mFill);
                 break;
         }
     }

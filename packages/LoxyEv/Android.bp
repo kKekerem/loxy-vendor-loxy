@@ -1,0 +1,19 @@
+// Loxy OS (item 184): Loxy Ev, Loxy's own home app (com.loxy.launcher). The sources are the ones Stüdyo shows
+// (flash/loxy_src/{common,parca,anaekran,ev_uygulama} on D:), copied here by flash/ev_agaca_esitle.sh together with
+// the tree's LoxyCommon (the D: copies of the shared UI library are newer and win). Platform-signed like the adb
+// build (flash/ev_apk_derle.sh), so the system image copy and an adb update are the same app.
+// Launcher3QuickStep stays in the image: it still provides the recents screen of gesture navigation.
+
+android_app {
+    name: "LoxyEv",
+    manifest: "AndroidManifest.xml",
+    srcs: ["src/**/*.java"],
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+    product_specific: true,
+    overrides: [],
+    optimize: {
+        enabled: false,
+    },
+}

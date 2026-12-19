@@ -50,6 +50,9 @@ final class DepthMaskController {
     static final String LOCK_WALL_ID = "loxy_wall_lock_id";
     static final String LOCK_WALL_NAME = "loxy_wall_lock_name";
     private static final String MODEL = "/product/etc/loxy/deeplab_v3.tflite";
+    /** U²-Netp in LXM1 (items 143 / 187): the main path, DeepLab only if it cannot run. */
+    private static final String NET_MODEL = "/product/etc/loxy/loxy_derinlik.lxm";
+    private static final int NET_W = 160;
     private static final String LOXY_DEPTH_DIR = "/product/media/wallpaper/loxy/depth/";
     private static final String FILE = "depth_lock.png";
     /** Longest side of the stored layer for a photo. */
@@ -100,7 +103,13 @@ final class DepthMaskController {
                 if (mask == null) {
                     Bitmap picture = lockPicture();
                     if (picture != null) {
-                        mask = segment(picture);
+                        try {
+                            // null here = no clear subject / it would hide the clock: no depth (not DeepLab)
+                            mask = network(picture);
+                        } catch (Throwable t) {
+                            Log.w(TAG, "Depth network unavailable, DeepLab instead", t);
+                            mask = segment(picture);
+                        }
                         picture.recycle();
                     }
                 }
@@ -154,6 +163,187 @@ final class DepthMaskController {
                 WallpaperManager.FLAG_LOCK, false);
         return lock != null ? lock : wm.getBitmapAsUser(UserHandle.myUserId(), false,
                 WallpaperManager.FLAG_SYSTEM, true);
+    }
+
+    /**
+     * Items 143 / 187 (16 Dec): the subject of ANY photo with the on-device U²-Netp (LoxyDerinlikAgi, the same
+     * network and the same steps as Stüdyo's DerinlikAlgoritmasi, note 72). DeepLab knew 21 classes only (people,
+     * pets, cars...): a landscape, a flower, a building or a mountain had no subject, so the clock never went behind
+     * anything ("derinlik efekti hâlâ yok"). Input 160 px wide in the photo's own proportions, ImageNet mean/std;
+     * the output goes to the layer's size, its edges follow the photo (guided filter on the brightness), then a soft
+     * threshold. No subject (under 1.5 % of the photo) or a subject covering most of the clock's place (over 62 %):
+     * null, no depth, as iOS does. Throws when the network cannot run (the caller uses DeepLab then).
+     */
+    private Bitmap network(Bitmap picture) throws Exception {
+        com.loxy.common.LoxyDerinlikAgi net;
+        try (FileInputStream in = new FileInputStream(NET_MODEL)) {
+            net = com.loxy.common.LoxyDerinlikAgi.yukle(in);
+        }
+        int pw = picture.getWidth();
+        int ph = picture.getHeight();
+        final int sw = NET_W;
+        final int sh = Math.max(NET_W, Math.min(NET_W * 3, Math.round(NET_W * ph / (float) pw / 16f) * 16));
+        Bitmap small = Bitmap.createScaledBitmap(picture, sw, sh, true);
+        int[] px = new int[sw * sh];
+        small.getPixels(px, 0, sw, 0, 0, sw, sh);
+        if (small != picture) small.recycle();
+        int max = 1;
+        for (int v : px) max = Math.max(max, Math.max((v >> 16) & 255, Math.max((v >> 8) & 255, v & 255)));
+        final int n = sw * sh;
+        float[] x = new float[3 * n];
+        float div = 1f / max;
+        for (int i = 0; i < n; i++) {
+            x[i] = (((px[i] >> 16) & 255) * div - 0.485f) / 0.229f;
+            x[n + i] = (((px[i] >> 8) & 255) * div - 0.456f) / 0.224f;
+            x[2 * n + i] = ((px[i] & 255) * div - 0.406f) / 0.225f;
+        }
+        float[] prob = net.calistir(x, sh, sw, Math.max(2, Runtime.getRuntime().availableProcessors()));
+        // the stored layer: the picture's proportions, longest side MAX_SIDE (as the DeepLab layer)
+        float k = MAX_SIDE / (float) Math.max(pw, ph);
+        int mw = Math.max(16, Math.round(pw * k));
+        int mh = Math.max(16, Math.round(ph * k));
+        float[] alpha = scale(prob, sw, sh, mw, mh);
+        Bitmap g = Bitmap.createScaledBitmap(picture, mw, mh, true);
+        int[] gp = new int[mw * mh];
+        g.getPixels(gp, 0, mw, 0, 0, mw, mh);
+        if (g != picture) g.recycle();
+        float[] bright = new float[mw * mh];
+        for (int i = 0; i < gp.length; i++) {
+            bright[i] = (0.299f * ((gp[i] >> 16) & 255) + 0.587f * ((gp[i] >> 8) & 255) + 0.114f * (gp[i] & 255))
+                    / 255f;
+        }
+        alpha = guided(bright, alpha, mw, mh, Math.max(2, mw / 80), 1e-3f);
+        int area = 0;
+        for (int i = 0; i < alpha.length; i++) {
+            float a = Math.max(0f, Math.min(1f, (alpha[i] - 0.25f) / 0.5f));
+            alpha[i] = a * a * (3 - 2 * a);
+            if (alpha[i] > 0.5f) area++;
+        }
+        if (area < alpha.length * 0.015f) return null; // no clear subject
+        // the clock's place on the screen (the lock screen shows the picture centre-cropped to the screen)
+        android.util.DisplayMetrics dm = mContext.getResources().getDisplayMetrics();
+        float screen = Math.min(dm.widthPixels, dm.heightPixels) / (float) Math.max(dm.widthPixels, dm.heightPixels);
+        float vw = Math.min(mw, mh * screen);
+        float off = (mw - vw) / 2f;
+        int y0 = Math.round(mh * 0.12f);
+        int y1 = Math.round(mh * 0.30f);
+        int x0 = Math.round(off + vw * 0.12f);
+        int x1 = Math.round(off + vw * 0.88f);
+        int covered = 0;
+        int total = 0;
+        for (int y = y0; y < y1; y++) {
+            for (int xx = x0; xx < x1; xx++) {
+                total++;
+                if (alpha[y * mw + xx] > 0.5f) covered++;
+            }
+        }
+        if (total > 0 && covered / (float) total >= 0.62f) return null; // it would hide the clock
+        int[] out = new int[mw * mh];
+        for (int i = 0; i < out.length; i++) {
+            int a = Math.round(255 * Math.max(0f, Math.min(1f, alpha[i])));
+            out[i] = Color.argb(255, a, a, a);
+        }
+        return Bitmap.createBitmap(out, mw, mh, Bitmap.Config.ARGB_8888);
+    }
+
+    /** Bilinear scaling of one plane (half-pixel centres). */
+    private static float[] scale(float[] a, int w, int h, int ow, int oh) {
+        float[] d = new float[ow * oh];
+        float sx = w / (float) ow;
+        float sy = h / (float) oh;
+        for (int y = 0; y < oh; y++) {
+            float fy = Math.max(0f, (y + 0.5f) * sy - 0.5f);
+            int y0 = Math.min((int) fy, h - 1);
+            int y1 = Math.min(y0 + 1, h - 1);
+            float ty = fy - y0;
+            for (int x = 0; x < ow; x++) {
+                float fx = Math.max(0f, (x + 0.5f) * sx - 0.5f);
+                int x0 = Math.min((int) fx, w - 1);
+                int x1 = Math.min(x0 + 1, w - 1);
+                float tx = fx - x0;
+                float u = a[y0 * w + x0] * (1 - tx) + a[y0 * w + x1] * tx;
+                float v = a[y1 * w + x0] * (1 - tx) + a[y1 * w + x1] * tx;
+                d[y * ow + x] = u * (1 - ty) + v * ty;
+            }
+        }
+        return d;
+    }
+
+    /** He et al.'s guided filter (grey guide): the mask's edges snap to the photo's own edges (hair, leaves). */
+    private static float[] guided(float[] I, float[] p, int w, int h, int r, float eps) {
+        int n = w * h;
+        float[] ip = new float[n];
+        float[] ii = new float[n];
+        for (int i = 0; i < n; i++) {
+            ip[i] = I[i] * p[i];
+            ii[i] = I[i] * I[i];
+        }
+        float[] mI = box(I, w, h, r);
+        float[] mP = box(p, w, h, r);
+        float[] mIP = box(ip, w, h, r);
+        float[] mII = box(ii, w, h, r);
+        float[] a = new float[n];
+        float[] b = new float[n];
+        for (int i = 0; i < n; i++) {
+            float v = mII[i] - mI[i] * mI[i];
+            a[i] = (mIP[i] - mI[i] * mP[i]) / (v + eps);
+            b[i] = mP[i] - a[i] * mI[i];
+        }
+        float[] ma = box(a, w, h, r);
+        float[] mb = box(b, w, h, r);
+        float[] q = new float[n];
+        for (int i = 0; i < n; i++) q[i] = ma[i] * I[i] + mb[i];
+        return q;
+    }
+
+    /** A (2r+1)² box mean with separable running sums; the edges average over what is inside. */
+    private static float[] box(float[] a, int w, int h, int r) {
+        float[] t = new float[w * h];
+        for (int y = 0; y < h; y++) {
+            int o = y * w;
+            float s = 0;
+            int c = 0;
+            for (int x = 0; x <= Math.min(r, w - 1); x++) {
+                s += a[o + x];
+                c++;
+            }
+            for (int x = 0; x < w; x++) {
+                t[o + x] = s / c;
+                int in = x + r + 1;
+                int out = x - r;
+                if (in < w) {
+                    s += a[o + in];
+                    c++;
+                }
+                if (out >= 0) {
+                    s -= a[o + out];
+                    c--;
+                }
+            }
+        }
+        float[] d = new float[w * h];
+        for (int x = 0; x < w; x++) {
+            float s = 0;
+            int c = 0;
+            for (int y = 0; y <= Math.min(r, h - 1); y++) {
+                s += t[y * w + x];
+                c++;
+            }
+            for (int y = 0; y < h; y++) {
+                d[y * w + x] = s / c;
+                int in = y + r + 1;
+                int out = y - r;
+                if (in < h) {
+                    s += t[in * w + x];
+                    c++;
+                }
+                if (out >= 0) {
+                    s -= t[out * w + x];
+                    c--;
+                }
+            }
+        }
+        return d;
     }
 
     /** DeepLab-v3: every pixel whose best class is not "background" (class 0). */

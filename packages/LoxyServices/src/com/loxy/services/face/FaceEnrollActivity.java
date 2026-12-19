@@ -68,7 +68,7 @@ public class FaceEnrollActivity extends Activity implements TextureView.SurfaceT
     private TextureView mPreview;
     private RingView mRing;
     private TextView mHint;
-    private MaterialButton mButton;
+    private com.android.internal.loxy.LoxyButton mButton;
     private Size mStream;
 
     @Override
@@ -120,8 +120,9 @@ public class FaceEnrollActivity extends Activity implements TextureView.SurfaceT
         mHint.setPadding(0, Math.round(28 * d), 0, Math.round(28 * d));
         col.addView(mHint);
 
-        mButton = new MaterialButton(m3, null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        // item 263: THE system button (glass capsule over the camera)
+        mButton = new com.android.internal.loxy.LoxyButton(m3);
+        mButton.setTextColor(Color.WHITE);
         mButton.setText("Vazgeç");
         mButton.setOnClickListener(v -> finish());
         col.addView(mButton, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,

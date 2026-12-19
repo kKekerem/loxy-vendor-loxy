@@ -27,6 +27,14 @@ import android.view.accessibility.AccessibilityNodeInfo;
  */
 public class LoxyVerticalSliderView extends View {
 
+    /** 215e-6l: the Control Center pieces are the system glass of the "denetim_merkezi" place when it is on. */
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        LoxyGlass.systemGlass(this, mGlass, "denetim_merkezi");
+    }
+
+
     public interface OnChangeListener {
         void onValueChange(LoxyVerticalSliderView view, float value, boolean fromUser);
 

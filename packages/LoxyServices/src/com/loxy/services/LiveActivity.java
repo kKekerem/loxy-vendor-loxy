@@ -293,6 +293,10 @@ final class LiveActivity {
         if (ctx.getPackageName().equals(pkg)) return null;
         if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return null;
         Bundle ex = n.extras != null ? n.extras : Bundle.EMPTY;
+        // Cove (item 185): the PC bridge puts its live state into its connection notification.
+        if (COVE.equals(ex.getString(COVE_TUR))) {
+            return cove(ctx, sbn, ex, previous, highlighted, compactOnly);
+        }
         // Media sessions have their own capsule content (artwork + controls).
         if (ex.containsKey(Notification.EXTRA_MEDIA_SESSION)) return null;
         boolean ongoing = (n.flags & Notification.FLAG_ONGOING_EVENT) != 0;
@@ -352,6 +356,65 @@ final class LiveActivity {
             return b.build();
         }
         return generic(ctx, sbn, previous, importance, highlighted, compactOnly, metric);
+    }
+
+    // ------------------------------------------------------------------ Cove (item 185)
+
+    /** Extras of Cove's connection notification (com.cove.bridge, service/LoxyAda.kt). */
+    static final String COVE = "cove";
+    static final String COVE_TUR = "loxy.ada.tur";
+    static final String COVE_BAGLANTI = "loxy.cove.baglanti";
+    static final String COVE_YOL = "loxy.cove.yol";
+    static final String COVE_PC = "loxy.cove.pc";
+    static final String COVE_PC_PILLI = "loxy.cove.pc_pilli";
+    static final String COVE_PC_PIL = "loxy.cove.pc_pil";
+    static final String COVE_MEDYA_BASLIK = "loxy.cove.medya_baslik";
+    static final String COVE_MEDYA_SANATCI = "loxy.cove.medya_sanatci";
+    static final String COVE_MEDYA_CALIYOR = "loxy.cove.medya_caliyor";
+    static final String COVE_AKTARIM_DOSYA = "loxy.cove.aktarim_dosya";
+    static final String COVE_AKTARIM_YON = "loxy.cove.aktarim_yon";
+    static final String COVE_AKTARIM_ILERLEME = "loxy.cove.aktarim_ilerleme";
+
+    /**
+     * Cove's connection notification as an activity: a file on its way (to or from the PC, with its progress ring)
+     * comes first, then the music playing on the PC. A plain "connected" is not an activity (the capsule would never
+     * leave); the moment of connecting is a short alert instead ({@link LiveActivityListener}).
+     */
+    private static LiveActivity cove(Context ctx, StatusBarNotification sbn, Bundle ex, LiveActivity previous,
+            boolean highlighted, boolean compactOnly) {
+        String pc = ex.getString(COVE_PC, "PC");
+        String dosya = ex.getString(COVE_AKTARIM_DOSYA);
+        if (!TextUtils.isEmpty(dosya)) {
+            Builder b = new Builder(ctx, sbn, IslandController.KIND_GENERIC, highlighted, compactOnly);
+            String yon = ex.getString(COVE_AKTARIM_YON, "");
+            boolean gelen = yon.toLowerCase(java.util.Locale.ROOT).contains("in")
+                    || yon.toLowerCase(java.util.Locale.ROOT).contains("rec")
+                    || yon.toLowerCase(java.util.Locale.ROOT).contains("gel");
+            b.title = dosya;
+            b.body = gelen ? pc + "'den alınıyor" : pc + "'ye gönderiliyor";
+            float f = ex.getFloat(COVE_AKTARIM_ILERLEME, -1f);
+            b.hasProgress = true;
+            b.progressMax = 100;
+            b.indeterminate = f < 0f;
+            b.progress = Math.max(0, Math.min(100, Math.round(f * 100f)));
+            b.shortText = null;
+            b.text = b.title;
+            appIconInto(ctx, sbn, previous, b);
+            return b.build();
+        }
+        String baslik = ex.getString(COVE_MEDYA_BASLIK);
+        if (!TextUtils.isEmpty(baslik) && ex.getBoolean(COVE_MEDYA_CALIYOR, false)) {
+            Builder b = new Builder(ctx, sbn, IslandController.KIND_GENERIC, highlighted, compactOnly);
+            String sanatci = ex.getString(COVE_MEDYA_SANATCI, "");
+            b.title = baslik;
+            b.body = TextUtils.isEmpty(sanatci) ? pc + "'de çalıyor" : sanatci + " · " + pc;
+            b.hasProgress = false;
+            b.shortText = null;
+            b.text = b.title;
+            appIconInto(ctx, sbn, previous, b);
+            return b.build();
+        }
+        return null;
     }
 
     /**

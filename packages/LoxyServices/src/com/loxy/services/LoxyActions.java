@@ -46,6 +46,9 @@ final class LoxyActions {
     static final String SCREENSHOT = "screenshot";
     static final String FLASHLIGHT = "flashlight";
     static final String LOCK = "lock";
+    /** Item 53: the camera (the secure camera over the lock screen) and the iPhone-like ring / vibrate switch. */
+    static final String CAMERA = "camera";
+    static final String SILENT = "silent";
     /** "shortcut:&lt;id&gt;" runs a Kestirmeler shortcut. */
     static final String SHORTCUT_PREFIX = "shortcut:";
 
@@ -90,6 +93,8 @@ final class LoxyActions {
             case SCREENSHOT:
             case FLASHLIGHT:
             case LOCK:
+            case CAMERA:
+            case SILENT:
                 return true;
             default:
                 return shortcutId(a) != null;
@@ -149,6 +154,12 @@ final class LoxyActions {
                 case LOCK:
                     lockScreen();
                     break;
+                case CAMERA:
+                    openCamera();
+                    break;
+                case SILENT:
+                    toggleSilent();
+                    break;
                 default:
                     break;
             }
@@ -158,6 +169,33 @@ final class LoxyActions {
     }
 
     // ------------------------------------------------------------------ primitives
+
+    /** The camera app; over the lock screen its secure mode (no access to the gallery without unlocking). */
+    void openCamera() {
+        android.app.KeyguardManager km = mContext.getSystemService(android.app.KeyguardManager.class);
+        boolean locked = km != null && km.isKeyguardLocked();
+        android.content.Intent i = new android.content.Intent(locked
+                ? android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE
+                : android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA);
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            mContext.startActivityAsUser(i, android.os.UserHandle.CURRENT);
+        } catch (android.content.ActivityNotFoundException e) {
+            Log.w(TAG, "No camera app", e);
+        }
+    }
+
+    /**
+     * Ring <-> vibrate, like the iPhone's ring / silent switch. Never total silence or Do Not Disturb (a phone left
+     * in DND missed calls for days, 17 Nov).
+     */
+    void toggleSilent() {
+        android.media.AudioManager am = mContext.getSystemService(android.media.AudioManager.class);
+        if (am == null) return;
+        am.setRingerMode(am.getRingerMode() == android.media.AudioManager.RINGER_MODE_NORMAL
+                ? android.media.AudioManager.RINGER_MODE_VIBRATE
+                : android.media.AudioManager.RINGER_MODE_NORMAL);
+    }
 
     /** A virtual key press, as a navigation bar button would send it. */
     void injectKey(int code) {

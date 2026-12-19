@@ -104,6 +104,14 @@ public class LoxyGlassPanel extends FrameLayout implements LoxyTilt.Listener {
         return mGlass;
     }
 
+    /** 215e-6l: the Loxy UI glass place this panel is the system glass of ("widget" by default; null = none). */
+    private String mGlassPlace = "widget";
+
+    public void setGlassPlace(String place) {
+        mGlassPlace = place;
+        if (isAttachedToWindow()) LoxyGlass.systemGlass(this, mGlass, place);
+    }
+
     public void setCornerRadius(float px) {
         mGlass.setRounded(px, LoxySquircle.N_CARD, LoxySquircle.CORNER_ALL);
         invalidateOutline();
@@ -147,7 +155,10 @@ public class LoxyGlassPanel extends FrameLayout implements LoxyTilt.Listener {
     @Override
     protected void dispatchDraw(Canvas canvas) {
         // backdrop child first, then the material, then the content children
-        if (mBackdrop.getVisibility() == VISIBLE) drawChild(canvas, mBackdrop, getDrawingTime());
+        // 215e-6l: on the system glass there is no copied backdrop (the glass sees the real one)
+        if (mBackdrop.getVisibility() == VISIBLE && !mGlass.isSystem()) {
+            drawChild(canvas, mBackdrop, getDrawingTime());
+        }
         mGlass.draw(canvas);
         for (int i = 0; i < getChildCount(); i++) {
             View c = getChildAt(i);
@@ -158,6 +169,7 @@ public class LoxyGlassPanel extends FrameLayout implements LoxyTilt.Listener {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        LoxyGlass.systemGlass(this, mGlass, mGlassPlace);
         getViewTreeObserver().addOnPreDrawListener(mTrack);
         if (mTilt) LoxyTilt.get(getContext()).addListener(this);
     }

@@ -34,6 +34,14 @@ import android.view.accessibility.AccessibilityNodeInfo;
  */
 public class LoxyControlTileView extends View {
 
+    /** 215e-6l: the Control Center pieces are the system glass of the "denetim_merkezi" place when it is on. */
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        LoxyGlass.systemGlass(this, mGlass, "denetim_merkezi");
+    }
+
+
     public interface Listener {
         void onTap(LoxyControlTileView tile);
 
@@ -195,7 +203,7 @@ public class LoxyControlTileView extends View {
             mFill.setAlpha(Math.round(255 * a));
             mRect.set(0f, 0f, w, h);
             if (mSize == SIZE_SMALL) c.drawCircle(w / 2f, h / 2f, r, mFill);
-            else c.drawRoundRect(mRect, r, r, mFill);
+            else LoxySquircle.draw(c, mRect, r, mFill);
         }
         int glyphOff = mStyle.labelPrimary();
         int glyphOn = mActiveColor == COLOR_WHITE || mActiveColor == COLOR_YELLOW ? 0xE6000000 : Color.WHITE;

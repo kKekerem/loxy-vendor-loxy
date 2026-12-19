@@ -124,6 +124,21 @@ public class LoxySliderView extends View {
         invalidate();
     }
 
+    private int[] mTrackColors;
+    private android.graphics.Shader mTrackShader;
+    private float mShaderLeft = Float.NaN;
+    private float mShaderRight = Float.NaN;
+
+    /**
+     * Gradient track instead of a well + fill (colour pickers: a hue rainbow, a saturation ramp). The thumb keeps its
+     * white capsule; null restores the normal track.
+     */
+    public void setTrackColors(int[] colors) {
+        mTrackColors = colors;
+        mTrackShader = null;
+        invalidate();
+    }
+
     /** The material the slider sits on (its well colour and label colours follow it). */
     public void setMaterial(LoxyGlass.Style style) {
         mStyle = style;
@@ -189,11 +204,35 @@ public class LoxySliderView extends View {
         float tl = left - thumbRestW() / 2f + 2f * mDensity;
         float tr = right + thumbRestW() / 2f - 2f * mDensity;
         mTrack.set(tl, cy - th / 2f, tr, cy + th / 2f);
-        mWell.setColor(mStyle.controlWell());
-        c.drawRoundRect(mTrack, th / 2f, th / 2f, mWell);
-        mFill.setColor(mAccent);
-        mRect.set(tl, mTrack.top, Math.max(tl + th, x), mTrack.bottom);
-        c.drawRoundRect(mRect, th / 2f, th / 2f, mFill);
+        if (mTrackColors != null && mTrackColors.length > 1) {
+            // colour picker track: a thicker gradient capsule, no separate fill
+            float gh = Math.max(th, 10f * mDensity);
+            mTrack.set(tl, cy - gh / 2f, tr, cy + gh / 2f);
+            if (mTrackShader == null || mShaderLeft != tl || mShaderRight != tr) {
+                mTrackShader = new android.graphics.LinearGradient(tl, 0f, tr, 0f, mTrackColors, null,
+                        android.graphics.Shader.TileMode.CLAMP);
+                mShaderLeft = tl;
+                mShaderRight = tr;
+            }
+            mWell.setShader(mTrackShader);
+            LoxySquircle.draw(c, mTrack, gh / 2f, mWell);
+            mWell.setShader(null);
+        } else {
+            mWell.setColor(LoxyColors.ramp(mStyle.dark).fill);
+            LoxySquircle.draw(c, mTrack, th / 2f, mWell);
+            mFill.setColor(mAccent);
+            mRect.set(tl, mTrack.top, Math.max(tl + th, x), mTrack.bottom);
+            LoxySquircle.draw(c, mRect, th / 2f, mFill);
+            if (mSteps > 0) {
+                // reference: small tick dots under the track, one per step
+                mWell.setColor(LoxyColors.ramp(mStyle.dark).labelTertiary);
+                float dy = cy + 3f * mDensity + 9f * mDensity;
+                for (int i = 0; i <= mSteps; i++) {
+                    float dx = left + (right - left) * i / (float) mSteps;
+                    c.drawCircle(dx, dy, 1.5f * mDensity, mWell);
+                }
+            }
+        }
 
         // thumb: white capsule -> liquid lens while held
         float tw = thumbRestW() + 16f * mDensity * press;
@@ -203,7 +242,7 @@ public class LoxySliderView extends View {
         if (solid > 0.01f) {
             mThumb.setColor(Color.WHITE);
             mThumb.setAlpha(Math.round(255 * solid));
-            c.drawRoundRect(mRect, thh / 2f, thh / 2f, mThumb);
+            LoxySquircle.draw(c, mRect, thh / 2f, mThumb);
         }
         if (press > 0.01f) {
             mLens.setBounds(Math.round(mRect.left), Math.round(mRect.top), Math.round(mRect.right),

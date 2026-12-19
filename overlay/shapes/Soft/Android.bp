@@ -1,0 +1,4 @@
+runtime_resource_overlay {
+    name: "LoxyShapeSoftOverlay",
+    product_specific: true,
+}

@@ -74,6 +74,11 @@
     <!-- 2D face unlock (face/): the front camera, and being a trust agent. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.PROVIDE_TRUST_AGENT" />
+    <!-- Loxy Güncelleme (madde 235): sunucu, sessiz kurulum, sistem paketi -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.REBOOT" />
+    <uses-permission android:name="android.permission.RECOVERY" />
 
     <application
         android:name=".LoxyApp"
@@ -164,6 +169,12 @@
             android:readPermission="com.loxy.permission.SHORTCUTS"
             android:writePermission="com.loxy.permission.SHORTCUTS" />
         <!-- Glass clock depth effect: subject layer of the lock wallpaper (PNG, read only). -->
+        <!-- Item 220: what is dropped on the island, read by Cove (platform-signed com.cove.bridge only;
+             openFile() checks the caller itself). -->
+        <provider
+            android:name=".CoveDropProvider"
+            android:authorities="com.loxy.services.covedrop"
+            android:exported="true" />
         <provider
             android:name=".DepthProvider"
             android:authorities="com.loxy.services.depth"
@@ -190,6 +201,22 @@
                 android:name="android.service.trust.trustagent"
                 android:resource="@xml/face_trust_agent" />
         </service>
+        <!-- Settings → Sistem → Sistem güncellemesi (tek yer: sistem, özellik, uygulama güncellemeleri) -->
+        <activity
+            android:name=".guncelleme.GuncellemeEkrani"
+            android:exported="true"
+            android:label="@string/guncelleme_baslik"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter android:priority="1">
+                <action android:name="android.settings.SYSTEM_UPDATE_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <service
+            android:name=".guncelleme.GuncellemeIsi"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <activity
             android:name=".face.FaceEnrollActivity"
             android:exported="true"

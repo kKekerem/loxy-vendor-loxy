@@ -55,9 +55,14 @@ public final class LoxyGlassShader {
     public static final String MODE_TRIO = "trio";
     /** White glyph on a flat accent plate, like Pixel's themed icons (no glass coat). */
     public static final String MODE_PIXEL = "pixel";
+    /**
+     * Item 140 (16 Dec): like iOS "Automatic": {@link #MODE_DEFAULT} in the light theme, {@link #MODE_DARK} in the
+     * dark theme. The renderers resolve it with the current theme (the theme is part of the icon cache key).
+     */
+    public static final String MODE_AUTO = "auto";
     public static final String[] MODES = {
             MODE_DEFAULT, MODE_DARK, MODE_CLEAR_LIGHT, MODE_CLEAR_DARK, MODE_TINTED, MODE_DUO,
-            MODE_TRIO, MODE_PIXEL,
+            MODE_TRIO, MODE_PIXEL, MODE_AUTO,
     };
 
     public static final String SPECULAR_OFF = "off";

@@ -29,6 +29,8 @@ import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.view.Window;
 
 import java.util.Random;
@@ -173,8 +175,8 @@ public final class LoxyGlass {
             {0x99F7F7F9, 0x9E1C1C1E},   // regular
             {0xBFF2F2F7, 0xC7161618},   // thick
             {0xB8F9F9F9, 0xBF1E1E20},   // chrome
-            {0x14FFFFFF, 0x24000000},   // clear (liquid)
-            {0x3DFFFFFF, 0x4D121214},   // liquid regular
+            {0x1AFFFFFF, 0x2E000000},   // clear (liquid)
+            {0x8CF5F5F7, 0x8A2A2A2D},   // liquid regular: frosted grey, more tinted (reference 27)
     };
     private static final int[][] OPAQUE = {
             {0xFFF2F2F7, 0xFF1C1C1E}, {0xFFF2F2F7, 0xFF1C1C1E}, {0xFFF9F9FB, 0xFF1C1C1E},
@@ -216,25 +218,28 @@ public final class LoxyGlass {
         int shadow;
         float shadowDp;
         float grain;
+        // Restraint (design review 3 Dec, reference images): the edge is a faint light line, there is almost no
+        // sheen, no grain, and the lens refraction only appears on the clear glass that sits under a finger
+        // (switch knob, slider thumb, pressed buttons). Glass is for the floating functional layer only.
         if (liquid) {
-            rimTop = dark ? 0x8CFFFFFF : 0xD9FFFFFF;
-            rimBottom = dark ? 0x40FFFFFF : 0x66FFFFFF;
-            hairline = dark ? 0x33000000 : 0x14000000;
-            sheen = dark ? 0x2EFFFFFF : 0x59FFFFFF;
-            shadow = dark ? 0x52000000 : 0x24000000;
-            shadowDp = m == CLEAR ? 18f : 14f;
+            rimTop = dark ? 0x33FFFFFF : 0xB3FFFFFF;
+            rimBottom = dark ? 0x0FFFFFFF : 0x40FFFFFF;
+            hairline = dark ? 0x26000000 : 0x0F000000;
+            sheen = dark ? 0x0AFFFFFF : 0x1FFFFFFF;
+            shadow = dark ? 0x40000000 : 0x1F000000;
+            shadowDp = m == CLEAR ? 16f : 12f;
             grain = 0f;
         } else {
-            rimTop = dark ? 0x26FFFFFF : 0x80FFFFFF;
-            rimBottom = dark ? 0x0DFFFFFF : 0x1AFFFFFF;
-            hairline = dark ? 0x1FFFFFFF : 0x14000000;
-            sheen = dark ? 0x0FFFFFFF : 0x2EFFFFFF;
-            shadow = m == CHROME ? 0 : (dark ? 0x47000000 : 0x1A000000);
-            shadowDp = m == CHROME ? 0f : 24f;
-            grain = dark ? 0.035f : 0.025f;
+            rimTop = dark ? 0x14FFFFFF : 0x66FFFFFF;
+            rimBottom = 0;
+            hairline = dark ? 0x14FFFFFF : 0x0F000000;
+            sheen = 0;
+            shadow = m == CHROME ? 0 : (dark ? 0x40000000 : 0x14000000);
+            shadowDp = m == CHROME ? 0f : 20f;
+            grain = 0f;
         }
         return new Style(m, dark, fillTop, fillBottom, blur, sat, lum, rimTop, rimBottom, hairline, sheen,
-                grain, shadow, shadowDp, liquid && tier == 0 && lensSupported(), false);
+                grain, shadow, shadowDp, m == CLEAR && tier == 0 && lensSupported(), false);
     }
 
     /** Resolves a material from the system settings and the context's night mode. */
@@ -261,6 +266,16 @@ public final class LoxyGlass {
                 break;
             default:
                 material = materialForSurface(surface);
+                // the place's kind in the system material: clear stays clear, heavy blur is the thick material
+                String place = LoxyMaterial.placeOf(surface);
+                if (place != null && !place.isEmpty()) {
+                    int kind = LoxyMaterial.camKind(context.getContentResolver(), place);
+                    if (kind == 1) {
+                        material = CLEAR;
+                    } else if (kind == 3) {
+                        material = THICK;
+                    }
+                }
                 break;
         }
         return style(context, material);
@@ -354,7 +369,69 @@ public final class LoxyGlass {
      * not drawn here: windows get it from {@link #applyWindowBlur}, SystemUI panels from its blur utils, and
      * views drawing a backdrop copy from {@link #backdropEffect}.
      */
+    private static java.lang.reflect.Method sSetPlace;
+    private static boolean sPlaceLooked;
+
+    private static synchronized java.lang.reflect.Method placeMethod() {
+        if (!sPlaceLooked) {
+            sPlaceLooked = true;
+            try {
+                sSetPlace = View.class.getMethod("setLoxyGlassPlace", String.class);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                sSetPlace = null;
+            }
+        }
+        return sSetPlace;
+    }
+
+    /**
+     * 215e-6l (16 Dec): THE system glass for a Loxy component (android.view.View#setLoxyGlassPlace — hidden, and
+     * LoxyCommon builds against the SDK, hence reflection). When [place] is glass in Loxy UI and the system has the
+     * flag, [host] gets the place and an outline of [glass]'s shape, and [glass] stops painting its hand-drawn
+     * material (binding rule 15 Dec: the real backdrop every frame, never a copy). Otherwise, or with [place] null,
+     * the hand-drawn material as before. Returns whether the system glass is on.
+     */
+    public static boolean systemGlass(View host, GlassDrawable glass, String place) {
+        boolean on = false;
+        java.lang.reflect.Method m = placeMethod();
+        if (m != null) {
+            try {
+                on = place != null && LoxyMaterial.camKind(host.getContext().getContentResolver(), place) > 0;
+                m.invoke(host, on ? place : null);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                on = false;
+            }
+        }
+        glass.setSystem(on);
+        if (on && !(host.getOutlineProvider() instanceof GlassOutline)) {
+            host.setOutlineProvider(new GlassOutline(glass));
+        }
+        host.invalidateOutline();
+        host.invalidate();
+        return on;
+    }
+
+    /** Outline of a [GlassDrawable]'s shape over its host's size. */
+    private static final class GlassOutline extends ViewOutlineProvider {
+        private final GlassDrawable mGlass;
+
+        GlassOutline(GlassDrawable glass) {
+            mGlass = glass;
+        }
+
+        @Override
+        public void getOutline(View v, Outline o) {
+            if (v.getWidth() <= 0 || v.getHeight() <= 0) {
+                o.setEmpty(); // not laid out yet: nothing to shape (a zero-size rebuild would throw)
+                return;
+            }
+            mGlass.setBounds(0, 0, v.getWidth(), v.getHeight());
+            mGlass.getOutline(o);
+        }
+    }
+
     public static final class GlassDrawable extends Drawable {
+        private boolean mSystem;
         private Style mStyle;
         private final float mDensity;
         private int mShape = SHAPE_ROUNDED;
@@ -469,6 +546,14 @@ public final class LoxyGlass {
 
         private void rebuild() {
             Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) {
+                // Not laid out yet (an outline can be asked for before the first layout): nothing to build, and
+                // gradients with a zero radius would throw. Stay dirty so the first real size builds everything.
+                mRect.set(b.left, b.top, b.left, b.top);
+                mPath.reset();
+                mInnerPath.reset();
+                return;
+            }
             float inset = mDrawShadow && mStyle.shadow != 0 ? 0f : 0f;
             mRect.set(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset);
             float r = getCornerRadius();
@@ -548,9 +633,20 @@ public final class LoxyGlass {
             mDirty = false;
         }
 
+        /** The system glass is this shape now: paint nothing of the hand-drawn material (see systemGlass). */
+        public void setSystem(boolean on) {
+            if (mSystem == on) return;
+            mSystem = on;
+            invalidateSelf();
+        }
+
+        public boolean isSystem() {
+            return mSystem;
+        }
+
         @Override
         public void draw(Canvas canvas) {
-            if (getBounds().isEmpty()) return;
+            if (mSystem || getBounds().isEmpty()) return;
             if (mDirty) rebuild();
             Style s = mStyle;
             int save = mAlpha < 255 ? canvas.saveLayerAlpha(null, mAlpha) : canvas.save();
@@ -583,6 +679,10 @@ public final class LoxyGlass {
 
         @Override
         public void getOutline(Outline outline) {
+            if (getBounds().isEmpty()) {
+                outline.setEmpty();
+                return;
+            }
             if (mDirty) rebuild();
             if (mShape == SHAPE_CIRCLE) {
                 outline.setOval(Math.round(mRect.left), Math.round(mRect.top), Math.round(mRect.right),
