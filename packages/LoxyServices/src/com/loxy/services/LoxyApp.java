@@ -75,6 +75,12 @@ public class LoxyApp extends Application {
             }
         });
         try {
+            // Loxy Güncelleme: twice-a-day look at the update server (madde 235).
+            com.loxy.services.guncelleme.GuncellemeIsi.planla(this);
+        } catch (Throwable e) {
+            Log.e(TAG, "Update job failed to schedule", e);
+        }
+        try {
             // Kestirmeler automations (data in com.loxy.shortcuts, engine here).
             new AutomationEngine(this).start();
         } catch (Throwable e) {
@@ -109,6 +115,10 @@ public class LoxyApp extends Application {
                 new SmartAodController(this, mWorker).start();
                 // Icon shape and font overlays (SystemUI skips them when the colours match).
                 new ThemeOverlayEnforcer(this, mWorker).start();
+                // Home screen version: Loxy or the 16 Dec Launcher3 backup (item 272).
+                new HomeVersionController(this, mWorker).start();
+                // The system switch style (Loxy UI) into properties every process reads (item 273).
+                new SwitchStyleMirror(this, mWorker).start();
             } catch (Throwable e) {
                 // Never crash-loop a persistent process.
                 Log.e(TAG, "Loxy services failed to start", e);

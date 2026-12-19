@@ -31,6 +31,18 @@ import android.view.accessibility.AccessibilityNodeInfo;
  */
 public class LoxyButtonView extends View {
 
+    /** 215e-6l: glass buttons are the system glass of the "dugme" place when it is on (filled/tinted/plain never). */
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        updateSystemGlass();
+    }
+
+    private void updateSystemGlass() {
+        LoxyGlass.systemGlass(this, mGlass, mKind == GLASS || mKind == DESTRUCTIVE ? "dugme" : null);
+    }
+
+
     public static final int FILLED = 0;
     public static final int TINTED = 1;
     public static final int GLASS = 2;
@@ -65,7 +77,22 @@ public class LoxyButtonView extends View {
         mGlass.setCapsule();
         mGlass.setCallback(this);
         mPress = new LoxySpringValue(0f, LoxySprings.PRESS, (v, vel, settled) -> {
-            float s = 1f - 0.04f * Math.max(0f, Math.min(1f, v));
+            // Press feel per kind (item 157): glass bulges outwards and glows like a drop of liquid under the finger,
+            // solid buttons sink a little, plain text buttons only dim (no scale).
+            float p = Math.max(0f, Math.min(1.2f, v));
+            float s;
+            switch (mKind) {
+                case GLASS:
+                case DESTRUCTIVE:
+                    s = 1f + 0.06f * p;
+                    break;
+                case PLAIN:
+                    s = 1f;
+                    break;
+                default:
+                    s = 1f - 0.035f * p;
+                    break;
+            }
             setScaleX(s);
             setScaleY(s);
             invalidate();
@@ -79,6 +106,7 @@ public class LoxyButtonView extends View {
 
     public void setKind(int kind) {
         mKind = kind;
+        if (isAttachedToWindow()) updateSystemGlass();
         invalidate();
     }
 
@@ -141,12 +169,12 @@ public class LoxyButtonView extends View {
             case FILLED:
                 mFill.setColor(LoxyGlass.shade(mAccent, 0.10f * press));
                 mFill.setAlpha(Math.round(255 * alpha));
-                c.drawRoundRect(mRect, radius, radius, mFill);
-                label = Color.WHITE;
+                LoxySquircle.draw(c, mRect, radius, mFill);
+                label = LoxyColors.onColor(mAccent);
                 break;
             case TINTED:
                 mFill.setColor(LoxyGlass.withAlphaScale(mAccent, 0.16f + 0.08f * press));
-                c.drawRoundRect(mRect, radius, radius, mFill);
+                LoxySquircle.draw(c, mRect, radius, mFill);
                 label = mAccent;
                 break;
             case GLASS:
@@ -159,11 +187,9 @@ public class LoxyButtonView extends View {
                 break;
             case PLAIN:
             default:
-                if (press > 0.01f) {
-                    mFill.setColor(LoxyGlass.withAlphaScale(mStyle.controlWell(), press));
-                    c.drawRoundRect(mRect, radius, radius, mFill);
-                }
+                // plain buttons: the label dims while held (the reference highlight), nothing else moves
                 label = mAccent;
+                alpha *= 1f - 0.68f * press;
                 break;
         }
         mText.setColor(label);

@@ -40,7 +40,8 @@ object StudioPrefs {
     private const val TAG = "LoxyIconStudio"
     private const val CAT_SHAPE = "android.theme.customization.adaptive_icon_shape"
     const val DEFAULT_MODE = LoxyGlassShader.MODE_DUO
-    const val DEFAULT_SHAPE = "com.loxy.overlay.shape.squircle"
+    // item 246 (16 Dec): the default is the soft shape ("hala hepsi kare ... daha da yumuşat")
+    const val DEFAULT_SHAPE = "com.loxy.overlay.shape.soft"
 
     val MODES =
         listOf(
@@ -55,10 +56,16 @@ object StudioPrefs {
         listOf(
             "com.loxy.overlay.shape.squircle" to "Squircle",
             "com.loxy.overlay.shape.circle" to "Daire",
-            "com.loxy.overlay.shape.rounded" to "Yuvarlak kare",
             "com.loxy.overlay.shape.teardrop" to "Damla",
             "com.loxy.overlay.shape.hexagon" to "Altıgen",
             "com.loxy.overlay.shape.pebble" to "Çakıl",
+            "com.loxy.overlay.shape.soft" to "Yumuşak",
+            "com.loxy.overlay.shape.blob" to "Organik",
+            "com.loxy.overlay.shape.cookie7" to "Kurabiye",
+            "com.loxy.overlay.shape.cookie9" to "Dalgalı",
+            "com.loxy.overlay.shape.clover" to "Yonca",
+            "com.loxy.overlay.shape.flower" to "Çiçek",
+            "com.loxy.overlay.shape.sunny" to "Güneş",
         )
 
     /** Colour choices of every role: the mode default, the wallpaper, the accent, fixed tones. */

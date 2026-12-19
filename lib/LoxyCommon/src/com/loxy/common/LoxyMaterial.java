@@ -61,6 +61,11 @@ public final class LoxyMaterial {
     }
 
     public static int get(ContentResolver cr, String surface) {
+        // a glass object follows its place in the system material (one setting, one place)
+        String place = placeOf(surface);
+        if (place != null) {
+            return place.isEmpty() || camKind(cr, place) == 0 ? OPAQUE : GLASS;
+        }
         return LoxyKeys.getInt(cr, LoxyKeys.MATERIAL_PREFIX + surface, defaultFor(surface));
     }
 
@@ -93,7 +98,109 @@ public final class LoxyMaterial {
     /** loxy_glass_liquid value at which blur and tint are used exactly as set. */
     private static final int LIQUID_AS_SET = 70;
 
+    // ------------------------------------------------------------------ the system glass (15 Dec, item 215e / 20)
+
+    /**
+     * One setting, one place: every glass object follows the system material
+     * (com.android.internal.loxy.LoxyMaterial, Settings -> Loxy UI -> Malzemeler -> "Cam nerede, hangi tur").
+     * The old per-piece rows are gone; a piece maps to the place Apple uses glass for and takes that place's kind
+     * (0 none, 1 clear, 2 light blur, 3 heavy blur), the kind's blur and its tint. Empty: never glass. Null: a window
+     * background (shade, app drawer), which keeps the "Panel arka planlari" values below.
+     */
+    public static String placeOf(String surface) {
+        switch (surface) {
+            case NOTIF_CARD: return "bildirim";
+            case DOCK: return "dock";
+            case FOLDER: return "klasor";
+            case WIDGET:
+            case LOCK_WIDGET: return "widget";
+            case VOLUME: return "ses_paneli";
+            case POWER: return "menu";
+            case BUTTON: return "dugme";
+            case SLIDER: return "tutamak";
+            case KEYBOARD: return "klavye";
+            case SEARCH: return "arama";
+            case DIALOG: return "uyari";
+            case SHEET: return "alt_sayfa";
+            case ISLAND: // Dynamic Island stays black (LOXY_SIVI_CAM_YERLERI B3)
+            case NAVBAR: // the bar is see-through, only its buttons are glass
+            case CARD:   // Settings pages are ours, not Apple's
+                return "";
+            default:
+                return null; // SHADE, DRAWER: window backgrounds
+        }
+    }
+
+    /** Settings key prefix of the system material (as the framework reads it). */
+    public static final String CAM_PREFIX = "loxy_cam_";
+    /** Kind keys, index = kind (must match com.android.internal.loxy.LoxyMaterial.KIND_KEYS). */
+    private static final String[] CAM_KIND_KEYS = {"", "seffaf", "hafif", "yogun"};
+    /** Factory blur (dp) and tint (%) per kind = the framework Params defaults (tools/cam_varsayilan_denetle.py). */
+    private static final float[] CAM_KIND_BLUR_DP = {0f, 0f, 1.125f, 10f};
+    private static final float[] CAM_KIND_TINT_PCT = {0f, 4f, 6f, 16f};
+
+    /** Default kind of a place = the framework PLACE_DEFAULTS (tools/cam_varsayilan_denetle.py). */
+    private static int camDefaultKind(String place) {
+        switch (place) {
+            case "kilit_saat": case "kilit_dugme": case "medya_kontrol": case "tutamak":
+                return 1;
+            case "bildirim": case "menu": case "popover": case "alt_sayfa": case "uyari": case "klavye":
+                return 3;
+            default:
+                return 2;
+        }
+    }
+
+    /** Every system-material key a piece's look depends on (observers listen to these too). */
+    public static final String[] CAM_KEYS = {
+            "loxy_cam_yer_bildirim", "loxy_cam_yer_dock", "loxy_cam_yer_klasor", "loxy_cam_yer_widget",
+            "loxy_cam_yer_ses_paneli", "loxy_cam_yer_menu", "loxy_cam_yer_dugme", "loxy_cam_yer_tutamak",
+            "loxy_cam_yer_klavye", "loxy_cam_yer_arama", "loxy_cam_yer_uyari", "loxy_cam_yer_alt_sayfa",
+            "loxy_cam_bulaniklik_seffaf", "loxy_cam_bulaniklik_hafif", "loxy_cam_bulaniklik_yogun",
+            "loxy_cam_ton_seffaf", "loxy_cam_ton_hafif", "loxy_cam_ton_yogun", "loxy_cam_bulaniklik", "loxy_cam_ton"};
+
+    private static float camRead(ContentResolver cr, String key, float def, float scale) {
+        try {
+            String v = android.provider.Settings.Secure.getString(cr, CAM_PREFIX + key);
+            if (v == null || v.trim().isEmpty()) return def;
+            return Float.parseFloat(v.trim()) / scale;
+        } catch (RuntimeException e) {
+            return def;
+        }
+    }
+
+    /** The kind (0..3) the user chose for [place]. */
+    public static int camKind(ContentResolver cr, String place) {
+        float k = camRead(cr, "yer_" + place, -1f, 1f);
+        int kind = k >= 0f ? (int) k : camDefaultKind(place);
+        return Math.max(0, Math.min(3, kind));
+    }
+
+    private static Spec resolvePlace(ContentResolver cr, String place, float density, int tier) {
+        int kind = place.isEmpty() ? 0 : camKind(cr, place);
+        if (kind == 0) return new Spec(OPAQUE, 255, 0, false);
+        // "bulaniklik" / "ton" are the older single knobs = the light kind
+        float blurDp = CAM_KIND_BLUR_DP[kind];
+        float tint = CAM_KIND_TINT_PCT[kind];
+        if (kind == 2) {
+            blurDp = camRead(cr, "bulaniklik", blurDp, 10f);
+            tint = camRead(cr, "ton", tint, 1f);
+        }
+        blurDp = camRead(cr, "bulaniklik_" + CAM_KIND_KEYS[kind], blurDp, 10f);
+        tint = camRead(cr, "ton_" + CAM_KIND_KEYS[kind], tint, 1f);
+        if (tier >= 2) blurDp = 0f; // slow GPU: the blur goes, the transparency stays
+        int px = blurDp > 0f ? Math.max(1, Math.round(blurDp * density)) : 0;
+        return new Spec(GLASS, pct(Math.round(tint)), px, tier < 2);
+    }
+
+    /** The least blur (dp) of a glass panel background: the blur slider's minimum (item 247). */
+    public static final int PANEL_MIN_BLUR_DP = 8;
+
     public static Spec resolve(ContentResolver cr, String surface, float density) {
+        String place = placeOf(surface);
+        if (place != null) {
+            return resolvePlace(cr, place, density, LoxyKeys.getInt(cr, LoxyKeys.QUALITY_TIER, 0));
+        }
         int m = get(cr, surface);
         int tier = LoxyKeys.getInt(cr, LoxyKeys.QUALITY_TIER, 0);
         int blurDp = LoxyKeys.getInt(cr, LoxyKeys.GLASS_BLUR_RADIUS, 28);
@@ -104,7 +211,10 @@ public final class LoxyMaterial {
             // surface, blur and tint together.
             float k = Math.max(0f, Math.min(100, LoxyKeys.getInt(cr, LoxyKeys.GLASS_LIQUID,
                     LIQUID_AS_SET))) / (float) LIQUID_AS_SET;
-            blurDp = Math.max(1, Math.round(blurDp * k));
+            // Item 247 (16 Dec): "Panel arka plani yogunlugu" at 10 took the shade's blur to 2 dp (5 px on the
+            // phone) and its veil to 10 %: the app behind read clearly through the notifications. The density
+            // never takes the blur under the blur slider's own minimum (8 dp): a panel stays readable.
+            blurDp = Math.max(PANEL_MIN_BLUR_DP, Math.round(blurDp * k));
             tint = Math.round(Math.min(100f, tint * k));
             // Slow GPUs lose the blur, never the transparency: "Şeffaf" must not turn into an
             // opaque surface behind the user's back.

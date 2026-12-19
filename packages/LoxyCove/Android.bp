@@ -1,0 +1,46 @@
+// Loxy OS (item 185): Cove, the user's PC bridge (com.cove.bridge), built inside the tree so it can ship as a
+// privileged system app. Service code is the user's own (kept as is); Loxy adds LoxyAda.kt (the notch island state
+// as extras on the connection notification). Platform-signed: the adb-installed build and the system image build
+// carry the same certificate, so the app's pairing data survives the move into the system image.
+// Source of truth on the host: D:\Loxy-HQ\12_COVE\loxy (synced here by flash/cove_derle.sh).
+
+java_import {
+    name: "loxy-cove-okhttp",
+    jars: ["libs/okhttp-4.0.0-RC1.jar"],
+    sdk_version: "current",
+}
+
+android_app {
+    name: "LoxyCove",
+    manifest: "AndroidManifest.xml",
+    srcs: ["src/**/*.kt"],
+    resource_dirs: ["res"],
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+    product_specific: true,
+    static_libs: [
+        "androidx.core_core-ktx",
+        "androidx.activity_activity-compose",
+        "androidx.lifecycle_lifecycle-runtime-ktx",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.material3_material3",
+        "androidx.compose.material_material-icons-extended",
+        "kotlinx_coroutines_android",
+        "loxy-cove-okhttp",
+        "okio-lib",
+        "kotlin-stdlib",
+    ],
+    kotlincflags: ["-Xjvm-default=all"],
+    // the adb-installed build must be debuggable once, so the user's pairing (shared_prefs) can be restored with
+    // run-as after the signature change; the system image build drops this (no --debug-mode there)
+    aaptflags: ["--debug-mode"],
+    optimize: {
+        enabled: false,
+    },
+    dex_preopt: {
+        enabled: false,
+    },
+}

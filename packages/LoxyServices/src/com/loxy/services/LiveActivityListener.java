@@ -9,6 +9,7 @@ import android.app.NotificationManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.os.UserHandle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
@@ -55,6 +56,9 @@ public final class LiveActivityListener extends NotificationListenerService {
          * it itself; SystemUI suppresses its heads-up (PeekLoxyIslandSuppressor).
          */
         void onIslandNotification(LiveActivity notification);
+
+        /** Cove (item 185) just connected to the PC: a short alert with the PC's name and battery (-1: none). */
+        void onCoveConnected(CharSequence pcName, int pcBattery);
     }
 
     /** loxy_notif_anim value: new notifications appear from the dynamic island. */
@@ -113,10 +117,34 @@ public final class LiveActivityListener extends NotificationListenerService {
             NotificationManager nm = context.getSystemService(NotificationManager.class);
             if (nm == null) return;
             ComponentName cn = new ComponentName(context, LiveActivityListener.class);
+            if (!nm.isNotificationListenerAccessGranted(cn)) {
+                nm.setNotificationListenerAccessGranted(cn, true, false /* userSet */);
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Unable to enable the live activity listener", e);
+        }
+        ensureCoveGranted(context);
+    }
+
+    /**
+     * Cove (item 185, embedded in the system image as a privileged app) mirrors the phone's notifications to the PC
+     * through its own listener: granted here like ours, userSet=false, so a user who turned it off keeps that.
+     */
+    private static void ensureCoveGranted(Context context) {
+        try {
+            context.getPackageManager().getPackageInfo("com.cove.bridge", 0);
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return;
+        }
+        try {
+            NotificationManager nm = context.getSystemService(NotificationManager.class);
+            if (nm == null) return;
+            ComponentName cn = new ComponentName("com.cove.bridge",
+                    "com.cove.bridge.service.CoveNotificationListener");
             if (nm.isNotificationListenerAccessGranted(cn)) return;
             nm.setNotificationListenerAccessGranted(cn, true, false /* userSet */);
         } catch (RuntimeException e) {
-            Log.w(TAG, "Unable to enable the live activity listener", e);
+            Log.w(TAG, "Unable to enable Cove's listener", e);
         }
     }
 
@@ -149,9 +177,44 @@ public final class LiveActivityListener extends NotificationListenerService {
     @Override
     public void onNotificationPosted(StatusBarNotification sbn, RankingMap rankingMap) {
         if (sbn == null) return;
+        coveLink(sbn);
         if (!mHidden.contains(sbn.getKey())) ActivityLog.get(this).posted(sbn);
         if (apply(sbn, rankingMap, true)) changed();
         if (!mHidden.contains(sbn.getKey())) islandNotification(sbn, rankingMap);
+    }
+
+    /** Cove's last link state (null until its first post since this listener started). */
+    private String mCoveLink;
+    /** Item 220: Cove's link and PC name for the island's drop target (null: no Cove notification). */
+    private static volatile String sCoveLink;
+    private static volatile String sCovePc;
+
+    /** True while Cove is connected to the PC (its own notification says so). */
+    static boolean coveConnected() {
+        return "Connected".equals(sCoveLink);
+    }
+
+    /** The connected PC's name. */
+    static String covePc() {
+        String pc = sCovePc;
+        return pc != null ? pc : "PC";
+    }
+
+    private void coveLink(StatusBarNotification sbn) {
+        Notification n = sbn.getNotification();
+        Bundle ex = n != null ? n.extras : null;
+        if (ex == null || !LiveActivity.COVE.equals(ex.getString(LiveActivity.COVE_TUR))) return;
+        String link = ex.getString(LiveActivity.COVE_BAGLANTI, "");
+        String old = mCoveLink;
+        mCoveLink = link;
+        sCoveLink = link;
+        sCovePc = ex.getString(LiveActivity.COVE_PC, "PC");
+        // only a real change: a re-post while connected, or the first post after a restart, is no news
+        if (!"Connected".equals(link) || old == null || "Connected".equals(old)) return;
+        Callback cb = sCallback;
+        if (cb == null) return;
+        int pil = ex.getBoolean(LiveActivity.COVE_PC_PILLI, false) ? ex.getInt(LiveActivity.COVE_PC_PIL, -1) : -1;
+        cb.onCoveConnected(ex.getString(LiveActivity.COVE_PC, "PC"), pil);
     }
 
     /** The "Adadan" style: what would have been a heads-up goes to the island. */
@@ -179,6 +242,15 @@ public final class LiveActivityListener extends NotificationListenerService {
             int reason) {
         if (sbn == null) return;
         String key = sbn.getKey();
+        if (CoveDropProvider.COVE.equals(sbn.getPackageName())) {
+            Notification n = sbn.getNotification();
+            Bundle ex = n != null ? n.extras : null;
+            if (ex != null && LiveActivity.COVE.equals(ex.getString(LiveActivity.COVE_TUR))) {
+                // Cove's link notification is gone (Cove stopped): no drop target any more
+                sCoveLink = null;
+                mCoveLink = null;
+            }
+        }
         if (!mHidden.remove(key)) ActivityLog.get(this).removed(sbn, reason);
         mFlashed.remove(key);
         if (sActive.remove(key) != null) changed();
@@ -202,6 +274,7 @@ public final class LiveActivityListener extends NotificationListenerService {
                 if (sbn == null) continue;
                 LiveActivity prev = old.get(sbn.getKey());
                 if (prev != null) sActive.put(sbn.getKey(), prev); // icon reuse in apply()
+                coveLink(sbn); // item 220: Cove's link state after a restart (first post: no alert)
                 // Notifications already in the shade do not flash the edges again.
                 apply(sbn, ranking, false);
             }

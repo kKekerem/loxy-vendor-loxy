@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy OS (item 184): Loxy Ev. Same manifest as flash/ev_apk_derle.sh builds for adb, plus HOME priority 1:
+     in the system image this makes Loxy Ev the fallback HOME holder on a fresh setup (HomeRoleBehavior picks the
+     highest-priority HOME filter; Launcher3QuickStep has none). An existing role holder is not changed by a flash.
+     Launcher3QuickStep stays: with a third-party home it serves the fallback recents screen of gesture nav. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.loxy.launcher">
+    <uses-permission android:name="android.permission.READ_WALLPAPER_INTERNAL" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.BIND_APPWIDGET" />
+    <!-- 10 Dec: the widgets show real data (weather, calendar, batteries, photos, media, steps) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.MEDIA_CONTENT_CONTROL" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-permission android:name="android.permission.CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS" />
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+    <application android:label="Loxy Ev" android:hardwareAccelerated="true" android:allowBackup="false">
+        <activity android:name=".EvActivity" android:exported="true" android:launchMode="singleTask"
+            android:clearTaskOnLaunch="true" android:stateNotNeeded="true" android:resumeWhilePausing="true"
+            android:taskAffinity="" android:screenOrientation="nosensor"
+            android:windowSoftInputMode="adjustPan"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="keyboard|keyboardHidden|mcc|mnc|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter android:priority="1">
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <service android:name="com.loxy.anaekran.EvBildirimDinleyici" android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

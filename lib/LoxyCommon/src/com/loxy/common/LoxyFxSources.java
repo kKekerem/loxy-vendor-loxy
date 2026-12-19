@@ -512,6 +512,17 @@ public final class LoxyFxSources {
             + "            }\n"
             + "            ";
 
+    public static final String SRC_AKIS =
+            HEAD
+            + "\n"
+            + "                half4 main(float2 p) {\n"
+            + "                  float2 o = float2(uRes.x * 0.5, uRes.y * 0.32);\n"
+            + "                  float s = 1.0 - 0.14 * uP;\n"
+            + "                  float2 q = o + (p - o + float2(0.0, uRes.y * 0.10 * uP)) / s;\n"
+            + "                  return uContent.eval(q) * half(1.0 - smoothstep(0.30, 0.95, uP));\n"
+            + "                }\n"
+            + "                ";
+
     public static final String SRC_FADE =
             HEAD
             + "\n"
@@ -644,6 +655,7 @@ public final class LoxyFxSources {
     public static String unlockSource(String id) {
         if (id == null) return null;
         switch (id) {
+            case "akis": return SRC_AKIS;
             case "fade": return SRC_FADE;
             case "swirl": return SRC_SWIRL;
             case "curtain": return SRC_CURTAIN;

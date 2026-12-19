@@ -14,6 +14,8 @@ import android.bluetooth.BluetoothHeadset;
 import android.bluetooth.BluetoothLeAudio;
 import android.bluetooth.BluetoothProfile;
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -53,6 +55,8 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.view.ContextThemeWrapper;
 import android.view.DisplayCutout;
+import android.view.DragAndDropPermissions;
+import android.view.DragEvent;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
@@ -144,6 +148,8 @@ final class IslandController implements LiveActivityListener.Callback,
     static final int KIND_BT = 11;
     static final int KIND_RINGER = 12;
     static final int KIND_BATTERY_LOW = 13;
+    /** Cove connected to the PC (item 185): a short alert. */
+    static final int KIND_COVE = 14;
 
     static final int STAGE_IDLE = 0;
     static final int STAGE_HALF = 1;
@@ -283,6 +289,122 @@ final class IslandController implements LiveActivityListener.Callback,
         mAlert = null;
         update();
     };
+
+    // ------------------------------------------------------------------ Cove drop (item 220)
+    /** The capsule grows this much while something is held over it to drop on the PC. */
+    private static final float DROP_SCALE = 1.1f;
+    /** Longest the PC alert stays while a drag goes on (it ends with the drag). */
+    private static final long DROP_ALERT_MS = 60_000L;
+    /** The PC alert was shown for the drag in progress. */
+    private boolean mDropAlert;
+
+    /**
+     * Item 220 (16 Dec): the island is a system-wide drop target for Cove. Anything an app drags globally
+     * (a photo, a file, selected text) and drops on the capsule goes to the PC through Cove's own share
+     * screen; the transfer then shows in the island (loxy.cove.aktarim_*). A target only while Cove is
+     * really connected: otherwise the drag does not see the island at all.
+     */
+    private boolean onCoveDrag(IslandView v, DragEvent e) {
+        switch (e.getAction()) {
+            case DragEvent.ACTION_DRAG_STARTED: {
+                if (!LiveActivityListener.coveConnected()) return false;
+                // Settings > Bağlı cihazlar > Cove > "Adaya bırakınca gönder" (item 222)
+                if (LoxyKeys.getInt(mResolver, "loxy_cove_ada", 1) == 0) return false;
+                ClipDescription cd = e.getClipDescription();
+                if (cd == null || cd.getMimeTypeCount() == 0) return false;
+                Content a = new Content();
+                a.kind = KIND_COVE;
+                a.btName = LiveActivityListener.covePc();
+                a.btBattery = -1;
+                mDropAlert = true;
+                showAlert(a, DROP_ALERT_MS);
+                return true;
+            }
+            case DragEvent.ACTION_DRAG_ENTERED:
+                v.dropHover(true);
+                v.performHapticFeedback(HapticFeedbackConstants.SEGMENT_TICK);
+                return true;
+            case DragEvent.ACTION_DRAG_EXITED:
+                v.dropHover(false);
+                return true;
+            case DragEvent.ACTION_DROP: {
+                v.dropHover(false);
+                boolean ok = sendToCove(e);
+                v.performHapticFeedback(ok ? HapticFeedbackConstants.CONFIRM
+                        : HapticFeedbackConstants.REJECT);
+                return ok;
+            }
+            case DragEvent.ACTION_DRAG_ENDED:
+                v.dropHover(false);
+                if (mDropAlert) {
+                    mDropAlert = false;
+                    if (mAlert != null && mAlert.kind == KIND_COVE) {
+                        mHandler.removeCallbacks(mClearAlert);
+                        mClearAlert.run();
+                    }
+                }
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    /** Hands the dropped items to Cove's share screen; false when there was nothing it can send. */
+    private boolean sendToCove(DragEvent e) {
+        ClipData clip = e.getClipData();
+        if (clip == null || clip.getItemCount() == 0) return false;
+        // the source app's read grant, taken for this process (kept by CoveDropProvider while Cove reads)
+        DragAndDropPermissions perms = DragAndDropPermissions.obtain(e);
+        if (perms != null && !perms.takeTransient()) perms = null;
+        ArrayList<Uri> uris = new ArrayList<>();
+        StringBuilder text = new StringBuilder();
+        String type = null;
+        for (int i = 0; i < clip.getItemCount(); i++) {
+            ClipData.Item it = clip.getItemAt(i);
+            Uri u = it.getUri();
+            if (u != null && ContentResolver.SCHEME_CONTENT.equals(u.getScheme())) {
+                Uri via = CoveDropProvider.register(mContext, u);
+                if (via != null) {
+                    uris.add(via);
+                    if (type == null) type = mContext.getContentResolver().getType(u);
+                }
+                continue;
+            }
+            CharSequence t = it.getText();
+            if (TextUtils.isEmpty(t) && u != null) t = u.toString();
+            if (!TextUtils.isEmpty(t)) {
+                if (text.length() > 0) text.append('\n');
+                text.append(t);
+            }
+        }
+        if (uris.isEmpty()) {
+            if (perms != null) perms.release();
+            if (text.length() == 0) return false;
+        } else {
+            CoveDropProvider.hold(perms);
+        }
+        Intent send;
+        if (uris.isEmpty()) {
+            send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, text.toString());
+        } else if (uris.size() == 1) {
+            send = new Intent(Intent.ACTION_SEND).setType(type != null ? type : "*/*")
+                    .putExtra(Intent.EXTRA_STREAM, uris.get(0));
+        } else {
+            send = new Intent(Intent.ACTION_SEND_MULTIPLE).setType("*/*")
+                    .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+        }
+        send.setComponent(new ComponentName(CoveDropProvider.COVE,
+                "com.cove.bridge.ui.ShareToPcActivity"));
+        send.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            mContext.startActivityAsUser(send, UserHandle.CURRENT);
+            return true;
+        } catch (RuntimeException ex) {
+            Log.w(TAG, "Cove did not take the drop", ex);
+            return false;
+        }
+    }
 
     /** A new notification shown by the open island ("Adadan" style), see [showNotification]. */
     private Content mTransient;
@@ -512,7 +634,7 @@ final class IslandController implements LiveActivityListener.Callback,
     /** loxy_island_show_<type> keys (1 = shown, the default). */
     static final String ISLAND_SHOW_PREFIX = "loxy_island_show_";
     static final String[] ISLAND_SHOW_TYPES = {"call", "media", "timer", "nav", "rec", "alarm",
-            "apps", "battery", "bluetooth", "ringer", "level"};
+            "apps", "battery", "bluetooth", "ringer", "level", "cove"};
 
     /** Whether the user lets the island show content of {@code kind}. */
     private boolean shows(int kind) {
@@ -528,6 +650,7 @@ final class IslandController implements LiveActivityListener.Callback,
             case KIND_CHARGE:
             case KIND_BATTERY_LOW: type = "battery"; break;
             case KIND_BT: type = "bluetooth"; break;
+            case KIND_COVE: type = "cove"; break;
             case KIND_RINGER: type = "ringer"; break;
             case KIND_LEVEL: type = "level"; break;
             default: return true;
@@ -577,6 +700,15 @@ final class IslandController implements LiveActivityListener.Callback,
     @Override
     public void onLiveActivitiesChanged() {
         update();
+    }
+
+    @Override
+    public void onCoveConnected(CharSequence pcName, int pcBattery) {
+        Content a = new Content();
+        a.kind = KIND_COVE;
+        a.btName = pcName;
+        a.btBattery = pcBattery;
+        showAlert(a, BT_SHOW_MS);
     }
 
     @Override
@@ -1239,7 +1371,7 @@ final class IslandController implements LiveActivityListener.Callback,
     }
 
     private static boolean isAlert(int kind) {
-        return kind == KIND_LEVEL || kind == KIND_CHARGE || kind == KIND_BT
+        return kind == KIND_LEVEL || kind == KIND_CHARGE || kind == KIND_BT || kind == KIND_COVE
                 || kind == KIND_RINGER || kind == KIND_BATTERY_LOW;
     }
 
@@ -1313,6 +1445,12 @@ final class IslandController implements LiveActivityListener.Callback,
                 invalidate();
             });
             mTouchSlop = ViewConfiguration.get(c).getScaledTouchSlop();
+            setOnDragListener((view, e) -> onCoveDrag(this, e));
+        }
+
+        /** Item 220: grows the capsule (press spring) while a drag is held over it. */
+        void dropHover(boolean on) {
+            mPress.animateTo(on ? DROP_SCALE : 1f);
         }
 
         int getStage() {
@@ -1687,21 +1825,16 @@ final class IslandController implements LiveActivityListener.Callback,
         }
 
         /**
-         * Only the full stage (modal, with the scrim) takes focus so Back reaches the capsule.
-         * Idle and half open never do: a game in front keeps its focus and touches (item 130).
+         * The island NEVER takes focus, at no stage (item 261, 16 Dec: opened full it took focus for Back, so a game
+         * in front lost its focus and froze; the island is part of the system, not an app over the app). It is closed
+         * by a tap outside it, a swipe up or a tap on what it shows.
          */
         private void updateWindowFocus() {
             WindowManager.LayoutParams lp = mLp;
             if (lp == null || !isAttachedToWindow() || mView != this) return;
             int flags = lp.flags;
-            if (mStage == STAGE_FULL) {
-                // Focusable for Back, but never an input method target.
-                flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
-                flags |= WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
-            } else {
-                flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
-                flags &= ~WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
-            }
+            flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+            flags &= ~WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
             if (flags != lp.flags) {
                 lp.flags = flags;
                 try {
@@ -2018,8 +2151,8 @@ final class IslandController implements LiveActivityListener.Callback,
         @Override
         protected void onDraw(Canvas c) {
             relayoutRect();
-            float scrim = clamp01(mScrim.value());
-            if (scrim > 0.004f) c.drawColor(scaleAlpha(Color.BLACK, Math.round(scrim * 110)));
+            // item 261: no darkening of the app behind (the open island is not a separate screen); the full stage only
+            // catches the tap that closes it
             float w = mRect.width();
             float h = mRect.height();
             mPath.reset();

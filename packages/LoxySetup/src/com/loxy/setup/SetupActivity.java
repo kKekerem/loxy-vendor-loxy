@@ -579,24 +579,16 @@ public class SetupActivity extends Activity {
 
     /** Material 3 buttons: filled (accent) for the main action, a text button otherwise. */
     private TextView button(boolean primary) {
-        MaterialButton b = new MaterialButton(this);
+        // item 263 (16 Dec): THE system button. The main one carries the accent inside the glass (Apple's prominent
+        // glass button); the secondary is a plain text button, as Apple's "Not Now". Its own spring press.
+        com.android.internal.loxy.LoxyButton b = new com.android.internal.loxy.LoxyButton(this).setKind(primary ? com.android.internal.loxy.LoxyButton.KIND_PRIMARY : com.android.internal.loxy.LoxyButton.KIND_PLAIN);
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        b.setAllCaps(false);
-        b.setInsetTop(0);
-        b.setInsetBottom(0);
         if (primary) {
-            b.setBackgroundTintList(ColorStateList.valueOf(mAccent));
+            b.setLoxyGlassTint((mAccent & 0x00FFFFFF) | 0xB8000000);
             b.setTextColor(0xFFFFFFFF);
         } else {
-            // Material 3 text button: no container, accent ripple.
-            b.setBackgroundTintList(ColorStateList.valueOf(0x00000000));
-            b.setRippleColor(ColorStateList.valueOf(LoxyDesign.withAlpha(mAccent, 0.16f)));
-            b.setStrokeWidth(0);
-            b.setElevation(0f);
-            b.setStateListAnimator(null);
             b.setTextColor(0xCCFFFFFF);
         }
-        pressFeedback(b);
         return b;
     }
 

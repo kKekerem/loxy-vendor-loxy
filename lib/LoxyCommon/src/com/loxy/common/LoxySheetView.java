@@ -39,6 +39,14 @@ import android.widget.FrameLayout;
  */
 public class LoxySheetView extends FrameLayout {
 
+    /** 215e-6l: the sheet is the system glass of the "alt_sayfa" place when it is on. */
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        LoxyGlass.systemGlass(mSheet, mGlass, "alt_sayfa");
+    }
+
+
     public interface Listener {
         default void onDetentChanged(LoxySheetView sheet, int index) { }
 
@@ -292,7 +300,7 @@ public class LoxySheetView extends FrameLayout {
         float top = 6f * mDensity;
         mRect.set(width / 2f - w / 2f, top, width / 2f + w / 2f, top + h);
         mGrabber.setColor(mStyle.dark ? 0x59FFFFFF : 0x33000000);
-        c.drawRoundRect(mRect, h / 2f, h / 2f, mGrabber);
+        LoxySquircle.draw(c, mRect, h / 2f, mGrabber);
     }
 
     // ------------------------------------------------------------------ touch

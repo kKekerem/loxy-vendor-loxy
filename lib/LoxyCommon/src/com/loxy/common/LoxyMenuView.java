@@ -230,6 +230,14 @@ public class LoxyMenuView extends FrameLayout {
     // ------------------------------------------------------------------ the card
 
     private final class Panel extends View {
+
+        /** 215e-6l: the menu panel is the system glass of the "menu" place when it is on. */
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            LoxyGlass.systemGlass(this, mGlass, "menu");
+        }
+
         private final LoxyGlass.GlassDrawable mGlass;
         private final LoxyGlass.Style mStyle;
         private final TextPaint mTitle = new TextPaint(Paint.ANTI_ALIAS_FLAG);

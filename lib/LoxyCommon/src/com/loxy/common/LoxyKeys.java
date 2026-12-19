@@ -58,7 +58,9 @@ public final class LoxyKeys {
     public static final String LOCK_WIDGETS = "loxy_lock_widgets";        // JSON, max 4 on 5x5
 
     // ---------------------------------------------------------------- AOD
-    public static final String AOD_STYLE = "loxy_aod_style"; // lock|dim_wallpaper|black|dots|led
+    /** Home screen version (item 272): "loxy" = the system image Launcher3, "yedek" = the 16 Dec backup. */
+    public static final String HOME_VERSION = "loxy_home_version";
+    public static final String AOD_STYLE = "loxy_aod_style"; // lock|dim_wallpaper|tam_ekran|black|orta|dots|led
     /** Akıllı AOD: no AOD in hours the user never looks at it (LoxyServices SmartAodController). */
     public static final String SMART_AOD = "loxy_smart_aod";               // 0/1 (1)
     /** Screen on, phone put in a pocket: the screen goes off. */
@@ -138,8 +140,12 @@ public final class LoxyKeys {
     public static final String APPLY_MODE = "loxy_apply_mode";          // instant|button (default instant)
     public static final String SETTINGS_ICON_TINT = "loxy_settings_icon_tint"; // category|gray|accent
     // Component variants (20 Oct): styles of the stock Material components, see LoxyDesign.
-    public static final String SWITCH_STYLE = "loxy_switch_style";       // m3|pill (default m3)
-    public static final String SLIDER_STYLE = "loxy_slider_style";       // thick|m3|thin (default thick)
+    public static final String SWITCH_STYLE = "loxy_switch_style";       // standart|etiketli|cerceveli|aosp
+    public static final String SWITCH_COLOR = "loxy_switch_color";       // yesil|vurgu (default yesil)
+    public static final String SLIDER_STYLE = "loxy_slider_style";       // loxy|m3|thick|thin (default loxy; m3 = Android's slider everywhere)
+    public static final String CHECK_STYLE = "loxy_check_style";         // loxy|aosp: check boxes / radios (default loxy)
+    public static final String ALERT_STYLE = "loxy_alert_style";         // loxy|aosp: alert windows (default loxy)
+    public static final String MENU_STYLE = "loxy_menu_style";           // loxy|aosp: pop-up menus (default loxy)
     // SystemUI (LoxySysuiKeys mirrors these)
     public static final String QS_CONNECTIVITY = "loxy_qs_connectivity"; // 0/1 big 2x2 module (default 1)
     public static final String QS_MEDIA_SIZE = "loxy_qs_media_size";     // large|medium|small (default large)
@@ -227,6 +233,43 @@ public final class LoxyKeys {
     // ---------------------------------------------------------------- 22 Oct: animations, wake, back tap, shortcuts
     public static final String FACE_ANIM = "loxy_face_anim";          // face unlock animation variant id (>= 5 variants)
     public static final String BUTTON_ANIM = "loxy_button_anim";      // hardware button press effect variant id, "off"
+    /**
+     * Item 52: where a hardware key sits on the right edge, as a fraction (0..1) of the display height in the natural
+     * orientation, for the key press effect; set in Loxy UI > Hareket > Tuş konumları. Key ids: power, vol_up,
+     * vol_down. Empty = the device default ({@link #KEY_POS_PROP}).
+     */
+    public static final String BUTTON_POS_PREFIX = "loxy_button_pos_";
+    /** Read-only device property with the key places, e.g. "vol_up:0.26,vol_down:0.355,power:0.475". */
+    public static final String KEY_POS_PROP = "ro.loxy.key_pos";
+
+    /**
+     * The key place of item 52: the user's calibrated value, else the device default from {@link #KEY_POS_PROP}
+     * (passed in, the property is read by the caller), else [fallback].
+     */
+    public static float keyPos(ContentResolver cr, String keyId, String deviceDefaults, float fallback) {
+        float user = parseFraction(getString(cr, BUTTON_POS_PREFIX + keyId, ""));
+        if (user >= 0f) return user;
+        if (deviceDefaults != null) {
+            for (String part : deviceDefaults.split(",")) {
+                int c = part.indexOf(':');
+                if (c > 0 && part.substring(0, c).trim().equals(keyId)) {
+                    float d = parseFraction(part.substring(c + 1));
+                    if (d >= 0f) return d;
+                }
+            }
+        }
+        return fallback;
+    }
+
+    private static float parseFraction(String s) {
+        if (s == null || s.trim().isEmpty()) return -1f;
+        try {
+            float v = Float.parseFloat(s.trim());
+            return v > 0f && v < 1f ? v : -1f;
+        } catch (NumberFormatException e) {
+            return -1f;
+        }
+    }
     public static final String LIFT_TO_WAKE = "loxy_lift_to_wake";    // 0/1 (1)
     public static final String LIFT_SENSITIVITY = "loxy_lift_sensitivity"; // 0..100 (50)
     public static final String DOUBLE_TAP_WAKE = "loxy_double_tap_wake";   // 0/1 (1) where the hardware allows it

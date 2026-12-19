@@ -47,7 +47,7 @@ final class BackTapController {
     static final String DOUBLE = "double";
     static final String TRIPLE = "triple";
 
-    private static final int ACCEL_PERIOD_US = 10_000;
+    private static final int ACCEL_PERIOD_US = 5_000; // 200 Hz: a knock lasts 10-20 ms (item 53, 16 Dec)
     private static final int GYRO_PERIOD_US = 20_000;
 
     private final Context mContext;

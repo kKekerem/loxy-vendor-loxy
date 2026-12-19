@@ -202,7 +202,10 @@ final class IslandPanel {
         this.stage = stage;
         mHost = host;
         mDensity = ctx.getResources().getDisplayMetrics().density;
-        mAccent = LoxyDesign.accent(ctx);
+        // Item 27 (11 Nov, done 16 Dec): no accent colour in the island. Its "on" / active colour is white (as in
+        // the Dynamic Island and Control Center): checked buttons, slider tracks, the level bar, device icons.
+        // Apps keep their own colour where they bring one (appColor).
+        mAccent = ctx.getColor(R.color.island_on_surface);
         mOnAccent = onColor(mAccent);
         mControl = ctx.getColor(R.color.island_control);
         mOnSurface = ctx.getColor(R.color.island_on_surface);
@@ -651,6 +654,16 @@ final class IslandPanel {
                             : t + "  " + percent(c.btBattery);
                 }
                 if (TextUtils.isEmpty(t)) t = mCtx.getString(R.string.island_bt_connected);
+                showText(mText, t, mOnSurface);
+                break;
+            }
+            case IslandController.KIND_COVE: {
+                setIcon(mIcon, R.drawable.ic_island_computer, mAccent);
+                CharSequence t = c.btName;
+                if (c.btBattery >= 0) {
+                    t = TextUtils.isEmpty(t) ? percent(c.btBattery) : t + "  " + percent(c.btBattery);
+                }
+                if (TextUtils.isEmpty(t)) t = "PC";
                 showText(mText, t, mOnSurface);
                 break;
             }

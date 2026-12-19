@@ -40,7 +40,6 @@ import androidx.compose.material.icons.rounded.FlashAuto
 import androidx.compose.material.icons.rounded.FlashOff
 import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.FlipCameraAndroid
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -90,6 +89,40 @@ import com.loxy.common.LoxySquircle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.viewinterop.AndroidView
+
+/** Apple's camera yellow (the selected zoom / mode). */
+private val CameraYellow = Color(0xFFFFD60A)
+
+/**
+ * Item 257 (16 Dec): the system glass of the "medya_kontrol" place (clear glass by default) behind a control, as
+ * iOS 26's Camera puts its controls on Liquid Glass over the picture (LOXY_SIVI_CAM_YERLERI.md B1 #13). A capsule
+ * (a circle when square); the glass refracts the live viewfinder under it.
+ */
+@Composable
+private fun GlassBack(modifier: Modifier) {
+    androidx.compose.ui.viewinterop.AndroidView(
+        factory = { ctx ->
+            android.view.View(ctx).apply {
+                importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                outlineProvider =
+                    object : android.view.ViewOutlineProvider() {
+                        override fun getOutline(v: android.view.View, o: android.graphics.Outline) {
+                            if (v.width < 1 || v.height < 1) {
+                                o.setRoundRect(0, 0, 1, 1, 0.5f)
+                                o.alpha = 0f
+                                return
+                            }
+                            o.setRoundRect(0, 0, v.width, v.height, minOf(v.width, v.height) / 2f)
+                        }
+                    }
+                setLoxyGlassPlace("medya_kontrol")
+            }
+        },
+        modifier = modifier,
+    )
+}
 
 /** Springs of the screen: everything that moves overshoots a little and settles (Loxy). */
 private val Bouncy = spring<Float>(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)
@@ -162,7 +195,17 @@ private fun PermissionScreen(onRequest: () -> Unit) {
             color = Color.White.copy(alpha = 0.7f),
         )
         Spacer(Modifier.height(24.dp))
-        Button(onClick = onRequest) { Text(stringResource(R.string.permission_button)) }
+        // THE system button (item 263): a capsule of liquid glass with the accent inside, the Stüdyo press
+        val label = stringResource(R.string.permission_button)
+        val request by rememberUpdatedState(onRequest)
+        AndroidView(
+            factory = { ctx ->
+                com.android.internal.loxy.LoxyButton(ctx)
+                    .setKind(com.android.internal.loxy.LoxyButton.KIND_PRIMARY)
+                    .apply { setOnClickListener { request() } }
+            },
+            update = { it.text = label },
+        )
     }
 }
 
@@ -220,11 +263,14 @@ private fun TopBar(controller: CameraController, modifier: Modifier) {
                 FlashSetting.AUTO -> Icons.Rounded.FlashAuto to R.string.flash_auto
                 FlashSetting.ON -> Icons.Rounded.FlashOn to R.string.flash_on
             }
-        IconButton(
-            onClick = { controller.cycleFlash() },
-            enabled = controller.mode == CaptureMode.PHOTO,
-        ) {
-            Icon(icon, contentDescription = stringResource(label), tint = Color.White)
+        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+            GlassBack(Modifier.matchParentSize())
+            IconButton(
+                onClick = { controller.cycleFlash() },
+                enabled = controller.mode == CaptureMode.PHOTO,
+            ) {
+                Icon(icon, contentDescription = stringResource(label), tint = Color.White)
+            }
         }
         if (controller.recording) RecordingTimer()
     }
@@ -264,18 +310,23 @@ private fun BottomControls(
     ) {
         ZoomChips(controller)
         Spacer(Modifier.height(12.dp))
-        SingleChoiceSegmentedButtonRow {
-            CaptureMode.entries.forEachIndexed { i, m ->
-                SegmentedButton(
-                    selected = controller.mode == m,
-                    onClick = { controller.switchMode(m) },
-                    shape = SegmentedButtonDefaults.itemShape(i, CaptureMode.entries.size),
-                    enabled = !controller.recording,
-                ) {
+        // the mode switch: one glass capsule, the chosen mode in the camera yellow
+        Box(contentAlignment = Alignment.Center) {
+            GlassBack(Modifier.matchParentSize())
+            Row(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+                CaptureMode.entries.forEach { m ->
+                    val sel = controller.mode == m
                     Text(
                         stringResource(
                             if (m == CaptureMode.PHOTO) R.string.mode_photo else R.string.mode_video
-                        )
+                        ),
+                        color = if (sel) CameraYellow else Color.White,
+                        fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium,
+                        fontSize = 14.sp,
+                        modifier =
+                            Modifier.clip(SquircleShape(0.5f, LoxySquircle.N_TILE))
+                                .clickable(enabled = !controller.recording) { controller.switchMode(m) }
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }
             }
@@ -288,12 +339,15 @@ private fun BottomControls(
         ) {
             Thumbnail(controller.lastCapture, enabled = !secure, openMedia = openMedia)
             Shutter(controller)
-            FilledTonalIconButton(
-                onClick = { controller.flip() },
-                enabled = !controller.recording,
-                modifier = Modifier.size(56.dp),
-            ) {
-                Icon(Icons.Rounded.FlipCameraAndroid, stringResource(R.string.flip))
+            Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+                GlassBack(Modifier.matchParentSize())
+                IconButton(
+                    onClick = { controller.flip() },
+                    enabled = !controller.recording,
+                    modifier = Modifier.size(56.dp),
+                ) {
+                    Icon(Icons.Rounded.FlipCameraAndroid, stringResource(R.string.flip), tint = Color.White)
+                }
             }
         }
     }
@@ -311,16 +365,23 @@ private fun ZoomChips(controller: CameraController) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (s in stops) {
             val selected = kotlin.math.abs(controller.zoom - s) < 0.05f
-            FilterChip(
-                selected = selected,
-                onClick = { controller.zoomTo(s) },
-                label = { Text(if (s < 1f) "%.1f×".format(s) else "%.0f×".format(s)) },
-                colors =
-                    FilterChipDefaults.filterChipColors(
-                        containerColor = Color.Black.copy(alpha = 0.4f),
-                        labelColor = Color.White,
-                    ),
-            )
+            // glass circles as iOS 26's zoom buttons; the chosen one is bigger and yellow
+            val grow by animateFloatAsState(if (selected) 1f else 0.84f, Bouncy, label = "zoom")
+            Box(
+                Modifier.size(42.dp)
+                    .scale(grow)
+                    .clip(SquircleShape(0.5f, LoxySquircle.N_ICON))
+                    .clickable { controller.zoomTo(s) },
+                contentAlignment = Alignment.Center,
+            ) {
+                GlassBack(Modifier.matchParentSize())
+                Text(
+                    if (s < 1f) "%.1f".format(s) else if (selected) "%.0f×".format(s) else "%.0f".format(s),
+                    color = if (selected) CameraYellow else Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                )
+            }
         }
     }
 }

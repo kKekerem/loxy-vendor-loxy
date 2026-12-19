@@ -112,6 +112,26 @@ public final class LoxyClockFace {
         /** The viewer's tilt -1..1 (the wallpaper slide): what is behind shifts in the glass. */
         public float tiltX;
         public float tiltY;
+        /**
+         * Item 259: who draws the glass face's numerals. {@link #GLASS_OWN}: this drawer (the editor's preview,
+         * whose wallpaper is in the same picture); {@link #GLASS_SYSTEM}: the host's system glass view (nothing is
+         * drawn here); {@link #GLASS_OFF}: the lock clock's system glass is off: plain numerals, nothing like glass.
+         */
+        public int glassMode = GLASS_OWN;
+    }
+
+    public static final int GLASS_OWN = 0;
+    public static final int GLASS_SYSTEM = 1;
+    public static final int GLASS_OFF = 2;
+
+    /** Item 259: the numerals' outline as the last draw() laid it out (the host's system glass takes it). */
+    public Path numeralPath() {
+        return mPath;
+    }
+
+    /** What {@link #numeralPath()} holds (text, size, box, font): changes exactly when the path does. */
+    public String numeralKey() {
+        return mPathKey;
     }
 
     private final Paint mText = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
@@ -214,6 +234,12 @@ public final class LoxyClockFace {
                 c.drawPath(mPath, mStroke);
                 break;
             default:
+                // item 259: on the lock screen the system glass draws the numerals (or, off, plain ones)
+                if (env.glassMode == GLASS_SYSTEM) break;
+                if (env.glassMode == GLASS_OFF) {
+                    drawSolid(c, s, env, d);
+                    break;
+                }
                 drawGlass(c, s, env, d);
                 break;
         }

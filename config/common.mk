@@ -20,10 +20,16 @@ PRODUCT_PACKAGES += \
     LoxyWidgets \
     LoxyShapeSquircleOverlay \
     LoxyShapeCircleOverlay \
-    LoxyShapeRoundedOverlay \
     LoxyShapeTeardropOverlay \
     LoxyShapeHexagonOverlay \
     LoxyShapePebbleOverlay \
+    LoxyShapeSoftOverlay \
+    LoxyShapeBlobOverlay \
+    LoxyShapeCookie7Overlay \
+    LoxyShapeCookie9Overlay \
+    LoxyShapeCloverOverlay \
+    LoxyShapeFlowerOverlay \
+    LoxyShapeSunnyOverlay \
     LoxyFontFlexOverlay \
     LoxyFontCondensedOverlay \
     LoxyFontSourceOverlay \
@@ -62,6 +68,8 @@ PRODUCT_PACKAGES += \
     loxy_depth_pair06_matrix_dark \
     loxy_depth_pair06_matrix_light \
     loxy_deeplab_v3.tflite \
+    loxy_derinlik.lxm \
+    loxy_ana_ekran_yedek \
     loxy_face_detector.tflite \
     loxy_mobilefacenet.tflite \
     loxy_wall_extra_fluid_crystal_dark \

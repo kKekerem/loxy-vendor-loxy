@@ -16,5 +16,9 @@
         <permission name="android.permission.MODIFY_PHONE_STATE"/>
         <permission name="android.permission.REAL_GET_TASKS"/>
         <permission name="android.permission.UPDATE_DEVICE_STATS"/>
+        <!-- Loxy Güncelleme: sessiz kurulum, sistem paketi için kurtarma -->
+        <permission name="android.permission.INSTALL_PACKAGES"/>
+        <permission name="android.permission.REBOOT"/>
+        <permission name="android.permission.RECOVERY"/>
     </privapp-permissions>
 </permissions>

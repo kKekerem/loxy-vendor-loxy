@@ -19,10 +19,10 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Checkable;
 
 /**
- * On/off switch drawn by hand (item 151): 51 x 31 dp capsule, a white knob with a soft contact shadow. Holding it
- * stretches the knob towards the centre (a press you can feel before the flip); while it is held the knob turns
- * into liquid glass. Tap flips it, dragging the knob decides by where it is released. The track colour crosses
- * over on the same spring as the knob, so colour and motion never disagree.
+ * On/off switch drawn by hand (items 151 / 161.3) with the reference proportions: a 63 x 28 dp flat track (system
+ * green when on, a flat grey when off) and a horizontal white pill knob of 39 x 24 dp with a soft contact shadow.
+ * Holding it widens the knob and turns it into clear liquid glass (the only moment the switch shows glass); tap
+ * flips it, dragging decides by where it is released. Track colour and knob move on the same spring.
  */
 public class LoxySwitchView extends View implements Checkable {
 
@@ -30,10 +30,11 @@ public class LoxySwitchView extends View implements Checkable {
         void onCheckedChanged(LoxySwitchView view, boolean checked, boolean fromUser);
     }
 
-    private static final float W_DP = 51f;
-    private static final float H_DP = 31f;
-    private static final float KNOB_DP = 27f;
-    private static final float STRETCH_DP = 7f;
+    private static final float W_DP = 63f;
+    private static final float H_DP = 28f;
+    private static final float KNOB_DP = 24f;
+    private static final float KNOB_W_DP = 39f;
+    private static final float STRETCH_DP = 8f;
 
     private final float mDensity;
     private final LoxySpringValue mPos;
@@ -60,7 +61,7 @@ public class LoxySwitchView extends View implements Checkable {
         mDensity = getResources().getDisplayMetrics().density;
         mTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         mStyle = LoxyGlass.style(context, LoxyGlass.LIQUID);
-        mOnColor = LoxyDesign.accent(context);
+        mOnColor = LoxyColors.pick(LoxyColors.GREEN, LoxyGlass.isDark(context));
         mLens = new LoxyGlass.GlassDrawable(LoxyGlass.style(context, LoxyGlass.CLEAR), mDensity);
         mLens.setCapsule();
         mLens.setShadowEnabled(false);
@@ -128,22 +129,26 @@ public class LoxySwitchView extends View implements Checkable {
         float top = (getHeight() - h) / 2f;
         float p = Math.max(0f, Math.min(1f, mPos.value()));
         float press = Math.max(0f, Math.min(1.1f, mPress.value()));
-        int off = mStyle.controlWell();
+        int off = mStyle.dark ? 0xFF39393D : 0xFFE9E9EB;
         mTrack.setColor(blend(off, mOnColor, p));
         if (!isEnabled()) mTrack.setAlpha(Math.round(Color.alpha(mTrack.getColor()) * 0.45f));
         mRect.set(left, top, left + w, top + h);
-        c.drawRoundRect(mRect, h / 2f, h / 2f, mTrack);
+        LoxySquircle.draw(c, mRect, h / 2f, mTrack);
 
         float inset = (h - KNOB_DP * mDensity) / 2f;
         float knob = KNOB_DP * mDensity;
+        float knobW = KNOB_W_DP * mDensity;
         float stretch = STRETCH_DP * mDensity * Math.min(1f, press);
-        float travel = w - 2f * inset - knob - stretch;
+        float travel = w - 2f * inset - knobW - stretch;
         float kx = left + inset + travel * mPos.value();
-        mRect.set(kx, top + inset, kx + knob + stretch, top + inset + knob);
-        float solid = 1f - 0.75f * Math.min(1f, press);
+        // held: the pill grows a little taller than the track (the glass lifts off it)
+        float lift = 3f * mDensity * Math.min(1f, press);
+        mRect.set(kx - lift / 2f, top + inset - lift, kx + knobW + stretch + lift / 2f, top + inset + knob + lift);
+        float solid = 1f - 0.85f * Math.min(1f, press);
         mKnob.setColor(Color.WHITE);
         mKnob.setAlpha(Math.round(255 * solid * (isEnabled() ? 1f : 0.8f)));
-        c.drawRoundRect(mRect, knob / 2f, knob / 2f, mKnob);
+        float kr = mRect.height() / 2f;
+        LoxySquircle.draw(c, mRect, kr, mKnob);
         if (press > 0.01f) {
             mLens.setBounds(Math.round(mRect.left), Math.round(mRect.top), Math.round(mRect.right),
                     Math.round(mRect.bottom));
@@ -180,7 +185,7 @@ public class LoxySwitchView extends View implements Checkable {
                     if (parent != null) parent.requestDisallowInterceptTouchEvent(true);
                 }
                 if (mDragging) {
-                    float travel = w - KNOB_DP * mDensity;
+                    float travel = w - KNOB_W_DP * mDensity;
                     mPos.snapTo(Math.max(0f, Math.min(1f, mDownPos + dx / travel)));
                     invalidate();
                 }

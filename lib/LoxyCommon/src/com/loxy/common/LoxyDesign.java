@@ -153,7 +153,14 @@ public final class LoxyDesign {
      * The accent: the user's loxy_accent_color; "auto" takes the wallpaper (Monet) accent;
      * nothing stored yet is the default blue ({@link #ACCENT_DEFAULT}).
      */
+    /**
+     * App-level accent override (0 = none). Prototype hosts such as Loxy Galeri set it so every component is judged
+     * with the same accent the reference uses, independent of the phone's wallpaper accent.
+     */
+    public static volatile int sAccentOverride = 0;
+
     public static int accent(Context c) {
+        if (sAccentOverride != 0) return sAccentOverride;
         try {
             String v = LoxyKeys.getString(c.getContentResolver(), LoxyKeys.ACCENT_COLOR, "");
             int user = parseAccent(v);
