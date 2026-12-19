@@ -25,10 +25,16 @@ android_filesystem_defaults {
         "LoxyWidgets",
         "LoxyShapeSquircleOverlay",
         "LoxyShapeCircleOverlay",
-        "LoxyShapeRoundedOverlay",
         "LoxyShapeTeardropOverlay",
         "LoxyShapeHexagonOverlay",
         "LoxyShapePebbleOverlay",
+        "LoxyShapeSoftOverlay",
+        "LoxyShapeBlobOverlay",
+        "LoxyShapeCookie7Overlay",
+        "LoxyShapeCookie9Overlay",
+        "LoxyShapeCloverOverlay",
+        "LoxyShapeFlowerOverlay",
+        "LoxyShapeSunnyOverlay",
         "LoxyFontFlexOverlay",
         "LoxyFontCondensedOverlay",
         "LoxyFontSourceOverlay",
@@ -40,15 +46,6 @@ android_filesystem_defaults {
         "loxy_shutdownanimation",
         "loxy_fonts_customization.xml",
         "Lawnicons",
-        "GoogleDialer",
-        "GoogleContacts",
-        "GoogleMessages",
-        "GoogleCalendar",
-        "GooglePhotos",
-        "GoogleClock",
-        "privapp-permissions-loxy-google.xml",
-        "default-permissions-loxy-google.xml",
-        "sysconfig-loxy-google.xml",
         "loxy_depth_extra_fluid_crystal_dark",
         "loxy_depth_extra_prism_crystal_light",
         "loxy_depth_extra_spatial_ribbon_dark",
@@ -68,6 +65,7 @@ android_filesystem_defaults {
         "loxy_depth_pair06_matrix_light",
         "loxy_deeplab_v3.tflite",
         "loxy_derinlik.lxm",
+        "loxy_ana_ekran_yedek",
         "loxy_face_detector.tflite",
         "loxy_mobilefacenet.tflite",
         "loxy_wall_extra_fluid_crystal_dark",
@@ -118,36 +116,6 @@ android_filesystem_defaults {
         "loxy_snd_retro_notification",
         "loxy_snd_retro_ringtone",
         "loxy_snd_retro_unlock",
-        "//vendor/gapps/x86_64:GmsCore",
-        "//vendor/gapps/x86_64:Phonesky",
-        "//vendor/gapps/x86_64:libjni_latinimegoogle",
-        "//vendor/gapps/x86_64:Velvet",
-        "//vendor/gapps/common:AndroidAutoStub",
-        "//vendor/gapps/common:GoogleCalendarSyncAdapter",
-        "//vendor/gapps/common:GoogleContactsSyncAdapter",
-        "//vendor/gapps/common:GoogleFeedback",
-        "//vendor/gapps/common:GooglePartnerSetup",
-        "//vendor/gapps/common:GoogleServicesFramework",
-        "//vendor/gapps/common:PrebuiltExchange3Google",
-        "//vendor/gapps/common:com.google.android.dialer.support",
-        "//vendor/gapps/common:com.google.android.dialer.support.xml",
-        "//vendor/gapps/common:d2d_cable_migration_feature.xml",
-        "//vendor/gapps/common:default-permissions-google.xml",
-        "//vendor/gapps/common:default-permissions-mtg.xml",
-        "//vendor/gapps/common:gapps.rc",
-        "//vendor/gapps/common:gms_fsverity_cert.der",
-        "//vendor/gapps/common:google-hiddenapi-package-allowlist.xml",
-        "//vendor/gapps/common:google.xml",
-        "//vendor/gapps/common:privapp-permissions-google-product.xml",
-        "//vendor/gapps/common:privapp-permissions-google-system-ext.xml",
-        "//vendor/gapps/common:privapp-permissions-mtg.xml",
-        "//vendor/gapps/common:sysconfig-mtg.xml",
-        "//vendor/gapps/common:GoogleRestore",
-        "//vendor/gapps/common:Wellbeing",
-        "//vendor/gapps/common:wellbeing.xml",
-        "//vendor/gapps/overlay:GmsOverlay",
-        "//vendor/gapps/overlay:GmsSettingsOverlay",
-        "//vendor/gapps/overlay:GmsSettingsProviderOverlay",
     ],
 }
 
@@ -505,180 +473,6 @@ android_app_import {
     presigned: true,
     preprocessed: true,
     product_specific: true,
-    dex_preopt: {
-        enabled: false,
-    },
-}
-
-prebuilt_etc {
-    name: "privapp-permissions-loxy-google.xml",
-    src: "config/google/privapp-permissions-loxy-google.xml",
-    sub_dir: "permissions",
-    product_specific: true,
-}
-
-prebuilt_etc {
-    name: "default-permissions-loxy-google.xml",
-    src: "config/google/default-permissions-loxy-google.xml",
-    sub_dir: "default-permissions",
-    product_specific: true,
-}
-
-prebuilt_etc {
-    name: "sysconfig-loxy-google.xml",
-    src: "config/google/sysconfig-loxy-google.xml",
-    sub_dir: "sysconfig",
-    product_specific: true,
-}
-
-android_app_import {
-    name: "GoogleDialer",
-    apk: "prebuilt/google/GoogleDialer.apk",
-    arch: {
-        arm64: {
-            apk: "prebuilt/google/arm64/GoogleDialer.apk",
-        },
-    },
-    presigned: true,
-    preprocessed: true,
-    privileged: true,
-    product_specific: true,
-    overrides: ["Dialer"],
-    enforce_uses_libs: false,
-    dex_preopt: {
-        enabled: false,
-    },
-}
-
-android_app_import {
-    name: "GoogleContacts",
-    apk: "prebuilt/google/GoogleContacts.apk",
-    arch: {
-        arm64: {
-            apk: "prebuilt/google/arm64/GoogleContacts.apk",
-        },
-    },
-    presigned: true,
-    preprocessed: true,
-    privileged: false,
-    product_specific: true,
-    overrides: ["Contacts"],
-    enforce_uses_libs: false,
-    dex_preopt: {
-        enabled: false,
-    },
-}
-
-android_app_import {
-    name: "GoogleMessages",
-    apk: "prebuilt/google/GoogleMessages.apk",
-    arch: {
-        arm64: {
-            apk: "prebuilt/google/arm64/GoogleMessages.apk",
-        },
-    },
-    presigned: true,
-    preprocessed: true,
-    privileged: true,
-    product_specific: true,
-    overrides: ["messaging"],
-    enforce_uses_libs: false,
-    dex_preopt: {
-        enabled: false,
-    },
-}
-
-android_app_import {
-    name: "GoogleCalendar",
-    apk: "prebuilt/google/GoogleCalendar.apk",
-    arch: {
-        arm64: {
-            apk: "prebuilt/google/arm64/GoogleCalendar.apk",
-        },
-    },
-    presigned: true,
-    preprocessed: true,
-    privileged: false,
-    product_specific: true,
-    overrides: ["Calendar"],
-    enforce_uses_libs: false,
-    dex_preopt: {
-        enabled: false,
-    },
-}
-
-android_app_import {
-    name: "GooglePhotos",
-    apk: "prebuilt/google/GooglePhotos.apk",
-    arch: {
-        arm64: {
-            apk: "prebuilt/google/arm64/GooglePhotos.apk",
-        },
-    },
-    presigned: true,
-    preprocessed: true,
-    privileged: false,
-    product_specific: true,
-    overrides: ["Gallery2"],
-    enforce_uses_libs: false,
-    dex_preopt: {
-        enabled: false,
-    },
-}
-
-android_app_import {
-    name: "GoogleClock",
-    apk: "prebuilt/google/GoogleClock.apk",
-    arch: {
-        arm64: {
-            apk: "prebuilt/google/arm64/GoogleClock.apk",
-        },
-    },
-    presigned: true,
-    preprocessed: true,
-    privileged: true,
-    product_specific: true,
-    overrides: ["DeskClock"],
-    enforce_uses_libs: false,
-    dex_preopt: {
-        enabled: false,
-    },
-}
-
-android_app_import {
-    name: "GoogleTrichromeLibrary",
-    apk: "prebuilt/google/arm64/TrichromeLibrary.apk",
-    presigned: true,
-    preprocessed: true,
-    product_specific: true,
-    enforce_uses_libs: false,
-    dex_preopt: {
-        enabled: false,
-    },
-}
-
-android_app_import {
-    name: "GoogleChrome",
-    apk: "prebuilt/google/arm64/Chrome.apk",
-    presigned: true,
-    preprocessed: true,
-    product_specific: true,
-    enforce_uses_libs: false,
-    required: ["GoogleTrichromeLibrary"],
-    // AOSP Browser2 is the "WebView Browser Tester" (user, 11 Nov: remove "WebView test").
-    overrides: ["Browser2"],
-    dex_preopt: {
-        enabled: false,
-    },
-}
-
-android_app_import {
-    name: "GoogleYouTube",
-    apk: "prebuilt/google/arm64/YouTube.apk",
-    presigned: true,
-    preprocessed: true,
-    product_specific: true,
-    enforce_uses_libs: false,
     dex_preopt: {
         enabled: false,
     },
