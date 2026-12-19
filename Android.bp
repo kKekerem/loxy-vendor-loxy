@@ -64,7 +64,6 @@ android_filesystem_defaults {
         "loxy_depth_pair06_matrix_dark",
         "loxy_depth_pair06_matrix_light",
         "loxy_deeplab_v3.tflite",
-        "loxy_derinlik.lxm",
         "loxy_ana_ekran_yedek",
         "loxy_face_detector.tflite",
         "loxy_mobilefacenet.tflite",
@@ -378,17 +377,6 @@ prebuilt_media {
     product_specific: true,
 }
 
-// U²-Netp (Apache-2.0, from rembg's u2netp.onnx) in Loxy's LXM1 format (items 143 / 187, 16 Dec): the subject of
-// ANY lock photo for the clock's depth effect (LoxyServices DepthMaskController + LoxyCommon LoxyDerinlikAgi, the
-// same network Stüdyo runs). DeepLab below stays as the fallback.
-prebuilt_etc {
-    name: "loxy_derinlik.lxm",
-    src: "prebuilt/models/loxy_derinlik.lxm",
-    sub_dir: "loxy",
-    filename: "loxy_derinlik.lxm",
-    product_specific: true,
-}
-
 // Home screen backup (item 272, 16 Dec): the Launcher3 the phone ran on 16 Dec (its 18 Nov build). LoxyServices
 // HomeVersionController installs it as an update of com.android.launcher3 when the user picks it in Settings.
 // Signed like build 33 (item 241: loxy_imzala.py apk ... releasekey — Launcher3 uses the default key).
@@ -458,18 +446,6 @@ prebuilt_etc {
 android_app_import {
     name: "Lawnicons",
     apk: "prebuilt/apps/Lawnicons/Lawnicons.apk",
-    presigned: true,
-    preprocessed: true,
-    product_specific: true,
-    dex_preopt: {
-        enabled: false,
-    },
-}
-
-// Delta Icons 2.20.0 FOSS (GPL-3.0 code, CC BY-SA 4.0 icons), the default colored icon pack.
-android_app_import {
-    name: "DeltaIcons",
-    apk: "prebuilt/apps/DeltaIcons/DeltaIcons.apk",
     presigned: true,
     preprocessed: true,
     product_specific: true,

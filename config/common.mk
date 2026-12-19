@@ -59,7 +59,6 @@ PRODUCT_PACKAGES += \
     loxy_depth_pair06_matrix_dark \
     loxy_depth_pair06_matrix_light \
     loxy_deeplab_v3.tflite \
-    loxy_derinlik.lxm \
     loxy_ana_ekran_yedek \
     loxy_face_detector.tflite \
     loxy_mobilefacenet.tflite \

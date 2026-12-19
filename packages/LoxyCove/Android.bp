@@ -4,6 +4,7 @@
 // carry the same certificate, so the app's pairing data survives the move into the system image.
 // Source of truth on the host: D:\Loxy-HQ\12_COVE\loxy (synced here by flash/cove_derle.sh).
 
+// OkHttp 4.0.0-RC1 from Maven Central. See libs/NOTICE.OkHttp and libs/LICENSE.OkHttp.
 java_import {
     name: "loxy-cove-okhttp",
     jars: ["libs/okhttp-4.0.0-RC1.jar"],
