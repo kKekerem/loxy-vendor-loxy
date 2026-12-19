@@ -18,3 +18,8 @@ Size 5233396 bytes, SHA-256 d8ba40c0127fb8ca9917e8fddc79bbbda063657bc92a496d34da
 
 Both are used by the LoxyServices 2D face unlock (com.loxy.services.face); installed to
 /product/etc/loxy/. Nothing is sent off the phone.
+
+Apache License 2.0 text for the MediaPipe files: LICENSE.MediaPipe.
+The Google model cards are available at:
+DeepLab-v3: https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-DeepLab-V3
+BlazeFace: https://mediapipe.page.link/blazeface-mc

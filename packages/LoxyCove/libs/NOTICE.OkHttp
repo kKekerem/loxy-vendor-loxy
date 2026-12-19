@@ -1,0 +1,10 @@
+OkHttp 4.0.0-RC1
+Copyright Square, Inc. and the OkHttp contributors.
+Distributed under the Apache License, Version 2.0. See LICENSE.OkHttp.
+
+The JAR is unmodified from Maven Central.
+https://repo.maven.apache.org/maven2/com/squareup/okhttp3/okhttp/4.0.0-RC1/
+SHA-1: 27c5f24c336dbfdb66a85d31952280d5c1c9087b
+
+The JAR includes a notice for the Public Suffix List at
+okhttp3/internal/publicsuffix/NOTICE.
