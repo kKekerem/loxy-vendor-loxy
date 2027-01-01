@@ -103,7 +103,7 @@ public final class LoxyCam {
     }
 
     /** What stands in {@code f}, null when there is none or this process may not see it. */
-    private static String text(File f) {
+    static String text(File f) {
         final StrictMode.ThreadPolicy before = StrictMode.allowThreadDiskReads();
         try {
             return f.isFile() ? new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8) : null;
@@ -116,7 +116,7 @@ public final class LoxyCam {
     }
 
     /** Every value by its name; {@code notes}: what is said behind it, when somebody wants to know. */
-    private static Map<String, String> parse(String text, Map<String, String> notes) {
+    static Map<String, String> parse(String text, Map<String, String> notes) {
         final Map<String, String> out = new LinkedHashMap<>(256);
         String section = "";
         int at = 0;
@@ -854,7 +854,7 @@ public final class LoxyCam {
         return write(USER, merged(mine)) && write(BASE, sFactoryText);
     }
 
-    private static boolean write(File f, String text) {
+    static boolean write(File f, String text) {
         final File fresh = new File(f.getPath() + ".yeni");
         try (FileOutputStream out = new FileOutputStream(fresh)) {
             out.write(text.getBytes(StandardCharsets.UTF_8));

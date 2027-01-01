@@ -28,7 +28,10 @@ import kotlin.math.sqrt
  * choosing right now (accent, switches, sliders) reaches them through their context, stored or not.
  */
 internal class PickParts(private val k: PickKit) {
-    private val made = HashMap<String, View>()
+    /** The last ones in use; while a colour is being chosen (item 424) every step of it makes parts of its own. */
+    private val made = object : LinkedHashMap<String, View>(64, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, View>?) = size > KEEPS
+    }
 
     /** What lies around a control whose held knob is glass: the glass bends it. */
     var floor = 0
@@ -48,7 +51,7 @@ internal class PickParts(private val k: PickKit) {
      */
     @Suppress("UNCHECKED_CAST")
     fun <V : View> of(id: String, glass: Boolean = false, accent: Int = 0, make: (Context) -> V): V =
-        made.getOrPut("$id $glass $accent") {
+        made.getOrPut("$id $glass $accent ${k.mark}") {
             ParcaResim.koy(make(ParcaVurgu.Secim(k.context, { if (accent != 0) accent else k.accent }, { k.values(it) })), glass, ::lens)
         } as V
 
@@ -154,5 +157,6 @@ internal class PickParts(private val k: PickKit) {
 
     private companion object {
         const val MIDDLE = 0.6f
+        const val KEEPS = 180
     }
 }

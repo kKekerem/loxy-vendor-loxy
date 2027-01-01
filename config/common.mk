@@ -43,6 +43,7 @@ PRODUCT_PACKAGES += \
     LoxyFontInterOverlay \
     LoxyFontManropeOverlay \
     LoxyFontRubikOverlay \
+    LoxyFontLoxySansOverlay \
     loxy_bootanimation \
     loxy_shutdownanimation \
     loxy_fonts_customization.xml \
@@ -104,6 +105,7 @@ PRODUCT_PACKAGES += \
     loxy_font_rubik_medium_italic \
     loxy_font_rubik_bold \
     loxy_font_rubik_bold_italic \
+    loxy_font_loxy_sans \
     loxy_font_google_sans_flex \
     loxy_font_fraunces \
     loxy_snd_kristal_alarm \

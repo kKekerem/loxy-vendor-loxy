@@ -281,7 +281,7 @@ public class ParcaIndirmeHalkasi extends View {
 
         // BITTI: the ring opens into an "Aç" capsule
         if (ac > 0.02f) {
-            int dolgu = koyu ? LoxyColors.RAISED_DARK : 0xFFEEEEF0;
+            int dolgu = LoxyColors.ramp(koyu).raised;
             mSekil.setStyle(Paint.Style.FILL);
             mSekil.setColor(LoxyColors.mix(renk, dolgu, Math.min(1f, ac)));
             mR.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);

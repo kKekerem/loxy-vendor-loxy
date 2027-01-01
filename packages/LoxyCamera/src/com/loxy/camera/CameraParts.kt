@@ -39,10 +39,12 @@ import kotlin.math.ln
 import kotlin.math.roundToInt
 
 /** Apple's camera yellow: whatever is chosen or changed by hand. */
-internal val YELLOW = LoxyColors.YELLOW[1]
+internal val YELLOW
+    get() = LoxyColors.pick(LoxyColors.YELLOW, true)
 
 /** The red of a recording. */
-internal val RED = LoxyColors.RED[1]
+internal val RED
+    get() = LoxyColors.pick(LoxyColors.RED, true)
 
 /** The solid body of a round control that stands on the black screen or on a video (the other camera). */
 internal const val BODY = LoxyColors.CELL_DARK

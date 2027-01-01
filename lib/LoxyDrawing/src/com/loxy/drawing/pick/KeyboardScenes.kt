@@ -140,7 +140,7 @@ abstract class KeyboardScene : ScreenScene(1f) {
         val light = k.theme == LoxyDesign.THEME_LIGHT
         val ramp = LoxyColors.ramp(!light)
         k.fill.shader = null
-        k.fill.color = LoxyDesign.BG[k.theme]
+        k.fill.color = LoxyDesign.bg(k.theme)
         c.drawRect(s, k.fill)
         val field = panel.top - k.dp(52f)
         var y = field - k.dp(22f)
@@ -153,7 +153,7 @@ abstract class KeyboardScene : ScreenScene(1f) {
         }
         r.set(s.left + k.dp(14f), field, s.right - k.dp(14f), field + k.dp(42f))
         k.body(c, r, k.dp(21f), ramp.cell)
-        val ink = if (light) Color.BLACK else Color.WHITE
+        val ink = ramp.labelPrimary
         val word = WORD.take(typed).joinToString("").replaceFirstChar { it.uppercase() }
         k.label(c, word, r.left + k.dp(18f), r.centerY() + k.dp(6f), 17f, 400, ink, Paint.Align.LEFT)
         val x = r.left + k.dp(19f) + (if (word.isEmpty()) 0f else k.textWidth(word, 17f, 400))

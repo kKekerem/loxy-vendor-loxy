@@ -147,10 +147,10 @@ public final class ParcaIkonKutusu extends Drawable implements Drawable.Callback
             case ACIK:
                 return new int[] {LoxyTint.deep(c, k), c, (c & 0x00FFFFFF) | 0x5C000000};
             case KOYU:
-                return new int[] {k ? LoxyColors.RAISED_DARK : 0xFFF4F4F8, c, (c & 0x00FFFFFF) | 0x66000000};
+                return new int[] {LoxyColors.ramp(k).raised, c, (c & 0x00FFFFFF) | 0x66000000};
             case TONLU: {
                 int t = LoxyColors.pick(sTon, k);
-                return new int[] {k ? LoxyColors.RAISED_DARK : 0xFFF4F4F8, t, (t & 0x00FFFFFF) | 0x66000000};
+                return new int[] {LoxyColors.ramp(k).raised, t, (t & 0x00FFFFFF) | 0x66000000};
             }
             case YALIN:
                 return new int[] {0, c, (c & 0x00FFFFFF) | 0x59000000};

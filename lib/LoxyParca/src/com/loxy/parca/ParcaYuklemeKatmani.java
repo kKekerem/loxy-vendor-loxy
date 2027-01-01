@@ -204,7 +204,7 @@ public class ParcaYuklemeKatmani extends View implements CamliParca {
         c.save();
         c.scale(s, s, mKapsul.centerX(), mKapsul.centerY());
         if (!ParcaCam.camli(this)) {
-            mBoya.setColor(koyu ? LoxyColors.RAISED_DARK : 0xFFFFFFFF);
+            mBoya.setColor(LoxyColors.floating(koyu));
             mBoya.setAlpha(Math.round(255 * Math.min(1f, g)));
             mBoya.setShadowLayer(18 * d, 0, 6 * d, koyu ? 0x66000000 : 0x26000000);
             ParcaKenar.govde(c, mKapsul, 26 * d, mBoya, koyu, d);

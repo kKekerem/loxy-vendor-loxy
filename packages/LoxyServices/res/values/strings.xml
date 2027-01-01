@@ -9,8 +9,8 @@
     <string name="tier_high">Yüksek</string>
     <string name="tier_balanced">Dengeli</string>
     <string name="tier_performance">Performans</string>
-    <!-- Notification access entry of the live capsule (Settings > Notification access). -->
-    <string name="island_listener_label">Canlı kapsül</string>
+    <!-- Entry in Settings > Notification access: the activity log and the "hide" words read notifications. -->
+    <string name="notification_listener_label">Bildirim günlüğü ve süzgeçleri</string>
     <!-- Signature permission that guards the activity log provider. -->
     <string name="activity_log_permission">Loxy etkinlik günlüğünü okuma</string>
     <!-- Signature permission between Kestirmeler (Shortcuts) and LoxyServices. -->
@@ -159,4 +159,117 @@
     <string name="guncelleme_sunucu_yanlis">Bu bir https adresi ya da ev ağındaki bir bilgisayar değil</string>
     <string name="guncelleme_sunucu_kullan">Kullan</string>
     <string name="guncelleme_sunucu_sil">Sil</string>
+    <!-- Meraklılar için (madde 406.9) -->
+    <string name="merakli_baslik">Meraklılar için</string>
+    <string name="merakli_alt">Derleme, paket ve kurulum kaydı</string>
+    <string name="merakli_sonra">Güncellemeden sonra</string>
+    <string name="merakli_guncelleme">Güncelleme</string>
+    <string name="merakli_performans">Performans</string>
+    <string name="merakli_bilinmiyor">Henüz bilinmiyor</string>
+    <string name="merakli_bakiliyor">Uygulamalara bakılıyor</string>
+    <string name="merakli_sn">%1$d sn</string>
+    <string name="merakli_dk_sn">%1$d dk %2$d sn</string>
+    <string name="merakli_profil">Derleme profili</string>
+    <string-array name="merakli_profil_adlar">
+        <item>Hızlı</item>
+        <item>Dengeli</item>
+        <item>Tam</item>
+        <item>Özel</item>
+    </string-array>
+    <string-array name="merakli_profil_sozler">
+        <item>Kod yalnız denetlenir. Güncelleme en çabuk böyle biter, uygulamalar kullandıkça hızlanır.</item>
+        <item>Her uygulamanın senin kullandığın kısımları önceden derlenir.</item>
+        <item>Bütün kod önceden derlenir. En çok yeri kaplar, güncelleme en uzun böyle sürer.</item>
+        <item>Yalnız seçtiğin uygulamaların bütün kodu derlenir, ötekilere dokunulmaz.</item>
+    </string-array>
+    <string name="merakli_sor">Derlemeden önce sor</string>
+    <string name="merakli_sor_alt">Listeyi ve boyları gösterir, onayını bekler</string>
+    <string name="merakli_secim">Derlenecek uygulamalar</string>
+    <string name="merakli_secim_bos">Daha uygulama seçmedin</string>
+    <plurals name="merakli_uygulama">
+        <item quantity="one">%1$d uygulama</item>
+        <item quantity="other">%1$d uygulama</item>
+    </plurals>
+    <string name="merakli_sistem_parcalari">Sistem parçaları</string>
+    <string name="merakli_hepsini_goster">Sistem parçalarını da göster</string>
+    <string name="merakli_dex">Dex kodu</string>
+    <string name="merakli_dex_sonra">Derlenince, tahmini</string>
+    <string name="merakli_dex_satir">%1$s, derlenince %2$s</string>
+    <string name="merakli_son_derleme">Son derleme</string>
+    <string name="merakli_derlenen">Derlenen</string>
+    <string name="merakli_ne_zaman">Ne zaman</string>
+    <string name="merakli_tahmin_gercek">Boy</string>
+    <string name="merakli_tahmin_gercek_alt">Tahmin %1$s, gerçek %2$s</string>
+    <string name="merakli_derle">Şimdi derle</string>
+    <string name="merakli_derle_alt">Güncelleme beklemeden uygulamaları hızlandırır</string>
+    <string name="merakli_derle_soz">Uygulamalar %1$s profille arka planda derlenir. Bu sırada telefonunu kullanabilirsin, biraz ısınabilir.</string>
+    <string name="merakli_derle_surer">Derleme arka planda sürer</string>
+    <string name="merakli_derleniyor">%1$s, %2$d / %3$d</string>
+    <string name="merakli_basla">Başlat</string>
+    <string name="merakli_durdur">Durdur</string>
+    <string name="merakli_gece">Gece derle</string>
+    <string name="merakli_gece_alt">Şarjdayken ve boştayken sık kullandıklarını derler</string>
+    <string name="merakli_yukle">Yeni yüklenen uygulama</string>
+    <string name="merakli_yukle_soru">Bir uygulama yüklenirken kodu ne kadar derlensin?</string>
+    <string-array name="merakli_yukle_adlar">
+        <item>Yalnız denetle</item>
+        <item>Gereken kadar</item>
+        <item>Bütününü derle</item>
+    </string-array>
+    <string-array name="merakli_yukle_sozler">
+        <item>En çabuk yüklenen</item>
+        <item>Uygulamanın kendi önerdiği kısımlar derlenir</item>
+        <item>Yükleme uzar, uygulama ilk açılıştan başlayarak hızlıdır</item>
+    </string-array>
+    <string name="merakli_ekran">Güncelleme ekranı</string>
+    <string name="merakli_nokta">Noktalar</string>
+    <string name="merakli_nokta_alt">Binlerce nokta bir küre kurar</string>
+    <string name="merakli_damla">Damlalar</string>
+    <string name="merakli_damla_alt">Kenardan kopan damlalar ortada birleşir</string>
+    <string name="merakli_ornek">Örnek gösterim</string>
+    <string name="merakli_dene">Tam ekranda dene</string>
+    <string name="merakli_kurulum">Son kurulum</string>
+    <string name="merakli_kurulum_yok">Henüz kurulum yok</string>
+    <string name="merakli_kurulum_yok_alt">Bir güncelleme kurulunca her adımı burada görünür</string>
+    <string name="merakli_kurulum_oldu">Kuruldu, %1$s</string>
+    <string name="merakli_kurulum_yarim">Yarıda kaldı, %1$s</string>
+    <string name="merakli_kurulum_durdu">Kurulmadan durdu</string>
+    <string-array name="merakli_kurulum_adimlar">
+        <item>Deneme</item>
+        <item>Yazma</item>
+        <item>Doğrulama</item>
+    </string-array>
+    <string name="merakli_parcalar">Parçalar</string>
+    <string name="merakli_yazilan">Yazılan</string>
+    <string name="merakli_duran">Zaten yerinde olan</string>
+    <string name="merakli_yeniden">Yeniden yazılan</string>
+    <string name="merakli_hiz">Ortalama yazma hızı</string>
+    <string name="merakli_saniyede">Saniyede %1$s</string>
+    <string name="merakli_parca_boy">%1$d parça, %2$s</string>
+    <plurals name="merakli_parca">
+        <item quantity="one">%1$d parça</item>
+        <item quantity="other">%1$d parça</item>
+    </plurals>
+    <plurals name="merakli_satir">
+        <item quantity="one">%1$d satır</item>
+        <item quantity="other">%1$d satır</item>
+    </plurals>
+    <string name="merakli_gunluk">Kurulum günlüğü</string>
+    <string name="merakli_paket">Güncelleme paketi</string>
+    <string name="merakli_paket_bekler">Seni bekleyen paket</string>
+    <string name="merakli_paket_kurulu">Telefonunda kurulu olan paket</string>
+    <string name="merakli_bayt">%1$s (%2$,d bayt)</string>
+    <string name="merakli_yapi">Yapı</string>
+    <string name="merakli_yapi_alt">%1$d, %2$s</string>
+    <string name="merakli_tur">Tür</string>
+    <string name="merakli_tur_tam">Tam sistem</string>
+    <string name="merakli_tur_ek">Yalnız değişen parçalar</string>
+    <string name="merakli_bolum">Yazdığı bölüm</string>
+    <string name="merakli_imza">İmza</string>
+    <string name="merakli_imza_dogru">Loxy imzalı, kurulurken doğrulandı</string>
+    <string name="merakli_imza_bekler">Listesi Loxy imzalı, paketin imzasına kurarken bakılır</string>
+    <string name="merakli_ozet">Özet (SHA-256)</string>
+    <string name="merakli_telefondaki">Telefondaki sistem</string>
+    <string name="merakli_android_yapisi">Android yapısı</string>
+    <string name="merakli_cekirdek">Çekirdek</string>
 </resources>

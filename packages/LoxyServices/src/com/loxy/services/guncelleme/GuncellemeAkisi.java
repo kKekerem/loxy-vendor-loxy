@@ -273,7 +273,8 @@ public class GuncellemeAkisi extends GuncellemeSayfasi implements GuncellemeYone
         if (!yeni("guncellendi", R.string.guncelleme_baslik)) return;
         ParcaSayfaUstu u = ust(mYer);
         String ad = bu == null || bu.baslik == null ? null : bu.baslik;
-        u.satir(u.hal(getString(R.string.guncelleme_guncellendi), ad));
+        // the sign of the update screen once more, from the same code
+        u.satir(u.ortada(SahneGorunumu.isaret(this, mY.ekran()), 176f, 176f, getString(R.string.guncelleme_guncellendi), ad));
         if (bu != null) {
             yenilikler(mYer, getString(R.string.guncelleme_neler_yeni), bu.notlar, NOT_SAYISI, () -> startActivity(
                     new Intent(this, GuncellemeAltEkrani.class).putExtra(GuncellemeAltEkrani.NE, GuncellemeAltEkrani.SURUM)));

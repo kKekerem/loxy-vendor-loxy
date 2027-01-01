@@ -46,6 +46,8 @@ public class GuncellemeEkrani extends GuncellemeSayfasi implements GuncellemeYon
         mUygulamalar = kalan.satir(getString(R.string.guncelleme_uygulamalar));
         mUygulamalar.setOnClickListener(v -> startActivity(new Intent(this, GuncellemeUygulamalari.class)));
         mSunucu = satir(kalan, R.string.guncelleme_sunucu, GuncellemeAltEkrani.SUNUCU);
+        bolum(mSutun, null).satir(getString(R.string.merakli_baslik)).alt(getString(R.string.merakli_alt))
+                .setOnClickListener(v -> startActivity(new Intent(this, GuncellemeMerakliEkrani.class)));
     }
 
     private ParcaSatir satir(ParcaBolum b, int ad, String ne) {

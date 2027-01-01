@@ -42,6 +42,7 @@ import android.telecom.TelecomManager;
 import android.text.format.Formatter;
 import android.util.Log;
 
+import com.loxy.common.LoxyColors;
 import com.loxy.parca.ParcaSembol;
 import com.loxy.services.R;
 
@@ -1214,7 +1215,10 @@ public final class GuncellemeYoneticisi {
             RecoverySystem.processPackage(mC, f, p -> asama(g, KURULUYOR, p / 100f, null), mAna);
             SON_KURULUM.delete();
             mTercih.edit().putLong("kurulan", g.surum).putLong("onceki", yapi()).putString("kurulan_notlar", g.notlar)
-                    .putString("kurulan_baslik", g.baslik).remove("sonuc_zaman").remove("sonuc_oldu").remove("sonuc_neden").commit();
+                    .putString("kurulan_baslik", g.baslik).putString("kurulan_paket", paketYaz(g))
+                    .remove("sonuc_zaman").remove("sonuc_oldu").remove("sonuc_neden").commit();
+            // recovery and the boot animation show the update in the look that is chosen and in the phone's colour of today
+            ekraniBildir();
             asama(g, YENIDEN_BASLAT, 1f, null);
             RecoverySystem.installPackage(mC, f, true);
         } catch (KullaniciHatasi e) {
@@ -1238,7 +1242,9 @@ public final class GuncellemeYoneticisi {
         boolean oldu = yapi() == yeni;
         String baslik = mTercih.getString("kurulan_baslik", null);
         String notlar = mTercih.getString("kurulan_notlar", null);
-        SharedPreferences.Editor e = mTercih.edit().remove("kurulan").remove("onceki").remove("kurulan_notlar").remove("kurulan_baslik");
+        String paket = mTercih.getString("kurulan_paket", null);
+        SharedPreferences.Editor e = mTercih.edit().remove("kurulan").remove("onceki").remove("kurulan_notlar").remove("kurulan_baslik")
+                .remove("kurulan_paket");
         // neither the new one nor the old one: somebody wrote another system from a computer, that is no failed update
         if (!oldu && yapi() != mTercih.getLong("onceki", 0)) {
             e.apply();
@@ -1248,7 +1254,7 @@ public final class GuncellemeYoneticisi {
         String neden = null;
         if (oldu) {
             gecmiseYaz(baslik, notlar);
-            e.remove("inen");
+            e.remove("inen").putString("paket", paket);
         } else {
             boolean bozuk = kurtarmaNedeni().startsWith("paket_") || kurtarmaNedeni().equals("dizin_bozuk");
             neden = mC.getString(bozuk ? R.string.guncelleme_olmadi_bozuk : R.string.guncelleme_olmadi_eski);
@@ -1261,6 +1267,76 @@ public final class GuncellemeYoneticisi {
         if (oldu) temizle(sunulan());
         bildir(mC.getString(oldu ? R.string.guncelleme_guncellendi : R.string.guncelleme_olmadi),
                 oldu ? mC.getString(R.string.guncelleme_neler_yeni) : neden, -1);
+    }
+
+    // ------------------------------------------------------------------ for the curious (item 406.9)
+
+    /** How the update screen looks: "nokta" (thousands of points) or "damla" (merging drops). */
+    String ekran() {
+        return "damla".equals(mTercih.getString("ekran", null)) ? "damla" : "nokta";
+    }
+
+    void ekran(String mod) {
+        mTercih.edit().putString("ekran", mod).apply();
+        ekraniBildir();
+    }
+
+    private void ekraniBildir() {
+        SystemProperties.set("persist.loxy.guncelleme.sahne", ekranAyari(ekran()));
+    }
+
+    /** The look and the phone's main colour, as native/serit reads them: "nokta:0091ff". */
+    static String ekranAyari(String mod) {
+        return mod + String.format(java.util.Locale.ROOT, ":%06x", LoxyColors.pick(LoxyColors.BLUE, true) & 0xFFFFFF);
+    }
+
+    private static String paketYaz(GuncellemeBildirimi.Oge g) {
+        try {
+            return new JSONObject().put("surum", g.surum).put("taban", g.taban).put("baslik", g.baslik).put("boyut", g.boyut)
+                    .put("sha256", g.sha256).put("dokunur", new JSONArray(Arrays.asList(g.dokunur))).toString();
+        } catch (JSONException e) {
+            Log.w(TAG, "paket", e);
+            return null;
+        }
+    }
+
+    /** The system package there is something to tell about: the one on offer, else the one this phone runs; null = neither. */
+    GuncellemeBildirimi.Oge paket() {
+        GuncellemeBildirimi.Oge g = sistem();
+        String s = g == null ? mTercih.getString("paket", null) : null;
+        if (s == null) return g;
+        try {
+            JSONObject o = new JSONObject(s);
+            if (o.getLong("surum") != yapi()) return null;
+            g = new GuncellemeBildirimi.Oge();
+            g.tur = GuncellemeBildirimi.TUR_SISTEM;
+            g.surum = o.getLong("surum");
+            g.taban = o.getLong("taban");
+            g.baslik = o.getString("baslik");
+            g.boyut = o.getLong("boyut");
+            g.sha256 = o.getString("sha256");
+            JSONArray d = o.getJSONArray("dokunur");
+            g.dokunur = new String[d.length()];
+            for (int i = 0; i < g.dokunur.length; i++) g.dokunur[i] = d.getString(i);
+            return g;
+        } catch (JSONException e) {
+            Log.w(TAG, "paket", e);
+            return null;
+        }
+    }
+
+    /** Compiles the apps now, as [profil] says; com.android.server.pm.LoxyDexPlan listens in the system server. */
+    void derle(String profil) {
+        Settings.Global.putString(mC.getContentResolver(), "loxy_derleme_simdi", profil + ":" + System.currentTimeMillis());
+    }
+
+    void derlemeyiDurdur() {
+        Settings.Global.putString(mC.getContentResolver(), "loxy_derleme_simdi", "dur:" + System.currentTimeMillis());
+    }
+
+    /** "3/96 WhatsApp" while apps are compiled, otherwise "". */
+    String derlemeHali() {
+        return SystemProperties.get("sys.loxy.derleme");
     }
 
     /** The word our installer left in recovery's report; "" when it did not come that far. */

@@ -1,0 +1,30 @@
+// The island around the camera (items 186, 359). A library of its own, linked into SystemUI: it lives next to the
+// status bar and the notifications it speaks for, and the bars beside it know in the same frame where it is heading.
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+android_library {
+    name: "LoxyIsland",
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    manifest: "AndroidManifest.xml",
+    platform_apis: true,
+    static_libs: [
+        "LoxyCommon",
+        "LoxyParca",
+        // the island's body, shared with its choice page (item 317.17)
+        "LoxyDrawing",
+        // the app's own colour out of its icon (AppColors: Hct, Score)
+        "com.google.android.material_material",
+        // AOSP's brightness curve for the island's slider
+        "SettingsLibDisplayUtils",
+    ],
+}
+
+// The user's words and per-app choices. LoxyServices' listener reads the same rules: it takes the notifications of a
+// "hide" word away.
+filegroup {
+    name: "LoxyIslandRules",
+    srcs: ["src/com/loxy/island/IslandRules.java"],
+}

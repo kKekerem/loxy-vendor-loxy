@@ -266,7 +266,8 @@ class ShareToPcActivity : ComponentActivity() {
     companion object {
         /** The computer is meant, without asking (a drop on the island). */
         const val TO_PC = "com.cove.bridge.TO_PC"
-        private const val ISLAND = "com.loxy.services"
+        /** The island lives in SystemUI. */
+        private const val ISLAND = "com.android.systemui"
 
         private fun files(i: Intent): List<Uri> = when (i.action) {
             Intent.ACTION_SEND -> listOfNotNull(i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))

@@ -15,9 +15,9 @@ import android.util.Log;
 /**
  * Persistent Loxy system process (runs as the system uid, starts at boot).
  * Hosts the theme / solar engine, UI scale, boot animation staging, the
- * adaptive quality governor, the live capsule, edge gestures, back tap, wake
- * gestures, the Kestirmeler shortcut runner / automation engine and the activity
- * log. All settings UI lives in Settings; this process only applies what the
+ * adaptive quality governor, edge gestures, back tap, wake gestures, the
+ * Kestirmeler shortcut runner / automation engine and the activity log. (The
+ * island lives in SystemUI, lib/LoxyIsland.) All settings UI lives in Settings; this process only applies what the
  * user chose there (Settings.Secure loxy_* keys).
  */
 public class LoxyApp extends Application {
@@ -48,11 +48,6 @@ public class LoxyApp extends Application {
         // UI pieces live on the main thread (Choreographer-driven springs).
         Handler main = new Handler(Looper.getMainLooper());
         main.post(() -> {
-            try {
-                new IslandController(this, main).start();
-            } catch (Throwable e) {
-                Log.e(TAG, "Loxy UI services failed to start", e);
-            }
             try {
                 // One Hand Operation+ equivalent (loxy_edge_gestures).
                 new EdgeGestureController(this, main).start();
@@ -101,7 +96,7 @@ public class LoxyApp extends Application {
             Log.e(TAG, "The lock screen's pieces stay empty", e);
         }
         mWorker.post(() -> {
-            // Live capsule activities (timers, navigation, screen recording).
+            // The activity log and the user's "hide" words; Cove's own listener too.
             LiveActivityListener.ensureGranted(this);
             try {
                 FirstBoot.applyIfNeeded(this);

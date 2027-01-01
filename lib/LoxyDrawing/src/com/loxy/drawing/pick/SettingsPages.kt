@@ -57,7 +57,7 @@ internal class SettingsPages(private val k: PickKit) {
         try {
             k.behind(c, s) {
                 k.fill.shader = null
-                k.fill.color = LoxyDesign.BG[l.theme]
+                k.fill.color = LoxyDesign.bg(l.theme)
                 it.drawRoundRect(s, round, round, k.fill) // parca: ekranın kendi köşesi
             }
             when (page) {
@@ -71,7 +71,7 @@ internal class SettingsPages(private val k: PickKit) {
     }
 
     private fun title(c: Canvas, s: RectF, text: String, x: Float, l: Look) =
-        k.label(c, text, s.left + k.dp(x), s.top + k.dp(TITLE), if (x > 40f) 26f else LoxyDesign.TYPE_VIEWING_TITLE, 700, LoxyDesign.TEXT_PRIMARY[l.theme], Paint.Align.LEFT)
+        k.label(c, text, s.left + k.dp(x), s.top + k.dp(TITLE), if (x > 40f) 26f else LoxyDesign.TYPE_VIEWING_TITLE, 700, LoxyDesign.textPrimary(l.theme), Paint.Align.LEFT)
 
     private fun list(c: Canvas, s: RectF, l: Look) {
         title(c, s, "Ayarlar", 28f, l)
@@ -96,7 +96,7 @@ internal class SettingsPages(private val k: PickKit) {
             row.simge(StockPlate(ParcaAyarSimgesi.sembol(key), hue))
             return
         }
-        val ink = LoxyDesign.TEXT_PRIMARY[l.theme]
+        val ink = LoxyDesign.textPrimary(l.theme)
         val color = when (l.tint) {
             "accent" -> l.accent
             "mono" -> ink

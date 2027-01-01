@@ -155,7 +155,7 @@ final class ClockArt {
         float sy = (float) (oval.centerY() - oval.height() / 2f * Math.sin(angle));
         float sunR = 7 * density;
         Paint sun = new Paint(Paint.ANTI_ALIAS_FLAG);
-        sun.setColor(isDay ? LoxyColors.YELLOW[1] : 0x66FFFFFF);
+        sun.setColor(isDay ? LoxyColors.pick(LoxyColors.YELLOW, true) : 0x66FFFFFF);
         c.drawCircle(sx, sy, sunR, sun);
         return b;
     }

@@ -2,13 +2,21 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-// Item 406.6: the capsule, the words and the percentage under the crystal. The update screen (native/kurtarma) and the boot
-// animation (frameworks/base/cmds/bootanimation) both draw with it.
+// Item 406.8: the screen of an update. Recovery (native/kurtarma) shows its first two stages, the boot animation
+// (frameworks/base/cmds/bootanimation) the third one and the sign at the end.
 cc_library_static {
     name: "libloxy_serit",
     recovery_available: true,
     host_supported: true,
-    srcs: ["loxy_serit.cpp"],
+    srcs: [
+        "loxy_damla.cpp",
+        "loxy_kaynak.cpp",
+        "loxy_nokta.cpp",
+        "loxy_sahne.cpp",
+        "loxy_soru.cpp",
+        "loxy_yazi.cpp",
+        "loxy_yilan.cpp",
+    ],
     cflags: [
         "-Wall",
         "-Wextra",

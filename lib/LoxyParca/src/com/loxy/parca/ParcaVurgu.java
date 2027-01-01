@@ -7,6 +7,7 @@ package com.loxy.parca;
 import android.content.Context;
 import android.content.ContextWrapper;
 
+import com.loxy.common.LoxyColorTheme;
 import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyKeys;
@@ -49,7 +50,8 @@ public final class ParcaVurgu {
     /** The accent: filled buttons, chosen things, links, the active half of a track. */
     public static int renk(Context c) {
         Secim s = secim(c);
-        return s != null ? s.mRenk.getAsInt() : LoxyDesign.accent(c);
+        // 424: in a theme the accent is the theme's, in a picture as on the page itself
+        return s != null ? LoxyColorTheme.accent(s.mRenk.getAsInt()) : LoxyDesign.accent(c);
     }
 
     /** The accent for a part that keeps its colour as a {light, dark} pair. */
@@ -72,7 +74,8 @@ public final class ParcaVurgu {
 
     /** The colour of a switch that is on: green, or the accent when the user wants it so. */
     static int anahtarRengi(Context c, boolean koyu) {
-        return "vurgu".equals(deger(c, LoxyKeys.SWITCH_COLOR)) ? renk(c) : LoxyColors.pick(LoxyColors.GREEN, koyu);
+        return LoxyColorTheme.switched(
+                "vurgu".equals(deger(c, LoxyKeys.SWITCH_COLOR)) ? renk(c) : LoxyColors.pick(LoxyColors.GREEN, koyu));
     }
 
     /** The slider's look. */

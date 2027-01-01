@@ -16,6 +16,7 @@ import org.json.JSONObject;
 
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -80,6 +81,7 @@ public final class LoxyThemes {
                 if (value != null && isLook(c.getString(0))) out.put(c.getString(0), value);
             }
             for (Map.Entry<String, String> e : LoxyCam.own().entrySet()) out.put(LoxyCam.KEY + e.getKey(), e.getValue());
+            for (Map.Entry<String, String> e : LoxyColorTheme.now().values().entrySet()) out.put(LoxyColorTheme.KEY + e.getKey(), e.getValue());
             String overlay = Settings.Secure.getString(cr, OVERLAY);
             if (!TextUtils.isEmpty(overlay)) out.put(OVERLAY, overlay);
         } catch (JSONException | RuntimeException e) {
@@ -110,6 +112,15 @@ public final class LoxyThemes {
         for (Iterator<String> it = keys.keys(); it.hasNext(); ) {
             String k = it.next();
             if (isLook(k)) Settings.Secure.putString(cr, k, keys.optString(k));
+        }
+        // item 424: the colours the user gave the phone; a look saved without any has the phone's own
+        Map<String, String> colors = new LinkedHashMap<>();
+        for (Iterator<String> it = keys.keys(); it.hasNext(); ) {
+            String k = it.next();
+            if (k.startsWith(LoxyColorTheme.KEY)) colors.put(k.substring(LoxyColorTheme.KEY.length()), keys.optString(k));
+        }
+        if (!colors.equals(LoxyColorTheme.now().values()) && !LoxyColorTheme.of(colors).save(cr)) {
+            Log.w(TAG, "Colours of the theme not written");
         }
         // Roboto Flex is no longer one of the fonts (item 288)
         String overlay = keys.optString(OVERLAY, "").replace("com.loxy.overlay.font.flex", "com.loxy.overlay.font.round");

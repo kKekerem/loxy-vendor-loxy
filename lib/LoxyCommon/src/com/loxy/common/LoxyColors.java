@@ -91,6 +91,56 @@ public final class LoxyColors {
                 fill = 0x33787880;
             }
         }
+
+        private Ramp(Maker m) {
+            dark = m.dark;
+            background = m.plain;
+            groupedBackground = tile = m.page;
+            cell = m.cell;
+            raised = m.raised;
+            pressed = m.pressed;
+            separator = m.line;
+            labelPrimary = m.words;
+            labelSecondary = m.notes;
+            labelTertiary = m.faint;
+            labelOnGlass = m.onGlass;
+            fill = m.track;
+        }
+
+        /** Item 424: the ramp of a theme, made from the phone's own ({@link LoxyColorTheme}). */
+        static final class Maker {
+            final boolean dark;
+            int plain;
+            int page;
+            int cell;
+            int raised;
+            int pressed;
+            int line;
+            int words;
+            int notes;
+            int faint;
+            int onGlass;
+            int track;
+
+            Maker(Ramp r) {
+                dark = r.dark;
+                plain = r.background;
+                page = r.groupedBackground;
+                cell = r.cell;
+                raised = r.raised;
+                pressed = r.pressed;
+                line = r.separator;
+                words = r.labelPrimary;
+                notes = r.labelSecondary;
+                faint = r.labelTertiary;
+                onGlass = r.labelOnGlass;
+                track = r.fill;
+            }
+
+            Ramp make() {
+                return new Ramp(this);
+            }
+        }
     }
 
     private static final Ramp DARK = new Ramp(true, false);
@@ -110,12 +160,34 @@ public final class LoxyColors {
         return sExtraDark;
     }
 
+    /** The neutral colours of this app: the user's theme ({@link LoxyColorTheme}) or the phone's own. */
     public static Ramp ramp(boolean dark) {
+        final Ramp own = plain(dark);
+        final Ramp themed = LoxyColorTheme.ramp(dark, own);
+        return themed != null ? themed : own;
+    }
+
+    /** The phone's own, whatever the theme. */
+    public static Ramp plain(boolean dark) {
         return dark ? (sExtraDark ? EXTRA_DARK : DARK) : LIGHT;
     }
 
     public static Ramp ramp(Context c) {
         return ramp(LoxyGlass.isDark(c));
+    }
+
+    /** The user's theme in this app, null = the phone's own colours hold (item 424). */
+    public static Ramp themed(boolean dark) {
+        final Ramp own = plain(dark);
+        final Ramp r = LoxyColorTheme.ramp(dark, own);
+        return r == own ? null : r;
+    }
+
+    /** What stands over a page without glass: a menu, a bubble, an alert. */
+    public static int floating(boolean dark) {
+        final Ramp r = themed(dark);
+        if (r == null) return dark ? RAISED_DARK : Color.WHITE;
+        return dark ? r.raised : r.cell;
     }
 
     // ------------------------------------------------------------------ toned system colours [light, dark]
@@ -151,7 +223,7 @@ public final class LoxyColors {
 
     /** Picks the light or dark version of a toned system colour. */
     public static int pick(int[] pair, boolean dark) {
-        return pair[dark ? 1 : 0];
+        return LoxyColorTheme.pick(pair, pair[dark ? 1 : 0]);
     }
 
     // ------------------------------------------------------------------ contrast

@@ -181,7 +181,8 @@ internal class PanelPainter {
     /** The real control over the glass that the panel has under it. */
     private fun part(c: Canvas, id: String, r: RectF, radius: Float, alpha: Float, k: PickKit) {
         if (alpha <= 0.01f || r.width() < 1f || r.height() < 1f) return
-        val have = controls?.takeIf { madeFor == k.accent } ?: Controls(k).also { controls = it; madeFor = k.accent }
+        val made = k.mark.hashCode() * 31 + k.accent
+        val have = controls?.takeIf { madeFor == made } ?: Controls(k).also { controls = it; madeFor = made }
         if (id == ControlBoard.MEDIA) have.cover(k.wallpaper)
         k.placed(c, r, radius, "denetim_merkezi", alpha)
         val v = have.of(id)

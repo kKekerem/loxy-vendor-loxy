@@ -1,2 +1,5 @@
 persist.loxy.    u:object_r:loxy_prop:s0
 ro.loxy.         u:object_r:loxy_prop:s0
+# 406.8, 406.9: what the boot animation is to show after an update (DexOptHelper), and the question about the apps with its
+# answer (LoxyDexPlan): service.bootanim.loxy, .soru, .cevap, .kaydet, .secim.0 …
+service.bootanim.loxy u:object_r:bootanim_system_prop:s0

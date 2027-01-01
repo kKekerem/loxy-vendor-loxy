@@ -9,6 +9,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import com.loxy.common.LoxyColorTheme
 import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
 import com.loxy.drawing.Springs.lerp
@@ -45,13 +46,26 @@ internal class AppPages {
         c.restore()
     }
 
+    /** The page [kind] of an app called [name] over all of [s], with the accent for the app's own colour (item 424). */
+    fun show(c: Canvas, s: RectF, kind: Int, name: String, k: PickKit) {
+        k.fill.shader = null
+        k.fill.color = LoxyDesign.bg(k.theme)
+        c.drawRect(s, k.fill)
+        val p = Page(c, s, k, name, k.accent)
+        when (kind) {
+            DIAL -> p.dial()
+            MONTH -> p.month()
+            else -> p.chats()
+        }
+    }
+
     private fun page(c: Canvas, s: RectF, app: Int, k: PickKit) {
         val icon = if (k.icons.isEmpty()) null else k.icons[app % k.icons.size]
         val name = icon?.label ?: "Uygulama"
         val color = icon?.color ?: k.accent
         val p = Page(c, s, k, name, color)
         k.fill.shader = null
-        k.fill.color = LoxyDesign.BG[k.theme]
+        k.fill.color = LoxyDesign.bg(k.theme)
         c.drawRect(s, k.fill)
         when (kind(name, app)) {
             PHOTOS -> p.photos()
@@ -74,7 +88,8 @@ internal class AppPages {
     /** One page being drawn on [s]; everything in dp of the scene. */
     private inner class Page(val c: Canvas, val s: RectF, val k: PickKit, val name: String, val color: Int) {
         val light = k.theme == LoxyDesign.THEME_LIGHT
-        val ink = LoxyDesign.TEXT_PRIMARY[k.theme]
+        val ink = LoxyDesign.textPrimary(k.theme)
+        val notes = LoxyColors.ramp(!light).labelSecondary
         val card = LoxyColors.ramp(!light).cell
         val edge = s.left + k.dp(EDGE)
         val far = s.right - k.dp(EDGE)
@@ -83,8 +98,10 @@ internal class AppPages {
         fun title(y: Float = 96f) = k.label(c, name, edge, s.top + k.dp(y), LoxyDesign.TYPE_VIEWING_TITLE, 700, ink, Paint.Align.LEFT)
 
         fun bar(x: Float, y: Float, w: Float, h: Float, a: Float, tint: Int = ink) {
+            // what is faint is the small print under a name
+            val of = if (tint == ink && a < 0.5f) notes else tint
             k.fill.shader = null
-            k.fill.color = LoxyDesign.withAlpha(tint, a)
+            k.fill.color = if (LoxyColorTheme.marking()) of or (0xFF shl 24) else LoxyDesign.withAlpha(of, a)
             c.drawRoundRect(x, y - k.dp(h) / 2f, x + k.dp(w), y + k.dp(h) / 2f, k.dp(h) / 2f, k.dp(h) / 2f, k.fill) // parca: uygulamanın kendi satırı
         }
 
@@ -134,7 +151,7 @@ internal class AppPages {
             var y = s.top + k.dp(216f)
             var i = 0
             while (y < end) {
-                val tint = LoxyDesign.tint(LoxyDesign.BG[k.theme], if (i % 3 == 1) k.accent else color, SHADES[i % SHADES.size])
+                val tint = LoxyDesign.tint(LoxyDesign.bg(k.theme), if (i % 3 == 1) k.accent else color, SHADES[i % SHADES.size])
                 disc(edge + k.dp(28f), y, 56f, tint)
                 // the head and shoulders of somebody without a picture
                 val n = c.save()
@@ -259,7 +276,7 @@ internal class AppPages {
         }
     }
 
-    private companion object {
+    companion object {
         const val EDGE = 20f
         const val CHATS = 0
         const val ROWS = 1

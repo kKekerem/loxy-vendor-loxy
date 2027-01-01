@@ -384,7 +384,7 @@ public class ParcaSekmeCubugu extends View implements CamliParca {
     /** The search circle beside the bar: a solid part of its own, the bar alone is glass. */
     private void aramaCiz(Canvas c, boolean koyu, int murekkep) {
         if (!mArama.isEmpty()) {
-            mPaint.setColor(koyu ? LoxyColors.RAISED_DARK : 0xFFFFFFFF);
+            mPaint.setColor(LoxyColors.floating(koyu));
             if (mBasilan == -2) mPaint.setColor(LoxyColors.mix(mPaint.getColor(), 0xFF000000, 0.1f));
             ParcaKenar.daireGovde(c, mArama.centerX(), mArama.centerY(), mArama.height() / 2f, mPaint, koyu, mDensity);
             int g = Math.round(24 * mDensity);

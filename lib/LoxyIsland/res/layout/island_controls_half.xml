@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 Loxy OS
+  SPDX-License-Identifier: Apache-2.0
+
+  Half capsule when nothing is active: the phone's basic toggles.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:paddingStart="4dp"
+    android:paddingEnd="4dp">
+
+    <LinearLayout
+        android:id="@+id/island_start"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <com.loxy.island.IslandButton
+            android:id="@+id/island_wifi"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:checkable="true"
+            android:contentDescription="@string/island_wifi"
+            android:icon="@drawable/ic_island_wifi" />
+
+        <com.loxy.island.IslandButton
+            android:id="@+id/island_bluetooth"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:checkable="true"
+            android:contentDescription="@string/island_bluetooth"
+            android:icon="@drawable/ic_island_bluetooth" />
+    </LinearLayout>
+
+    <Space
+        android:id="@+id/island_gap"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/island_end"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <com.loxy.island.IslandButton
+            android:id="@+id/island_flashlight"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:checkable="true"
+            android:contentDescription="@string/island_flashlight"
+            android:icon="@drawable/ic_island_flashlight" />
+
+        <com.loxy.island.IslandButton
+            android:id="@+id/island_ringer"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:contentDescription="@string/island_ringer_normal"
+            android:icon="@drawable/ic_island_ringer" />
+    </LinearLayout>
+</LinearLayout>

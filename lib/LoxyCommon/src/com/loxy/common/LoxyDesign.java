@@ -82,42 +82,69 @@ public final class LoxyDesign {
     /** Fallback accent when there is neither a user colour nor Monet. */
     public static final int ACCENT_FALLBACK = ACCENT_DEFAULT;
 
-    public static int bg(Context c) {
-        return bg(c, theme(c));
+    /** Item 424: the neutral colours of the user's theme in this app, null = the tables above hold. */
+    private static LoxyColors.Ramp themed(int t) {
+        return LoxyColors.themed(t != THEME_LIGHT);
     }
 
-    /** Page background of theme {@code t}: pure white or pure black. */
+    public static int bg(Context c) {
+        return bg(theme(c));
+    }
+
     public static int bg(Context c, int t) {
-        return BG[t];
+        return bg(t);
+    }
+
+    /** Page background of theme {@code t}: pure white or pure black, or the one the user gave it. */
+    public static int bg(int t) {
+        final LoxyColors.Ramp r = themed(t);
+        return r != null ? r.groupedBackground : BG[t];
     }
 
     public static int card(Context c) {
-        return card(c, theme(c));
+        return card(theme(c));
+    }
+
+    public static int card(Context c, int t) {
+        return card(t);
     }
 
     /** Grouped card / menu / option background of theme {@code t}. */
-    public static int card(Context c, int t) {
-        return CARD[t];
+    public static int card(int t) {
+        final LoxyColors.Ramp r = themed(t);
+        return r != null ? r.cell : CARD[t];
     }
 
     public static int cardPressed(Context c) {
         int t = theme(c);
         // Extra dark has no greys: the pressed card takes a touch of the accent.
-        if (t == THEME_EXTRA_DARK) return tint(0xFF000000, accent(c), 0.18f);
-        return CARD_PRESSED[t];
+        if (t == THEME_EXTRA_DARK && themed(t) == null) return tint(0xFF000000, accent(c), 0.18f);
+        return cardPressed(t);
+    }
+
+    public static int cardPressed(int t) {
+        final LoxyColors.Ramp r = themed(t);
+        return r != null ? LoxyColors.mix(r.cell, r.pressed | 0xFF000000, (r.pressed >>> 24) / 255f) : CARD_PRESSED[t];
     }
 
     /** Card outline colour (rows have no dividers). */
     public static int separator(Context c) {
-        return SEPARATOR[theme(c)];
+        final int t = theme(c);
+        final LoxyColors.Ramp r = themed(t);
+        return r != null ? r.separator : SEPARATOR[t];
     }
 
     public static int textPrimary(Context c) {
-        return textPrimary(c, theme(c));
+        return textPrimary(theme(c));
     }
 
     public static int textPrimary(Context c, int t) {
-        return TEXT_PRIMARY[t];
+        return textPrimary(t);
+    }
+
+    public static int textPrimary(int t) {
+        final LoxyColors.Ramp r = themed(t);
+        return r != null ? r.labelPrimary : TEXT_PRIMARY[t];
     }
 
     public static int textSecondary(Context c) {
@@ -126,12 +153,14 @@ public final class LoxyDesign {
 
     /** Secondary text: the primary text colour (black or white) at lower alpha. */
     public static int textSecondary(Context c, int t) {
-        return withAlpha(TEXT_PRIMARY[t], TEXT_SECONDARY_ALPHA[t]);
+        final LoxyColors.Ramp r = themed(t);
+        return r != null ? r.labelSecondary : withAlpha(TEXT_PRIMARY[t], TEXT_SECONDARY_ALPHA[t]);
     }
 
     public static int textTertiary(Context c) {
         int t = theme(c);
-        return withAlpha(textPrimary(c, t), TEXT_TERTIARY_ALPHA[t]);
+        final LoxyColors.Ramp r = themed(t);
+        return r != null ? r.labelTertiary : withAlpha(TEXT_PRIMARY[t], TEXT_TERTIARY_ALPHA[t]);
     }
 
     /** Line icons use the secondary text colour; active icons use {@link #accent}. */
@@ -140,7 +169,9 @@ public final class LoxyDesign {
     }
 
     public static int switchOff(Context c) {
-        return SWITCH_OFF[theme(c)];
+        final int t = theme(c);
+        final LoxyColors.Ramp r = themed(t);
+        return r != null ? r.fill : SWITCH_OFF[t];
     }
 
     /**
@@ -154,6 +185,12 @@ public final class LoxyDesign {
     public static volatile int sAccentOverride = 0;
 
     public static int accent(Context c) {
+        LoxyColorTheme.watch(c, null);
+        return LoxyColorTheme.accent(chosenAccent(c));
+    }
+
+    /** The accent of Loxy UI itself, whatever the theme (item 424) makes of it. */
+    public static int chosenAccent(Context c) {
         if (sAccentOverride != 0) return sAccentOverride;
         LoxyEdge.watch(c); // whatever asks for the accent draws bodies: they follow the glass page from here on
         try {
@@ -352,7 +389,9 @@ public final class LoxyDesign {
 
     /** Neutral slider inactive-track colour for the current theme. */
     public static int sliderInactive(Context c) {
-        return SLIDER_INACTIVE[theme(c)];
+        final int t = theme(c);
+        final LoxyColors.Ramp r = themed(t);
+        return r != null ? r.fill : SLIDER_INACTIVE[t];
     }
 
     // ---------------------------------------------------------------- helpers

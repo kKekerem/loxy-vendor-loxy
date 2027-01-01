@@ -767,7 +767,7 @@ public class ParcaOynatici extends View implements CamliParca {
     private void mini(Canvas c, LoxyColors.Ramp ramp, boolean koyu, boolean cam, int yazi, int ikinci) {
         miniKapsul(mR);
         if (!cam) {
-            mBoya.setColor(koyu ? LoxyColors.RAISED_DARK : 0xFFFFFFFF);
+            mBoya.setColor(LoxyColors.floating(koyu));
             mBoya.setShadowLayer(14 * d, 0, 4 * d, 0x29000000);
             LoxySquircle.draw(c, mR, mR.height() / 2f, mBoya);
             mBoya.clearShadowLayer();

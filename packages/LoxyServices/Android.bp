@@ -9,21 +9,22 @@ android_app {
         "src/**/*.java",
         // Kestirmeler data / run contract, shared with com.loxy.shortcuts.
         ":LoxyShortcutsContract",
+        // The user's words for notifications, shared with the island (SystemUI).
+        ":LoxyIslandRules",
     ],
     resource_dirs: ["res"],
     static_libs: [
         "LoxyCommon",
         "LoxyParca",
-        // the island's body, shared with its choice page (item 317.17)
-        "LoxyDrawing",
-        // the app's own colour out of its icon (AppColors: Hct, Score)
-        "com.google.android.material_material",
-        // AOSP's brightness curve for the island's slider
+        // AOSP's brightness curve for the shortcuts' brightness step
         "SettingsLibDisplayUtils",
         // Glass clock depth effect: MediaPipe DeepLab-v3 on the lock wallpaper.
         "tensorflowlite_java",
     ],
-    jni_libs: ["libtensorflowlite_jni"],
+    jni_libs: [
+        "libtensorflowlite_jni",
+        "libloxy_sahne_jni",
+    ],
     // Inside the APK (uncompressed), not in /system/lib64: the GSI system image only holds
     // its own files (generic_system.mk artifact path requirement).
     use_embedded_native_libs: true,
@@ -34,6 +35,25 @@ android_app {
     required: [
         "privapp-permissions-loxy.xml",
         "default-permissions-loxy.xml",
+    ],
+}
+
+// Item 406.9: the update screen of recovery and the boot animation, drawn inside Software update.
+cc_library_shared {
+    name: "libloxy_sahne_jni",
+    srcs: ["jni/sahne_jni.cpp"],
+    static_libs: ["libloxy_serit"],
+    shared_libs: [
+        "libjnigraphics",
+        "liblog",
+        "libz",
+    ],
+    stl: "libc++_static",
+    system_ext_specific: true,
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
     ],
 }
 

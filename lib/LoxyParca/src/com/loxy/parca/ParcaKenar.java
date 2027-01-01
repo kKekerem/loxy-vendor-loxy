@@ -20,8 +20,6 @@ import com.loxy.common.LoxySquircle;
  * ({@link ParcaCam#serit}).
  */
 final class ParcaKenar {
-    private static final int KOYU_KART = LoxyColors.CELL_DARK;
-
     private ParcaKenar() {
     }
 
@@ -56,7 +54,7 @@ final class ParcaKenar {
     static void cizgi(Canvas c, RectF r, float yaricap, int renk, boolean koyu, float d) {
         int a = renk >>> 24;
         if (a < 6) return;
-        int gorunen = a == 255 ? renk : LoxyColors.mix(koyu ? KOYU_KART : 0xFFFFFFFF, renk | 0xFF000000, a / 255f);
+        int gorunen = a == 255 ? renk : LoxyColors.mix(LoxyColors.ramp(koyu).cell, renk | 0xFF000000, a / 255f);
         LoxyEdge.row(c, r, yaricap, true, true, gorunen, 1f, d);
     }
 

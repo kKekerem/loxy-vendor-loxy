@@ -237,7 +237,8 @@ private fun Head(state: CoveUiState, pairedName: String?, ink: Ink, modifier: Mo
     }
 }
 
-private val LOW = Color(com.loxy.common.LoxyColors.RED[1])
+private val LOW
+    get() = Color(com.loxy.common.LoxyColors.pick(com.loxy.common.LoxyColors.RED, true))
 
 @Composable
 private fun Feed(ink: Ink, item: PcFeedItem, first: Boolean, last: Boolean, acts: HomeActions, modifier: Modifier) {

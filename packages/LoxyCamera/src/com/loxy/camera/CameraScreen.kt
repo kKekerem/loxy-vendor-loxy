@@ -77,7 +77,8 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private val Yellow = Color(YELLOW)
+private val Yellow
+    get() = Color(YELLOW)
 
 /** The empty place of the picture while no camera delivers one. */
 private val Ground = Color(LoxyColors.CELL_DARK)

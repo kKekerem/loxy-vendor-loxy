@@ -5,6 +5,7 @@
 package com.loxy.drawing.typing
 
 import android.graphics.Color
+import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
 
 /**
@@ -142,8 +143,16 @@ class KeyboardLook {
         private fun onGround(o: KeyboardLook, style: String, accent: Int, chosen: Int) {
             val t = if (o.night) LoxyDesign.THEME_DARK else LoxyDesign.THEME_LIGHT
             val tint = LoxyDesign.SURFACE_TINT[t]
-            o.ink = LoxyDesign.TEXT_PRIMARY[t]
-            if (style == AMOLED && o.night) {
+            o.ink = LoxyDesign.textPrimary(t)
+            val themed = LoxyColors.themed(o.night)
+            if (themed != null) {
+                // item 424: the user's theme: letters stand on a raised part, function keys on a card
+                o.ground = themed.groupedBackground
+                o.key = if (o.night) themed.raised else themed.cell
+                o.keyPressed = LoxyDesign.tint(o.key, o.ink, 0.18f)
+                o.function = if (o.night) LoxyDesign.tint(themed.cell, themed.raised, 0.4f) else themed.raised
+                o.functionPressed = LoxyDesign.tint(o.function, o.ink, 0.14f)
+            } else if (style == AMOLED && o.night) {
                 // letters a lighter tone, function keys a darker one, all over true black
                 o.ground = BLACK
                 o.key = 0x2EFFFFFF

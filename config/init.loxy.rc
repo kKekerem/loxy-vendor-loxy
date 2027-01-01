@@ -15,6 +15,19 @@ on post-fs-data
     mkdir /data/loxy_ota 0770 system cache encryption=None
     # Item 421: the one file all glass is made from, as the user wants it. Settings writes it, every process reads it.
     mkdir /data/misc/loxy 0775 system system
+    # Item 406.9: which apps are compiled after an update. The boot animation (graphics) reads the question in it; what is
+    # written here gets the folder's group.
+    mkdir /data/misc/loxy_derleme 02750 system graphics
+
+# Item 406.9, Software update, For the curious: whether ART compiles at night, and how much of an app that is being installed.
+on property:persist.loxy.derleme.gece=0
+    setprop pm.dexopt.disable_bg_dexopt true
+
+on property:persist.loxy.derleme.gece=1
+    setprop pm.dexopt.disable_bg_dexopt false
+
+on property:persist.loxy.derleme.yukle=*
+    setprop pm.dexopt.install ${persist.loxy.derleme.yukle}
 
 # Item 411: begonia's boot image starts SELinux loose, and that partition is not ours alone. Its rules hold from here, as
 # soon as the phone is up. Only a userdebug build has the domain that may do this; a user build is never loose.

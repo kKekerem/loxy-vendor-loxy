@@ -1,0 +1,6 @@
+# Item 406.8: after an update the boot animation shows the last stage, the apps being compiled
+# (cmds/bootanimation/LoxyUpdateScene.cpp). One can touch it, read the system's own log in it and see the temperature.
+unix_socket_connect(bootanim, logdr, logd)
+allow bootanim input_device:dir r_dir_perms;
+allow bootanim input_device:chr_file r_file_perms;
+r_dir_file(bootanim, sysfs_thermal)

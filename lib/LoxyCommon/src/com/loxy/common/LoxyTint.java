@@ -123,8 +123,11 @@ public final class LoxyTint {
 
     /** The colour for words and thin symbols on a page or a card: itself where it reads, else its nearest lightness that does. */
     public static int ink(int color, boolean dark) {
-        int ground = dark ? LoxyColors.CELL_DARK : 0xFFFFFFFF;
         int out = color | 0xFF000000;
+        if (LoxyColorTheme.marking()) return out;
+        int ground = LoxyColors.ramp(dark).cell;
+        // the theme's card may be as light as a page by day, whatever the phone is set to (item 424)
+        dark = LoxyColors.luminance(ground) < 0.3;
         if (LoxyColors.contrast(out, ground) >= 4.5) return out;
         double[] v = lch(out);
         for (int i = 0; i < 40 && LoxyColors.contrast(out, ground) < 4.5; i++) {
@@ -137,7 +140,7 @@ public final class LoxyTint {
     /** The ground of something the colour only stands for (a quiet key, a chosen chip beside a filled one): deep, not greyed. */
     public static int deep(int color, boolean dark) {
         double[] v = lch(color);
-        if (v[1] < GREY) return dark ? LoxyColors.RAISED_DARK : 0xFFE9E9EE;
+        if (v[1] < GREY) return LoxyColors.ramp(dark).raised;
         return dark ? of(0.30, 0.115, v[2]) : of(0.925, 0.055, v[2]);
     }
 

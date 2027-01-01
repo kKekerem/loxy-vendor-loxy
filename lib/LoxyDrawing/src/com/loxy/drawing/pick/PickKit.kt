@@ -19,6 +19,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
 import com.loxy.common.LoxyCam
 import com.loxy.common.LoxyCanvasLayout
+import com.loxy.common.LoxyColorTheme
 import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyEdge
@@ -206,6 +207,33 @@ class PickKit(val context: Context) {
             tried.clear()
         }
         return tried.getOrPut("$name=$value") { now.with(name, value) }
+    }
+
+    /** What tells the pictures of one theme from those of another ([dressed]); part of the name of all that is kept. */
+    internal var mark = ""
+        private set
+
+    /** Item 424: [draw] in the colours the app [app] has with [theme]. */
+    fun dressed(theme: LoxyColorTheme, app: String, draw: () -> Unit) {
+        val before = mark
+        val own = intArrayOf(accent, card, ink, ink2)
+        LoxyColorTheme.inside(theme, app) {
+            val ramp = LoxyColors.ramp(dark)
+            mark = "$app ${theme.sign(app)}"
+            accent = LoxyColorTheme.accent(own[0])
+            card = ramp.cell
+            ink = ramp.labelPrimary
+            ink2 = ramp.labelSecondary
+            try {
+                draw()
+            } finally {
+                mark = before
+                accent = own[0]
+                card = own[1]
+                ink = own[2]
+                ink2 = own[3]
+            }
+        }
     }
 
     fun hold(c: Canvas) = glass.hold(c)
@@ -456,7 +484,7 @@ class PickKit(val context: Context) {
 
     /** [PickGlass.still]: a group with glass in it that does not change; false when this canvas cannot. */
     fun still(c: Canvas, s: RectF, id: String, alpha: Float, under: (Canvas, RectF) -> Unit, draw: (Canvas, RectF) -> Unit) =
-        glass.still(c, s, "$id ${cam.state()}", alpha, under, draw)
+        glass.still(c, s, "$id $mark ${cam.state()}", alpha, under, draw)
 
     /** What [wall] draws on [r], as something to paint with. */
     fun wallShader(r: RectF, zoom: Float = 1f): Shader? {

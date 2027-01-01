@@ -212,7 +212,7 @@ public class ParcaIpucu extends View {
         mOk.quadTo(okX + g * 0.38f, kenar, okX + g, kenar - yon);
         mOk.close();
         mYol.op(mOk, Path.Op.UNION);
-        mBoya.setColor(koyu ? LoxyColors.RAISED_DARK : 0xFFFFFFFF);
+        mBoya.setColor(LoxyColors.floating(koyu));
         mBoya.setShadowLayer(22 * d, 0, 8 * d, koyu ? 0x80000000 : 0x2E000000);
         mBoya.setAlpha(Math.round(255 * Math.min(1f, a * 1.5f)));
         c.drawPath(mYol, mBoya);
@@ -399,7 +399,7 @@ public class ParcaIpucu extends View {
             c.scale(s, s, getWidth() / 2f, 0f);
             int alfa = Math.round(255 * (1f - k));
             mR.set(0, 0, getWidth(), mTamYukseklik);
-            mBoya.setColor(koyu ? LoxyColors.CELL_DARK : 0xFFFFFFFF);
+            mBoya.setColor(LoxyColors.ramp(koyu).cell);
             mBoya.setAlpha(alfa);
             ParcaKenar.govde(c, mR, 22 * d, mBoya, koyu, d);
             float pad = 16 * d;

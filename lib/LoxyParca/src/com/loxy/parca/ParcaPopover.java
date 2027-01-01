@@ -307,7 +307,7 @@ public class ParcaPopover extends FrameLayout implements CamliParca {
         if (mSimdi.width() < 1f || mSimdi.height() < 1f) return;
         if (!ParcaCam.camli(this)) {
             boolean koyu = koyu();
-            mBoya.setColor(koyu ? LoxyColors.RAISED_DARK : 0xFFFFFFFF);
+            mBoya.setColor(LoxyColors.floating(koyu));
             mBoya.setShadowLayer(26 * d, 0, 10 * d, koyu ? 0x66000000 : 0x2E000000);
             mYol.rewind();
             LoxySquircle.addRect(mYol, mSimdi, r, LoxySquircle.N_CARD);

@@ -16,6 +16,14 @@
  *  2. The pieces are written to the system partition, and to no other. A piece that is there already is not written again:
  *     an update that was cut off (the battery, a restart) goes on where it stopped, for recovery starts it anew by itself.
  *  3. What was written is read back from the flash and compared; a piece that differs is written once more.
+ *
+ * It tells what it does twice. For the update screen (native/kurtarma), through the pipe:
+ *
+ *   ui_print loxy_parca:<a|y|d|k> <piece> <done> <of> <bytes> <MB/s>   unpacked, written, there already, read back
+ *   ui_print loxy_sonuc:<word>                                        how it ended
+ *
+ * For people, line by line in words: on its standard output, which recovery keeps in its log, and in KAYIT, which Settings
+ * shows after the update ("seconds<tab>importance<tab>words"; importance: a little, d normal, u warning, h error).
  */
 
 #include <errno.h>
@@ -30,6 +38,7 @@
 #include <sys/mount.h>
 #include <sys/stat.h>
 #include <sys/sysmacros.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -67,6 +76,70 @@ __attribute__((format(printf, 1, 2))) void de(const char* bicim, ...) {
     va_end(a);
     fputc('\n', gBoru);
     fflush(gBoru);
+}
+
+double simdi() {
+    timespec t;
+    clock_gettime(CLOCK_BOOTTIME, &t);
+    return static_cast<double>(t.tv_sec) + static_cast<double>(t.tv_nsec) / 1e9;
+}
+
+/** The record of this installation, and the one of the attempt before it when that was cut off. */
+#ifdef __ANDROID__
+constexpr char KAYIT[] = "/cache/recovery/loxy_kurulum";
+#else
+constexpr char KAYIT[] = "loxy_kurulum.txt";
+#endif
+FILE* gKayit = nullptr;
+std::mutex gKayitKilidi;
+double gBaslangic = 0;
+bool gTurkce = true;
+
+/** A line for people: in Turkish and in English, with the same figures in the same order. */
+__attribute__((format(printf, 2, 4), format(printf, 3, 4))) void soyle(char onem, const char* tr, const char* en, ...) {
+    char soz[1024];
+    va_list a;
+    va_start(a, en);
+    vsnprintf(soz, sizeof(soz), gTurkce ? tr : en, a);
+    va_end(a);
+    std::lock_guard<std::mutex> k(gKayitKilidi);
+    printf("loxy_%c %s\n", onem, soz);
+    fflush(stdout);
+    if (gKayit == nullptr) return;
+    fprintf(gKayit, "%.2f\t%c\t%s\n", simdi() - gBaslangic, onem, soz);
+    // the phone may go off at any moment, and then the last lines are the ones that matter
+    fflush(gKayit);
+}
+
+/** A figure for Settings ("For the curious", item 406.9): it stands in the record only, between the lines for people. */
+void olcuYaz(const char* ad, double deger) {
+    std::lock_guard<std::mutex> k(gKayitKilidi);
+    if (gKayit == nullptr) return;
+    fprintf(gKayit, "%.2f\ts\t%s=%.3f\n", simdi() - gBaslangic, ad, deger);
+    fflush(gKayit);
+}
+
+void kayitAc(bool yeniden) {
+    gBaslangic = simdi();
+    const char* dil = getenv("LOXY_DIL");
+    gTurkce = dil == nullptr || strncmp(dil, "en", 2) != 0;
+    gKayit = fopen(KAYIT, yeniden ? "ae" : "we");
+    if (gKayit == nullptr) return;
+#ifdef __ANDROID__
+    // as recovery does it with its own logs: Android's system server reads them
+    if (fchown(fileno(gKayit), 1000, 1000) != 0 || fchmod(fileno(gKayit), 0640) != 0) soyle('u', "kayıt dosyasının izni verilemedi", "the record could not be handed over");
+#endif
+}
+
+/** 3.758.096.384 in Turkish, 3,758,096,384 in English. */
+std::string sayi(uint64_t n) {
+    std::string s = std::to_string(n);
+    for (size_t i = s.size(); i > 3;) s.insert(i -= 3, 1, gTurkce ? '.' : ',');
+    return s;
+}
+
+double mb(uint64_t bayt) {
+    return static_cast<double>(bayt) / 1e6;
 }
 
 bool okuTam(int fd, void* nereye, size_t boy, uint64_t yer) {
@@ -213,6 +286,9 @@ struct Tampon {
     uint8_t* ham = nullptr;
     std::vector<uint8_t> sikisik;
     ZSTD_DCtx* acan;
+    /** What was done with the piece, as the update screen is told, and how fast the flash was with it (MB/s). */
+    char ne = 'a';
+    double hiz = 0;
 };
 
 struct Kurulum {
@@ -243,7 +319,7 @@ struct Kurulum {
     bool hepsi(float bas, float son, const std::function<bool(size_t, Tampon*)>& is) {
         std::atomic<size_t> sira{0}, biten{0};
         std::atomic<bool> iyi{true};
-        size_t sayi = d.parcalar.size();
+        size_t kacParca = d.parcalar.size();
         std::vector<std::thread> isciler;
         unsigned kac = std::clamp(std::thread::hardware_concurrency(), 1u, 6u);
         for (unsigned w = 0; w < kac; w++) {
@@ -253,13 +329,15 @@ struct Kurulum {
                     iyi = false;
                     return;
                 }
-                for (size_t i; iyi && (i = sira++) < sayi;) {
+                for (size_t i; iyi && (i = sira++) < kacParca;) {
+                    t.hiz = 0;
                     if (!is(i, &t)) {
                         iyi = false;
                         return;
                     }
                     size_t b = ++biten;
-                    de("set_progress %.4f", bas + (son - bas) * static_cast<float>(b) / static_cast<float>(sayi));
+                    de("ui_print loxy_parca:%c %zu %zu %zu %zu %.0f\nset_progress %.4f", t.ne, i, b, kacParca, d.boy(i), t.hiz,
+                       bas + (son - bas) * static_cast<float>(b) / static_cast<float>(kacParca));
                 }
             });
         }
@@ -269,8 +347,19 @@ struct Kurulum {
 
     bool dene() {
         return hepsi(0.f, 0.15f, [this](size_t i, Tampon* t) {
-            if (d.parcalar[i].boy == 0 || parca(i, t)) return true;
+            t->ne = 'a';
+            const Parca& p = d.parcalar[i];
+            if (p.boy == 0) {
+                soyle('a', "parça %zu boş, yalnız sıfır", "piece %zu is empty, nothing but zeros", i);
+                return true;
+            }
+            if (parca(i, t)) {
+                soyle('a', "parça %zu açıldı, %.1f MB'den %.1f MB, özeti tutuyor (%.8s)", "piece %zu unpacked, %.1f MB to %.1f MB, digest right (%.8s)", i,
+                      mb(p.boy), mb(d.boy(i)), loxy::onaltilik(p.ozet).c_str());
+                return true;
+            }
             de("log loxy_parca_bozuk: %zu", i);
+            soyle('h', "parça %zu bozuk: özeti tutmuyor", "piece %zu is damaged: its digest is wrong", i);
             return false;
         });
     }
@@ -278,7 +367,13 @@ struct Kurulum {
     bool yazParca(size_t i, Tampon* t) {
         // a bad read gets two more chances
         for (int kez = 0; kez < 3; kez++) {
-            if (parca(i, t)) return yazTam(hedef, t->ham, d.boy(i), static_cast<uint64_t>(i) * d.parca);
+            if (parca(i, t)) {
+                const double once = simdi();
+                const bool oldu = yazTam(hedef, t->ham, d.boy(i), static_cast<uint64_t>(i) * d.parca);
+                t->hiz = mb(d.boy(i)) / std::max(1e-4, simdi() - once);
+                return oldu;
+            }
+            soyle('u', "parça %zu paketten okunamadı, yeniden deneniyor", "piece %zu could not be read from the package, once more", i);
         }
         return false;
     }
@@ -289,13 +384,19 @@ struct Kurulum {
             uint64_t yer = static_cast<uint64_t>(i) * d.parca;
             if (okuTam(hedef, t->ham, n, yer) && loxy::ozetle(t->ham, n) == d.parcalar[i].ozet) {
                 duran++;
+                t->ne = 'd';
+                soyle('d', "parça %zu zaten yerinde, yazılmadı", "piece %zu is there already, not written", i);
                 return true;
             }
             if (!yazParca(i, t)) {
-                de("log loxy_yazma_hatasi: %zu errno %d", i, errno);
+                const int hata = errno;
+                de("log loxy_yazma_hatasi: %zu errno %d", i, hata);
+                soyle('h', "parça %zu yazılamadı: %s", "piece %zu could not be written: %s", i, strerror(hata));
                 return false;
             }
             yazilan++;
+            t->ne = 'y';
+            soyle('d', "parça %zu yazıldı, %.1f MB, %.0f MB/sn", "piece %zu written, %.1f MB, %.0f MB/s", i, mb(n), t->hiz);
             return true;
         });
     }
@@ -306,15 +407,24 @@ struct Kurulum {
         if (!bosalt()) return false;
         std::atomic<bool> degisti{false};
         bool iyi = hepsi(0.8f, 1.f, [this, &degisti](size_t i, Tampon* t) {
+            t->ne = 'k';
             size_t n = d.boy(i);
             uint64_t yer = static_cast<uint64_t>(i) * d.parca;
             for (int kez = 0; kez < 3; kez++) {
-                if (okuTam(hedefDogrudan, t->ham, n, yer) && loxy::ozetle(t->ham, n) == d.parcalar[i].ozet) return true;
+                const double once = simdi();
+                const bool okundu = okuTam(hedefDogrudan, t->ham, n, yer);
+                t->hiz = mb(n) / std::max(1e-4, simdi() - once);
+                if (okundu && loxy::ozetle(t->ham, n) == d.parcalar[i].ozet) {
+                    soyle('d', "parça %zu flaştan okundu, aynı, %.0f MB/sn", "piece %zu read from the flash, the same, %.0f MB/s", i, t->hiz);
+                    return true;
+                }
+                soyle('u', "parça %zu flaşta farklı, yeniden yazılıyor", "piece %zu differs on the flash, written again", i);
                 yeniden++;
                 degisti = true;
                 if (!yazParca(i, t) || fsync(hedef) != 0) return false;
             }
             de("log loxy_okunan_farkli: %zu", i);
+            soyle('h', "parça %zu üç kez yazıldı, yine farklı", "piece %zu was written three times and still differs", i);
             return false;
         });
         return iyi && (!degisti || bosalt());
@@ -361,8 +471,9 @@ bool ayir(int fd) {
 
 /** It ends before anything was written: the phone goes back to Android as it was, and Android says why. */
 int vazgec(const char* neden) {
+    soyle('h', "kurulum durdu (%s); telefona hiçbir şey yazılmadı", "the installation stopped (%s); nothing was written to the phone", neden);
     de("log loxy_sonuc: %s", neden);
-    de("ui_print %s", neden);
+    de("ui_print loxy_sonuc:%s", neden);  // the update screen (native/kurtarma) says it in words
     // recovery treats a failure as something the user has to deal with in its menu; nothing happened here
     return EXIT_SUCCESS;
 }
@@ -374,6 +485,9 @@ int main(int argc, char** argv) {
     gBoru = fdopen(atoi(argv[2]), "w");
     if (gBoru == nullptr) return EXIT_FAILURE;
     de("progress 1.0 0");
+    const bool surdu = argc > 4 && strcmp(argv[4], "retry") == 0;
+    kayitAc(surdu);
+    if (surdu) soyle('u', "yarıda kalan kurulum sürdürülüyor", "going on with an installation that was cut off");
 
     Kurulum k;
     Girdi dizinYeri;
@@ -384,6 +498,8 @@ int main(int argc, char** argv) {
     std::string metin(static_cast<size_t>(dizinYeri.boy), '\0');
     if (!k.paket.oku(metin.data(), metin.size(), dizinYeri.yer) || !loxy::oku(metin, k.veri.boy, &k.d)) return vazgec("dizin_bozuk");
     for (const Parca& p : k.d.parcalar) k.enBuyuk = std::max<size_t>(k.enBuyuk, p.boy);
+    soyle('d', "paket: %s bayt, yapı %" PRIu64 ", %zu parça, parça boyu %s bayt", "package: %s bytes, build %" PRIu64 ", %zu pieces of %s bytes",
+          sayi(k.paket.boy()).c_str(), k.d.yapi, k.d.parcalar.size(), sayi(k.d.parca).c_str());
 
     // boot is shared with the iOS dual boot, everything else belongs to the phone itself: the system partition or nothing
     if (k.d.bolum != "system") return vazgec("bolum_yasak");
@@ -405,20 +521,50 @@ int main(int argc, char** argv) {
     if (boy != k.d.boyut) return vazgec("bolum_boyu");
     k.hedefDogrudan = open(yol.c_str(), O_RDONLY | O_DIRECT | O_CLOEXEC);
     if (k.hedefDogrudan < 0) k.hedefDogrudan = k.hedef;
+    soyle('d', "bölüm: %s, %s bayt, kullanan yok", "partition: %s, %s bytes, nobody is using it", yol.c_str(), sayi(boy).c_str());
 
+    const double t0 = simdi();
     if (!k.dene()) return vazgec("paket_bozuk");
-    bool iyi = k.yaz() && k.karsilastir();
+    const double t1 = simdi();
+    soyle('d', "paket baştan sona denendi, %.1f sn; şimdi yazılıyor", "the whole package was tried, %.1f s; now it is written", t1 - t0);
+#ifdef __ANDROID__
+    // from here on the old system is gone piece by piece; the recovery image's own script looks for this file if recovery dies
+    if (int iz = open("/tmp/loxy_yaziliyor", O_WRONLY | O_CREAT | O_CLOEXEC, 0600); iz >= 0) close(iz);
+#endif
+    bool iyi = k.yaz();
+    const double t2 = simdi();
+    if (iyi) {
+        soyle('d', "yazma bitti, %.1f sn, %u parça yazıldı, %u parça zaten yerindeydi; flaş geri okunuyor",
+              "written in %.1f s, %u pieces new, %u there already; the flash is read back", t2 - t1, k.yazilan.load(), k.duran.load());
+        iyi = k.karsilastir();
+    }
+    de("log loxy_sure: %.1f %.1f %.1f", t1 - t0, t2 - t1, simdi() - t2);
     de("log loxy_yazilan: %u", k.yazilan.load());
     de("log loxy_duran: %u", k.duran.load());
     de("log loxy_yeniden: %u", k.yeniden.load());
+    olcuYaz("dene", t1 - t0);
+    olcuYaz("yaz", t2 - t1);
+    olcuYaz("oku", simdi() - t2);
+    olcuYaz("yazilan", k.yazilan.load());
+    olcuYaz("duran", k.duran.load());
+    olcuYaz("yeniden", k.yeniden.load());
+    olcuYaz("parca", static_cast<double>(k.d.parcalar.size()));
+    olcuYaz("parca_boyu", static_cast<double>(k.d.parca));
+    olcuYaz("bolum_boyu", static_cast<double>(boy));
+    olcuYaz("yapi", static_cast<double>(k.d.yapi));
+    olcuYaz("kuruldu", iyi ? 1 : 0);
     sync();
     if (!iyi) {
         // half of the new system lies there: recovery restarts and does it again
+        soyle('u', "kurulum yarıda kaldı; kaldığı yerden yeniden denenecek", "the installation stopped halfway; it will go on from here");
         de("log loxy_sonuc: yarim");
+        de("ui_print loxy_sonuc:yarim");
         de("retry_update");
         return EXIT_FAILURE;
     }
+    soyle('d', "yeni sistem flaşta, her parçası doğru; %.1f sn sürdü", "the new system is on the flash, every piece of it right; it took %.1f s", simdi() - t0);
     de("log loxy_sonuc: kuruldu %" PRIu64, k.d.yapi);
+    de("ui_print loxy_sonuc:kuruldu");
     de("set_progress 1.0");
     return EXIT_SUCCESS;
 }

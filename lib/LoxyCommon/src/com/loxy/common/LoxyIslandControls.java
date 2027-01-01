@@ -6,7 +6,7 @@ package com.loxy.common;
 
 /**
  * Contract of the user's own island controls (user decision 23 Oct: arranged like the home
- * screen), shared by LoxyServices (IslandShortcuts, IslandPanel) and Settings
+ * screen), shared by the island (IslandShortcuts, IslandPanel) and Settings
  * (LoxyIslandControlsFragment). Settings.Secure {@link #KEY}:
  * <pre>
  * {"half": [item, ...], "full": [item, ...]}
@@ -61,10 +61,5 @@ public final class LoxyIslandControls {
             case "airplane": return "Uçak modu";
             default: return id;
         }
-    }
-
-    /** LoxyServices drawable of a tile (Settings loads it from com.loxy.services). */
-    public static String tileIconName(String id) {
-        return isTile(id) ? "ic_island_" + id : "ic_island_open";
     }
 }

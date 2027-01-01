@@ -42,6 +42,7 @@ android_filesystem_defaults {
         "LoxyFontInterOverlay",
         "LoxyFontManropeOverlay",
         "LoxyFontRubikOverlay",
+        "LoxyFontLoxySansOverlay",
         "loxy_bootanimation",
         "loxy_shutdownanimation",
         "loxy_fonts_customization.xml",
@@ -102,6 +103,7 @@ android_filesystem_defaults {
         "loxy_font_rubik_medium_italic",
         "loxy_font_rubik_bold",
         "loxy_font_rubik_bold_italic",
+        "loxy_font_loxy_sans",
         "loxy_font_google_sans_flex",
         "loxy_font_fraunces",
         "loxy_snd_kristal_alarm",
@@ -546,6 +548,14 @@ prebuilt_font {
     name: "loxy_font_rubik_bold_italic",
     src: "prebuilt/fonts/Rubik-BoldItalic.ttf",
     filename: "Rubik-BoldItalic.ttf",
+    product_specific: true,
+}
+
+// Loxy's own typeface, drawn by tools/font (items 340.8b, 426)
+prebuilt_font {
+    name: "loxy_font_loxy_sans",
+    src: "prebuilt/fonts/LoxySans-Variable.ttf",
+    filename: "LoxySans-Variable.ttf",
     product_specific: true,
 }
 

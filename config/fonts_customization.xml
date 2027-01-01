@@ -41,6 +41,11 @@
         <font weight="500" style="italic">Rubik-MediumItalic.ttf</font>
         <font weight="700" style="italic">Rubik-BoldItalic.ttf</font>
     </family>
+    <!-- Loxy Sans, the phone's own typeface (items 340.8b, 426), drawn by tools/font. One file holds every weight from
+         300 to 800; the family is called "loxy" because "loxy-sans" below is Google Sans Flex with round ends. -->
+    <family customizationType="new-named-family" name="loxy">
+        <font supportedAxes="wght" style="normal">LoxySans-Variable.ttf</font>
+    </family>
     <!-- Google Sans Flex (OFL 1.1, prebuilt/fonts/LICENSE-GoogleSansFlex-OFL.txt): with its round terminals, the
          phone's own font and the clock's (items 288, 310), and with straight ones. -->
     <family customizationType="new-named-family" name="loxy-sans">
@@ -116,4 +121,5 @@
     <alias name="inter-medium" to="inter" weight="500"/>
     <alias name="manrope-medium" to="manrope" weight="500"/>
     <alias name="rubik-medium" to="rubik" weight="500"/>
+    <alias name="loxy-medium" to="loxy" weight="500"/>
 </fonts-modification>

@@ -67,7 +67,6 @@ final class ActivityLog {
 
     /** Written by Loxy itself all the time; they would flood the log. */
     private static final Set<String> IGNORED_KEYS = new ArraySet<>(new String[] {
-        LoxyKeys.ISLAND_VISIBLE,
         LoxyKeys.SOLAR_LEVEL,
         LoxyKeys.EXTRA_DARK_ACTIVE,
         "time_remaining_estimate_millis",

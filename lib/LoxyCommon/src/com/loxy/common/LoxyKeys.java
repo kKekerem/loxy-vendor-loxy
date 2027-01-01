@@ -85,8 +85,6 @@ public final class LoxyKeys {
     public static final String SCREEN_ON_ANIM = "loxy_screen_on_anim";
 
     // ---------------------------------------------------------------- live capsule
-    /** Written by the island: "half,bottom,left,right", how far it reaches from the camera's middle and down, in pixels. */
-    public static final String ISLAND_ROOM = "loxy_island_room";
     public static final String ISLAND_MODE = "loxy_island_mode"; // auto|island|notch|pill|nowbar|off
 
     // ---------------------------------------------------------------- volume & power
@@ -155,7 +153,6 @@ public final class LoxyKeys {
     public static final String QS_MEDIA_SIZE = "loxy_qs_media_size";     // large|medium|small (default large)
     public static final String LOCK_APP_1 = "loxy_lock_app_1";           // "pkg/.Activity" or pkg; unset = hidden
     public static final String LOCK_APP_2 = "loxy_lock_app_2";
-    public static final String ISLAND_VISIBLE = "loxy_island_visible";   // 0/1 written by LoxyServices
 
     // ---------------------------------------------------------------- status bar & QS
     public static final String SB_BATTERY_STYLE = "loxy_sb_battery";      // icon|pill|circle|bar|dots|text

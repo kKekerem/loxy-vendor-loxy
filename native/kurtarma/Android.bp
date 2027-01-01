@@ -1,0 +1,33 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Items 406.6 and 406.8: the screen the phone shows while recovery installs an update (loxy::Sahne of libloxy_serit). The
+// device's BoardConfig names it in TARGET_RECOVERY_UI_LIB. It needs no pictures of its own: everything is drawn.
+//
+// Everything of libminui has to come from librecovery_ui.so, which owns the one drawing surface: it is named here for its
+// headers only.
+cc_library_static {
+    name: "librecovery_ui_loxyos",
+    recovery_available: true,
+    srcs: ["loxy_kurtarma_ui.cpp"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+    ],
+    shared_libs: [
+        "libbase",
+        "liblog",
+        "librecovery_ui",
+    ],
+    static_libs: [
+        "libminui",
+        "libotautil",
+    ],
+    whole_static_libs: [
+        "libloxy_serit",
+        "libz",
+    ],
+}

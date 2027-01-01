@@ -69,28 +69,39 @@ public final class LoxyGlass {
             return material == CLEAR || material == LIQUID;
         }
 
+        /** Item 424: the user's theme, for a body that is no glass; null = the colours below. */
+        private LoxyColors.Ramp themed() {
+            return opaque ? LoxyColors.themed(dark) : null;
+        }
+
         /** Primary text / glyph colour on this material (vibrant: never pure black or white). */
         public int labelPrimary() {
-            return dark ? 0xF2FFFFFF : 0xE6000000;
+            final LoxyColors.Ramp r = themed();
+            return r != null ? r.labelPrimary : dark ? 0xF2FFFFFF : 0xE6000000;
         }
 
         public int labelSecondary() {
-            return dark ? 0x99FFFFFF : 0x8C000000;
+            final LoxyColors.Ramp r = themed();
+            return r != null ? r.labelSecondary : dark ? 0x99FFFFFF : 0x8C000000;
         }
 
         public int labelTertiary() {
-            return dark ? 0x5CFFFFFF : 0x4D000000;
+            final LoxyColors.Ramp r = themed();
+            return r != null ? r.labelTertiary : dark ? 0x5CFFFFFF : 0x4D000000;
         }
 
         /** Fill of an inactive control sitting on this material (a slightly deeper well). */
         public int controlWell() {
+            final LoxyColors.Ramp r = themed();
+            if (r != null) return r.fill;
             if (opaque) return dark ? 0xFF303034 : 0xFFE5E5EA;
             return dark ? 0x33FFFFFF : 0x1F000000;
         }
 
         /** Separator line colour on this material. */
         public int separator() {
-            return dark ? 0x26FFFFFF : 0x1A000000;
+            final LoxyColors.Ramp r = themed();
+            return r != null ? r.separator : dark ? 0x26FFFFFF : 0x1A000000;
         }
     }
 
@@ -177,7 +188,8 @@ public final class LoxyGlass {
     }
 
     public static boolean isDark(Context context) {
-        return (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+        LoxyColorTheme.watch(context, null); // whoever asks for the theme draws with its colours from here on
+        return(context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
     }
 
@@ -339,6 +351,8 @@ public final class LoxyGlass {
         /** The solid body's colour now (what a line drawn over it lies on). */
         public int bodyColor() {
             int c = OPAQUE[mStyle.material][mStyle.dark ? 1 : 0];
+            final LoxyColors.Ramp themed = LoxyColors.themed(mStyle.dark);
+            if (themed != null) c = c == LoxyColors.RAISED_DARK ? themed.raised : themed.cell;
             if (mHighlight > 0.001f) c = mix(c, mHighlightColor | 0xFF000000, Math.min(1f, mHighlight));
             return shade(c, (mStyle.dark ? 0.10f : -0.05f) * Math.max(0f, Math.min(1f, mPressed)));
         }

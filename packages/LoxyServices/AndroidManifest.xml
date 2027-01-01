@@ -25,8 +25,6 @@
     <uses-permission android:name="com.loxy.permission.READ_ACTIVITY_LOG" />
     <uses-permission android:name="com.loxy.permission.LAYOUT" />
     <uses-permission android:name="com.loxy.permission.SHORTCUTS" />
-    <!-- Island controls: the app actions (shortcuts) the user put on the island. -->
-    <uses-permission android:name="android.permission.ACCESS_SHORTCUTS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-permission android:name="android.permission.MODIFY_DAY_NIGHT_MODE" />
@@ -49,11 +47,9 @@
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <!-- Grants LiveActivityListener to itself (signature|installer, no privapp entry needed). -->
     <uses-permission android:name="android.permission.MANAGE_NOTIFICATION_LISTENERS" />
-    <!-- Live capsule: real calls (non-UI InCallService), caller names, in-call screen. -->
-    <uses-permission android:name="android.permission.CONTROL_INCALL_EXPERIENCE" />
+    <!-- An update and the restart of a locked phone wait for a call to end. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-    <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <!-- Live capsule basic controls: Wi-Fi, Bluetooth, Do Not Disturb, ringer, brightness. -->
+    <!-- Kestirmeler steps: Wi-Fi, Bluetooth, Do Not Disturb, ringer, brightness. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
@@ -73,8 +69,6 @@
     <uses-permission android:name="android.permission.MANAGE_ACTIVITY_TASKS" />
     <uses-permission android:name="android.permission.UPDATE_DEVICE_STATS" />
     <uses-permission android:name="android.permission.NETWORK_SETTINGS" />
-    <!-- Item 389: internet sharing on the island, with its end button. -->
-    <uses-permission android:name="android.permission.TETHER_PRIVILEGED" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- 2D face unlock (face/): the front camera, and being a trust agent. -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -118,29 +112,15 @@
             </intent-filter>
         </receiver>
 
-        <!-- Live capsule activities: timers / stopwatch, navigation, screen recording.
-             Enabled for the system user at startup by LiveActivityListener.ensureGranted. -->
+        <!-- The activity log and the "hide" words of the user. Enabled for the system user at startup by
+             LiveActivityListener.ensureGranted. -->
         <service
             android:name=".LiveActivityListener"
-            android:label="@string/island_listener_label"
+            android:label="@string/notification_listener_label"
             android:exported="true"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
-        <!-- Live capsule calls: Telecom binds this next to the dialer's in-call UI (it shows
-             no UI itself; CONTROL_INCALL_EXPERIENCE makes it a non-UI in-call service). -->
-        <service
-            android:name=".IslandCallService"
-            android:exported="true"
-            android:directBootAware="true"
-            android:permission="android.permission.BIND_INCALL_SERVICE">
-            <meta-data
-                android:name="android.telecom.INCLUDE_SELF_MANAGED_CALLS"
-                android:value="true" />
-            <intent-filter>
-                <action android:name="android.telecom.InCallService" />
             </intent-filter>
         </service>
         <!-- Nice Catch activity log: content://com.loxy.services.log/events (read by Settings;
@@ -187,12 +167,6 @@
             android:readPermission="com.loxy.permission.SHORTCUTS"
             android:writePermission="com.loxy.permission.SHORTCUTS" />
         <!-- Glass clock depth effect: subject layer of the lock wallpaper (PNG, read only). -->
-        <!-- Item 220: what is dropped on the island, read by Cove (platform-signed com.cove.bridge only;
-             openFile() checks the caller itself). -->
-        <provider
-            android:name=".CoveDropProvider"
-            android:authorities="com.loxy.services.covedrop"
-            android:exported="true" />
         <provider
             android:name=".DepthProvider"
             android:authorities="com.loxy.services.depth"
@@ -246,6 +220,17 @@
             android:name=".guncelleme.GuncellemeAltEkrani"
             android:exported="false"
             android:label="@string/guncelleme_baslik"
+            android:theme="@style/Theme.LoxyPage" />
+        <activity
+            android:name=".guncelleme.GuncellemeMerakliEkrani"
+            android:exported="false"
+            android:label="@string/merakli_baslik"
+            android:theme="@style/Theme.LoxyPage" />
+        <activity
+            android:name=".guncelleme.GuncellemeDenemesi"
+            android:exported="false"
+            android:label="@string/merakli_ekran"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.LoxyPage" />
         <receiver
             android:name=".guncelleme.GuncellemeSaati"

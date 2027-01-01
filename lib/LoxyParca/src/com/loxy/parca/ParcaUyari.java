@@ -411,7 +411,7 @@ public class ParcaUyari extends View implements CamliParca {
             // the system's glass is the card and follows its scale through the outline
             invalidateOutline();
         } else {
-            mPaint.setColor(koyu ? LoxyColors.RAISED_DARK : 0xFFFFFFFF);
+            mPaint.setColor(LoxyColors.floating(koyu));
             mPaint.setShadowLayer(20 * mDensity, 0, 6 * mDensity, 0x40000000);
             mYol.reset();
             LoxySquircle.addRect(mYol, mKart, kose, LoxySquircle.N_CARD);

@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import com.loxy.common.LoxyColorTheme
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyKeys
 import com.loxy.drawing.pick.PickKit.Companion.clamp
@@ -139,6 +140,13 @@ internal object Home {
     fun icon(c: Canvas, cx: Float, cy: Float, size: Float, i: Int, k: PickKit, alpha: Float = 1f) {
         if (k.icons.isEmpty() || alpha <= 0f) return
         r.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f)
+        if (LoxyColorTheme.marking()) {
+            // only where it is counts (ThemeStage)
+            k.fill.shader = null
+            k.fill.color = ThemeStage.ICON_MARK
+            c.drawPath(k.iconOutline(r), k.fill)
+            return
+        }
         k.icon(c, r, i % k.icons.size, alpha = alpha)
     }
 

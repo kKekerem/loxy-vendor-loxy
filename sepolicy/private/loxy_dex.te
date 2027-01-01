@@ -1,0 +1,15 @@
+# Item 406.9: which apps are compiled after an update, and what came of it (/data/misc/loxy_derleme). It names the apps on this
+# phone, so it is not for every app to read.
+type loxy_dex_data_file, file_type, data_file_type, core_data_file_type;
+
+# LoxyDexPlan writes the question and the outcome.
+allow system_server loxy_dex_data_file:dir rw_dir_perms;
+allow system_server loxy_dex_data_file:file create_file_perms;
+
+# Software update, For the curious: shows the outcome and keeps the choice.
+allow system_app loxy_dex_data_file:dir rw_dir_perms;
+allow system_app loxy_dex_data_file:file create_file_perms;
+
+# The last stage of an update shows the question.
+allow bootanim loxy_dex_data_file:dir search;
+allow bootanim loxy_dex_data_file:file r_file_perms;

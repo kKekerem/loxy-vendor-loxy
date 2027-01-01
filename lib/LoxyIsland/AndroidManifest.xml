@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2027 Loxy OS
+  SPDX-License-Identifier: Apache-2.0
+
+  The island. Its call service is declared by the app it is linked into (SystemUI), next to the permission that lets it
+  see calls.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.loxy.island" />
