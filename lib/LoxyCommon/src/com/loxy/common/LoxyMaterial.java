@@ -64,9 +64,10 @@ public final class LoxyMaterial {
         // a glass object follows its place in the system material (one setting, one place)
         String place = placeOf(surface);
         if (place != null) {
-            return place.isEmpty() || camKind(cr, place) == 0 ? OPAQUE : GLASS;
+            return place.isEmpty() || LoxyCam.now().kind(place) == LoxyCam.NONE ? OPAQUE : GLASS;
         }
-        return LoxyKeys.getInt(cr, LoxyKeys.MATERIAL_PREFIX + surface, defaultFor(surface));
+        LoxyGround ground = LoxyGround.read(LoxyCam.now(), surface);
+        return ground.isOpaque() ? OPAQUE : ground.kind == LoxyCam.NONE ? TRANSLUCENT : GLASS;
     }
 
     /** Resolved rendering parameters for a surface. */
@@ -91,21 +92,11 @@ public final class LoxyMaterial {
         }
     }
 
-    /**
-     * Resolve a surface into concrete render values. The quality tier written by
-     * the adaptive governor downgrades glass gracefully on slow GPUs.
-     */
-    /** loxy_glass_liquid value at which blur and tint are used exactly as set. */
-    private static final int LIQUID_AS_SET = 70;
-
-    // ------------------------------------------------------------------ the system glass (15 Dec, item 215e / 20)
+    // ------------------------------------------------------------------ the glass file (421)
 
     /**
-     * One setting, one place: every glass object follows the system material
-     * (com.android.internal.loxy.LoxyMaterial, Settings -> Loxy UI -> Malzemeler -> "Cam nerede, hangi tur").
-     * The old per-piece rows are gone; a piece maps to the place Apple uses glass for and takes that place's kind
-     * (0 none, 1 clear, 2 light blur, 3 heavy blur), the kind's blur and its tint. Empty: never glass. Null: a window
-     * background (shade, app drawer), which keeps the "Panel arka planlari" values below.
+     * The part of the glass file ({@link LoxyCam}, [parca.…]) a surface is. Empty: never glass. Null: a window background
+     * (shade, app drawer): one of the same kinds with a colour and a transparency of its own ({@link LoxyGround}).
      */
     public static String placeOf(String surface) {
         switch (surface) {
@@ -131,111 +122,29 @@ public final class LoxyMaterial {
         }
     }
 
-    /** Settings key prefix of the system material (as the framework reads it). */
-    public static final String CAM_PREFIX = "loxy_cam_";
-    /** Kind keys, index = kind (must match com.android.internal.loxy.LoxyMaterial.KIND_KEYS). */
-    private static final String[] CAM_KIND_KEYS = {"", "seffaf", "hafif", "yogun"};
-    /** Factory blur (dp) and tint (%) per kind = the framework Params defaults (tools/cam_varsayilan_denetle.py). */
-    private static final float[] CAM_KIND_BLUR_DP = {0f, 0f, 1.125f, 10f};
-    private static final float[] CAM_KIND_TINT_PCT = {0f, 4f, 6f, 16f};
-
-    /** Default kind of a place = the framework PLACE_DEFAULTS (tools/cam_varsayilan_denetle.py). */
-    private static int camDefaultKind(String place) {
-        switch (place) {
-            case "kilit_saat": case "kilit_dugme": case "medya_kontrol": case "tutamak":
-                return 1;
-            case "bildirim": case "menu": case "popover": case "alt_sayfa": case "uyari": case "klavye":
-                return 3;
-            default:
-                return 2;
-        }
-    }
-
-    /** Every system-material key a piece's look depends on (observers listen to these too). */
-    public static final String[] CAM_KEYS = {
-            "loxy_cam_yer_bildirim", "loxy_cam_yer_dock", "loxy_cam_yer_klasor", "loxy_cam_yer_widget",
-            "loxy_cam_yer_ses_paneli", "loxy_cam_yer_menu", "loxy_cam_yer_dugme", "loxy_cam_yer_tutamak",
-            "loxy_cam_yer_klavye", "loxy_cam_yer_arama", "loxy_cam_yer_uyari", "loxy_cam_yer_alt_sayfa",
-            "loxy_cam_bulaniklik_seffaf", "loxy_cam_bulaniklik_hafif", "loxy_cam_bulaniklik_yogun",
-            "loxy_cam_ton_seffaf", "loxy_cam_ton_hafif", "loxy_cam_ton_yogun", "loxy_cam_bulaniklik", "loxy_cam_ton"};
-
-    private static float camRead(ContentResolver cr, String key, float def, float scale) {
-        try {
-            String v = android.provider.Settings.Secure.getString(cr, CAM_PREFIX + key);
-            if (v == null || v.trim().isEmpty()) return def;
-            return Float.parseFloat(v.trim()) / scale;
-        } catch (RuntimeException e) {
-            return def;
-        }
-    }
-
-    /** The kind (0..3) the user chose for [place]. */
-    public static int camKind(ContentResolver cr, String place) {
-        float k = camRead(cr, "yer_" + place, -1f, 1f);
-        int kind = k >= 0f ? (int) k : camDefaultKind(place);
-        return Math.max(0, Math.min(3, kind));
-    }
-
-    private static Spec resolvePlace(ContentResolver cr, String place, float density, int tier) {
-        int kind = place.isEmpty() ? 0 : camKind(cr, place);
-        if (kind == 0) return new Spec(OPAQUE, 255, 0, false);
-        // "bulaniklik" / "ton" are the older single knobs = the light kind
-        float blurDp = CAM_KIND_BLUR_DP[kind];
-        float tint = CAM_KIND_TINT_PCT[kind];
-        if (kind == 2) {
-            blurDp = camRead(cr, "bulaniklik", blurDp, 10f);
-            tint = camRead(cr, "ton", tint, 1f);
-        }
-        blurDp = camRead(cr, "bulaniklik_" + CAM_KIND_KEYS[kind], blurDp, 10f);
-        tint = camRead(cr, "ton_" + CAM_KIND_KEYS[kind], tint, 1f);
-        if (tier >= 2) blurDp = 0f; // slow GPU: the blur goes, the transparency stays
-        int px = blurDp > 0f ? Math.max(1, Math.round(blurDp * density)) : 0;
-        return new Spec(GLASS, pct(Math.round(tint)), px, tier < 2);
-    }
-
-    /** The least blur (dp) of a glass panel background: the blur slider's minimum (item 247). */
-    public static final int PANEL_MIN_BLUR_DP = 8;
-
+    /**
+     * What a surface that does not draw the glass itself needs of it. The quality tier written by the adaptive governor takes
+     * the blur away on a GPU that is too slow for it.
+     */
     public static Spec resolve(ContentResolver cr, String surface, float density) {
-        String place = placeOf(surface);
+        final LoxyCam cam = LoxyCam.now();
+        final boolean slow = LoxyKeys.getInt(cr, LoxyKeys.QUALITY_TIER, 0) >= 2;
+        final String place = placeOf(surface);
         if (place != null) {
-            return resolvePlace(cr, place, density, LoxyKeys.getInt(cr, LoxyKeys.QUALITY_TIER, 0));
+            final int kind = place.isEmpty() ? LoxyCam.NONE : cam.kind(place);
+            if (kind == LoxyCam.NONE) return new Spec(OPAQUE, 255, 0, false);
+            final LoxyCam.Glass glass = cam.glass(place, kind);
+            return new Spec(GLASS, Math.round(255f * Math.min(1f, glass.tone())), slow ? 0 : px(glass, density), !slow);
         }
-        int m = get(cr, surface);
-        int tier = LoxyKeys.getInt(cr, LoxyKeys.QUALITY_TIER, 0);
-        int blurDp = LoxyKeys.getInt(cr, LoxyKeys.GLASS_BLUR_RADIUS, 28);
-        int tint = LoxyKeys.getInt(cr, LoxyKeys.GLASS_TINT_ALPHA, 45);
-        int translucent = LoxyKeys.getInt(cr, LoxyKeys.TRANSLUCENT_ALPHA, 72);
-        if (m == GLASS) {
-            // "Cam yoğunluğu" (loxy_glass_liquid, 70 = as set): scales the frost of every glass
-            // surface, blur and tint together.
-            float k = Math.max(0f, Math.min(100, LoxyKeys.getInt(cr, LoxyKeys.GLASS_LIQUID,
-                    LIQUID_AS_SET))) / (float) LIQUID_AS_SET;
-            // Item 247 (16 Dec): "Panel arka plani yogunlugu" at 10 took the shade's blur to 2 dp (5 px on the
-            // phone) and its veil to 10 %: the app behind read clearly through the notifications. The density
-            // never takes the blur under the blur slider's own minimum (8 dp): a panel stays readable.
-            blurDp = Math.max(PANEL_MIN_BLUR_DP, Math.round(blurDp * k));
-            tint = Math.round(Math.min(100f, tint * k));
-            // Slow GPUs lose the blur, never the transparency: "Şeffaf" must not turn into an
-            // opaque surface behind the user's back.
-            if (tier >= 2) {
-                return new Spec(TRANSLUCENT, pct(translucent), 0, false);
-            } else if (tier == 1) {
-                blurDp = Math.max(8, blurDp / 2);
-            }
-            return new Spec(GLASS, pct(tint), Math.round(blurDp * density), tier == 0);
-        }
-        switch (m) {
-            case TRANSLUCENT:
-                return new Spec(TRANSLUCENT, pct(translucent), 0, false);
-            case TRANSPARENT:
-                return new Spec(TRANSPARENT, 0, 0, false);
-            default:
-                return new Spec(OPAQUE, 255, 0, false);
-        }
+        final LoxyGround ground = LoxyGround.read(cam, surface);
+        if (ground.isOpaque()) return new Spec(OPAQUE, 255, 0, false);
+        if (ground.kind == LoxyCam.NONE) return new Spec(TRANSLUCENT, Math.round(ground.cover * 255f), 0, false);
+        final int px = px(cam.glass(null, ground.kind), density);
+        final float cover = slow && px > 0 ? Math.max(ground.cover, cam.share("zemin.yavas_ekran")) : ground.cover;
+        return new Spec(GLASS, Math.round(cover * 255f), slow ? 0 : px, !slow);
     }
 
-    private static int pct(int percent) {
-        return Math.max(0, Math.min(255, Math.round(percent * 2.55f)));
+    private static int px(LoxyCam.Glass glass, float density) {
+        return glass.blur > 0f ? Math.max(1, glass.blurPx(density)) : 0;
     }
 }

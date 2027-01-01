@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Item 411.3: what stays in memory for good (PinnerService), so that no frame waits for the flash after a while of other
+         work. The device's own list was from 2022: RenderScript, and whole jars whose code runs from elsewhere (about 125 MB).
+         Here only what really runs in every frame: the compiled framework, system server and SystemUI, the two drawing
+         libraries, the GPU driver, the keyboard and the island. Files that are not there are passed over. -->
+    <string-array name="config_defaultPinnerServiceFiles" translatable="false">
+        <item>/system/framework/arm64/boot.oat</item>
+        <item>/system/framework/arm64/boot-core-libart.oat</item>
+        <item>/system/framework/arm64/boot-core-icu4j.oat</item>
+        <item>/system/framework/arm64/boot-framework.oat</item>
+        <item>/system/framework/oat/arm64/services.odex</item>
+        <item>/system_ext/priv-app/SystemUI/oat/arm64/SystemUI.odex</item>
+        <item>/system_ext/priv-app/LoxyServices/oat/arm64/LoxyServices.odex</item>
+        <item>/product/app/LatinIME/oat/arm64/LatinIME.odex</item>
+        <item>/system/bin/surfaceflinger</item>
+        <item>/system/lib64/libhwui.so</item>
+        <item>/system/lib64/libandroid_runtime.so</item>
+        <item>/system/lib64/libgui.so</item>
+        <item>/system/lib64/libinputflinger.so</item>
+        <item>/vendor/lib64/egl/libGLES_mali.so</item>
+    </string-array>
+</resources>

@@ -157,6 +157,13 @@ public class LoxyVerticalSliderView extends View {
         mPlate.setAlpha(Math.round(Color.alpha(mPlateColor) * (mStyle.dark ? 0.92f : 0.96f)));
         c.drawRect(0f, top, w, h, mPlate);
         c.restore();
+        if (!mGlass.isSystem() && f > 0f) {
+            // the line lies on two colours: the filled part's and, above it, the body's (drawn with the body)
+            c.save();
+            c.clipRect(0f, top, w, h);
+            mGlass.line(c, mPlateColor | 0xFF000000);
+            c.restore();
+        }
 
         Drawable icon = mIconHigh != null && f > 0.66f ? mIconHigh : mIcon;
         if (icon != null) {

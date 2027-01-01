@@ -7,9 +7,10 @@
   trailing one on the other (island_gap is sized to the camera cutout at runtime).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="10dp"
@@ -20,17 +21,17 @@
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
+        android:clipChildren="false"
         android:gravity="center_vertical|start"
         android:orientation="horizontal">
 
-        <com.google.android.material.imageview.ShapeableImageView
+        <com.loxy.services.IslandArt
             android:id="@+id/island_art"
             android:layout_width="20dp"
             android:layout_height="20dp"
             android:importantForAccessibility="no"
             android:scaleType="centerCrop"
-            android:visibility="gone"
-            app:shapeAppearanceOverlay="@style/ShapeAppearance.LoxyIsland.Art" />
+            android:visibility="gone" />
 
         <ImageView
             android:id="@+id/island_icon"
@@ -51,15 +52,15 @@
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
+        android:clipChildren="false"
         android:gravity="center_vertical|end"
         android:orientation="horizontal">
 
-        <!-- Progress ring of a Live Update / download (Material 3 circular indicator). -->
-        <com.google.android.material.progressindicator.CircularProgressIndicator
+        <!-- Progress ring of a Live Update / download (circular indicator). -->
+        <com.loxy.services.IslandRing
             android:id="@+id/island_ring"
-            style="@style/Widget.LoxyIsland.Ring.Compact"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
             android:layout_marginEnd="6dp"
             android:importantForAccessibility="no"
             android:visibility="gone" />
@@ -83,12 +84,10 @@
             android:textAppearance="@style/TextAppearance.LoxyIsland.Time"
             android:visibility="gone" />
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
+        <com.loxy.services.IslandProgressView
             android:id="@+id/island_level"
-            style="@style/Widget.LoxyIsland.LinearProgress"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:max="1000"
             android:visibility="gone" />
 
         <ImageView

@@ -6,7 +6,6 @@
   Half capsule during a call: who, how long, mute and end (answer / decline while ringing).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:gravity="center_vertical"
@@ -62,51 +61,33 @@
         android:gravity="center_vertical|end"
         android:orientation="horizontal">
 
-        <com.google.android.material.button.MaterialButton
+        <com.loxy.services.IslandButton
             android:id="@+id/island_mute"
-            style="@style/Widget.LoxyIsland.IconButton.Tonal"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:insetLeft="0dp"
-            android:insetTop="0dp"
-            android:insetRight="0dp"
-            android:insetBottom="0dp"
-            app:cornerRadius="20dp"
             android:checkable="true"
             android:contentDescription="@string/island_call_mute"
-            app:icon="@drawable/ic_island_mic" />
+            android:icon="@drawable/ic_island_mic" />
 
-        <com.google.android.material.button.MaterialButton
+        <com.loxy.services.IslandButton
             android:id="@+id/island_answer"
-            style="@style/Widget.LoxyIsland.IconButton.Filled"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginStart="8dp"
-            android:insetLeft="0dp"
-            android:insetTop="0dp"
-            android:insetRight="0dp"
-            android:insetBottom="0dp"
-            app:cornerRadius="20dp"
             android:contentDescription="@string/island_call_answer"
             android:visibility="gone"
-            app:backgroundTint="@color/island_positive"
-            app:icon="@drawable/ic_island_call"
-            app:iconTint="@color/island_on_positive" />
+            android:backgroundTint="@color/island_positive"
+            android:icon="@drawable/ic_island_call"
+            android:iconTint="@color/island_on_positive" />
 
-        <com.google.android.material.button.MaterialButton
+        <com.loxy.services.IslandButton
             android:id="@+id/island_hangup"
-            style="@style/Widget.LoxyIsland.IconButton.Filled"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginStart="8dp"
-            android:insetLeft="0dp"
-            android:insetTop="0dp"
-            android:insetRight="0dp"
-            android:insetBottom="0dp"
-            app:cornerRadius="20dp"
             android:contentDescription="@string/island_call_end"
-            app:backgroundTint="?attr/colorError"
-            app:icon="@drawable/ic_island_call_end"
-            app:iconTint="?attr/colorOnError" />
+            android:backgroundTint="@color/island_negative"
+            android:icon="@drawable/ic_island_call_end"
+            android:iconTint="@color/island_on_negative" />
     </LinearLayout>
 </LinearLayout>

@@ -18,14 +18,10 @@ import android.graphics.drawable.LayerDrawable;
  * rendering clean, bare tinted vector glyphs across all system applications.
  */
 public final class LoxyIconStyler {
+    /** The shared palette (item 414). */
     private static final int[] PALETTE = {
-        0xFF387AFF, // One UI Cobalt Blue
-        0xFF10B981, // Emerald
-        0xFF8B5CF6, // Amethyst
-        0xFFF59E0B, // Amber
-        0xFFEC4899, // Rose
-        0xFF06B6D4, // Cyan
-        0xFF6366F1, // Indigo
+        LoxyColors.BLUE[1], LoxyColors.GREEN[1], LoxyColors.INDIGO[1], LoxyColors.ORANGE[1], LoxyColors.PINK[1],
+        LoxyColors.CYAN[1], LoxyColors.PURPLE[1],
     };
 
     private LoxyIconStyler() {}

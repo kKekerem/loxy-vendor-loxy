@@ -2,27 +2,23 @@ package com.cove.bridge.network
 
 import android.content.Context
 import com.cove.bridge.data.DiscoveredPc
+import com.cove.bridge.near.NearName
+import com.cove.bridge.pc.PcCall
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.json.JSONObject
+import java.io.DataInputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.util.concurrent.TimeUnit
+import java.net.Socket
 
 object LanDiscovery {
     private const val DISCOVERY_PORT = 47832
     private const val SERVER_PORT = 47831
-
-    private val probeClient = OkHttpClient.Builder()
-        .connectTimeout(1200, TimeUnit.MILLISECONDS)
-        .readTimeout(1500, TimeUnit.MILLISECONDS)
-        .build()
 
     /**
      * Multi-channel AirDrop/Quick Share discovery:
@@ -55,24 +51,31 @@ object LanDiscovery {
     ): DiscoveredPc? = withContext(Dispatchers.IO) {
         if (host.isBlank()) return@withContext null
         try {
-            val req = Request.Builder().url("http://$host:$port/api/info").get().build()
-            probeClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return@withContext null
-                val body = resp.body?.string() ?: return@withContext null
-                val json = JSONObject(body)
-                if (json.optString("service") != "cove-bridge") return@withContext null
-                DiscoveredPc(
-                    pcDeviceId = json.optString("pcDeviceId", host),
-                    pcName = json.optString("pcName", "PC"),
-                    host = host,
-                    port = json.optInt("port", port),
-                    isUsb = isUsb,
-                    viaBluetooth = viaBluetooth
-                )
+            Socket().use { s ->
+                s.connect(InetSocketAddress(host, port), 1200)
+                s.soTimeout = 1500
+                s.getOutputStream().write(PcCall.ASK)
+                val input = DataInputStream(s.getInputStream())
+                val size = input.readInt()
+                if (size !in 2..4096) return@withContext null
+                read(JSONObject(String(ByteArray(size).also(input::readFully))), host, port, isUsb, viaBluetooth)
             }
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun read(json: JSONObject, host: String, port: Int, isUsb: Boolean, viaBluetooth: Boolean): DiscoveredPc? {
+        if (json.optString("service") != "cove-bridge") return null
+        return DiscoveredPc(
+            pcDeviceId = json.optString("pcDeviceId", host),
+            pcName = NearName.safe(json.optString("pcName", "PC")).take(40),
+            host = host,
+            port = json.optInt("port", port).takeIf { it in 1..65535 } ?: port,
+            isUsb = isUsb,
+            viaBluetooth = viaBluetooth,
+            old = json.optInt("link", 1) < 2
+        )
     }
 
     private fun scanUdpLan(timeoutMs: Long): List<DiscoveredPc> {
@@ -102,13 +105,7 @@ object LanDiscovery {
                     val ip = json.optString("ip").ifBlank { pkt.address.hostAddress.orEmpty() }
                     val port = json.optInt("port", SERVER_PORT)
                     if (ip.isNotBlank() && !ip.startsWith("169.254.")) {
-                        found["$ip:$port"] = DiscoveredPc(
-                            pcDeviceId = json.optString("pcDeviceId", ip),
-                            pcName = json.optString("pcName", "PC"),
-                            host = ip,
-                            port = port,
-                            isUsb = false
-                        )
+                        read(json, ip, port, isUsb = false, viaBluetooth = false)?.let { found["$ip:$port"] = it }
                     }
                 } catch (_: Exception) {
                 }

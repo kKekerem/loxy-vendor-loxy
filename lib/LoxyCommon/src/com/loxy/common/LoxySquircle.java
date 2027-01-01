@@ -5,10 +5,12 @@
 package com.loxy.common;
 
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.drawable.AdaptiveIconDrawable;
 
 /**
  * G2-continuous corners built from Lamé superellipse quadrants
@@ -116,8 +118,38 @@ public final class LoxySquircle {
             return;
         }
         float c = Math.min(extent(rad, n), Math.min(r.width(), r.height()) / 2f);
-        n = exponent(rad, c, n);
+        corners(path, r, c, exponent(rad, c, n), cornersMask);
+    }
 
+    /**
+     * One superellipse of exponent [n] over all of [r]. {@link #addRect} with half the side as its radius is a circle:
+     * it keeps the depth of the radius it was given.
+     */
+    public static void addWhole(Path path, RectF r, float n) {
+        corners(path, r, Math.min(r.width(), r.height()) / 2f, n, CORNER_ALL);
+    }
+
+    private static volatile Path sShown;
+
+    /** For a picture that shows app icons in another shape than the phone's: its outline, 100 × 100; null = the phone's. */
+    public static void showIconsAs(Path mask) {
+        sShown = mask;
+    }
+
+    /** The outline of an app icon on [r]: the icon shape that is chosen in the system, the same in every app. */
+    public static void addIcon(Path path, RectF r) {
+        Path mask = sShown;
+        if (mask == null) mask = new AdaptiveIconDrawable(null, null).getIconMask();
+        if (mask == null || mask.isEmpty()) {
+            addWhole(path, r, N_APP_ICON);
+            return;
+        }
+        Matrix m = new Matrix();
+        m.setRectToRect(new RectF(0, 0, 100, 100), r, Matrix.ScaleToFit.FILL);
+        path.addPath(mask, m);
+    }
+
+    private static void corners(Path path, RectF r, float c, float n, int cornersMask) {
         boolean tl = (cornersMask & CORNER_TOP_LEFT) != 0;
         boolean tr = (cornersMask & CORNER_TOP_RIGHT) != 0;
         boolean br = (cornersMask & CORNER_BOTTOM_RIGHT) != 0;

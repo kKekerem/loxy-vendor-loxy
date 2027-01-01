@@ -20,5 +20,11 @@
         <permission name="android.permission.INSTALL_PACKAGES"/>
         <permission name="android.permission.REBOOT"/>
         <permission name="android.permission.RECOVERY"/>
+        <permission name="android.permission.PROVIDE_TRUST_AGENT"/>
+    </privapp-permissions>
+    <privapp-permissions package="com.loxy.setup">
+        <permission name="android.permission.CHANGE_COMPONENT_ENABLED_STATE"/>
+        <permission name="android.permission.CHANGE_CONFIGURATION"/>
+        <permission name="android.permission.WRITE_SECURE_SETTINGS"/>
     </privapp-permissions>
 </permissions>

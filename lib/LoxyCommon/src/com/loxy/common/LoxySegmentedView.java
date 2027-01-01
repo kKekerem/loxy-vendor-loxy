@@ -39,7 +39,10 @@ public class LoxySegmentedView extends View {
     private final Paint mText = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mPill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mRect = new RectF();
-    private final LoxyGlass.GlassDrawable mThumb;
+    /** How much larger the labels look through the travelling piece (the glass file). */
+    private static final String LENS = "parca.tutamak.buyut_secim";
+
+    private final LoxyLens mPiece = new LoxyLens(this::labels);
     private LoxyGlass.Style mStyle;
     private CharSequence[] mLabels = new CharSequence[0];
     private Drawable[] mIcons;
@@ -56,10 +59,6 @@ public class LoxySegmentedView extends View {
         super(context, attrs);
         mDensity = getResources().getDisplayMetrics().density;
         mStyle = LoxyGlass.style(context, LoxyGlass.LIQUID);
-        LoxyGlass.Style thumb = LoxyGlass.style(LoxyGlass.CLEAR, mStyle.dark, 30, false, 0);
-        mThumb = new LoxyGlass.GlassDrawable(thumb, mDensity);
-        mThumb.setCapsule();
-        mThumb.setCallback(this);
         mPress = new LoxySpringValue(0f, new float[] {700f, 0.62f}, (v, vel, settled) -> invalidate());
         mPos = new LoxySpringValue(0f, new float[] {380f, 0.66f}, (v, vel, settled) -> {
             if (settled && !mDragging) mPress.animateTo(0f);
@@ -67,7 +66,7 @@ public class LoxySegmentedView extends View {
         });
         mText.setTextAlign(Paint.Align.CENTER);
         mText.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
-        mText.setTextSize(13f * mDensity * getResources().getConfiguration().fontScale);
+        mText.setTextSize(LoxyDesign.TYPE_BUTTON_SMALL * mDensity * getResources().getConfiguration().fontScale);
         mPill.setShadowLayer(3f * mDensity, 0f, 1f * mDensity, 0x1F000000);
         setClickable(true);
         setFocusable(true);
@@ -126,7 +125,7 @@ public class LoxySegmentedView extends View {
     @Override
     protected void onMeasure(int wSpec, int hSpec) {
         int w = resolveSize(Math.round(Math.max(1, mLabels.length) * 96 * mDensity), wSpec);
-        int h = resolveSize(Math.round(32 * mDensity), hSpec);
+        int h = resolveSize(Math.round(LoxyDesign.BUTTON_HEIGHT_SMALL * mDensity), hSpec);
         setMeasuredDimension(w, h);
     }
 
@@ -146,7 +145,7 @@ public class LoxySegmentedView extends View {
         mRect.set(l, t, r, b);
         LoxyColors.Ramp ramp = LoxyColors.ramp(mStyle.dark);
         mWell.setColor(ramp.fill);
-        LoxySquircle.draw(c, mRect, h / 2f, mWell);
+        LoxyEdge.body(c, mRect, h / 2f, mWell, mDensity);
 
         float seg = segmentWidth();
         float inset = 2f * mDensity;
@@ -160,17 +159,24 @@ public class LoxySegmentedView extends View {
                 Math.min(b, mRect.bottom + gy));
         float pr = mRect.height() / 2f;
         mPill.setColor(mStyle.dark ? 0xFF636366 : 0xFFFFFFFF);
-        mPill.setAlpha(Math.round(255 * (1f - 0.85f * press)));
-        LoxySquircle.draw(c, mRect, pr, mPill);
-        if (press > 0.01f) {
-            // held: the pill becomes clear glass, the labels stay readable through it
-            mThumb.setBounds(Math.round(mRect.left), Math.round(mRect.top), Math.round(mRect.right),
-                    Math.round(mRect.bottom));
-            mThumb.setAlpha(Math.round(255 * press));
-            mThumb.setPressed(press);
-            mThumb.draw(c);
+        boolean glass = press > 0.01f && LoxyLens.available();
+        float solid = glass ? 1f - press : 1f;
+        if (solid > 0.01f) {
+            mPill.setAlpha(Math.round(255 * solid));
+            LoxyEdge.body(c, mRect, pr, mPill, mDensity);
         }
+        // travelling or held: the piece is the system's glass, the labels bend and grow inside it as it passes
+        mPiece.draw(c, getContext(), mRect, pr, press, LENS);
+    }
 
+    /** The labels as they lie on the well. */
+    private void labels(Canvas c) {
+        int n = mLabels.length;
+        float l = getPaddingLeft();
+        float t = getPaddingTop();
+        float b = getHeight() - getPaddingBottom();
+        float seg = segmentWidth();
+        LoxyColors.Ramp ramp = LoxyColors.ramp(mStyle.dark);
         int normal = ramp.labelPrimary;
         int selected = ramp.labelPrimary;
         Paint.FontMetrics fm = mText.getFontMetrics();
@@ -182,7 +188,7 @@ public class LoxySegmentedView extends View {
             float cx = l + seg * i + seg / 2f;
             Drawable icon = mIcons != null && i < mIcons.length ? mIcons[i] : null;
             if (icon != null && mLabels[i] == null) {
-                int s = Math.round(18 * mDensity);
+                int s = Math.round(LoxyDesign.ICON_SMALL * mDensity);
                 icon.setBounds(Math.round(cx - s / 2f), Math.round((t + b) / 2f - s / 2f), Math.round(cx + s / 2f),
                         Math.round((t + b) / 2f + s / 2f));
                 icon.setTint(mText.getColor());
@@ -192,11 +198,6 @@ public class LoxySegmentedView extends View {
                 c.drawText(label, 0, label.length(), cx, baseline, mText);
             }
         }
-    }
-
-    @Override
-    protected boolean verifyDrawable(Drawable who) {
-        return who == mThumb || super.verifyDrawable(who);
     }
 
     @Override

@@ -1,0 +1,9 @@
+# Loxy's switches (persist.loxy.*: parts, glass, springs, rules). Every process draws with them; the settings and
+# LoxyServices write them, and adb while the build is a debug one.
+system_restricted_prop(loxy_prop)
+
+get_prop(domain, loxy_prop)
+set_prop(system_app, loxy_prop)
+userdebug_or_eng(`
+  set_prop(shell, loxy_prop)
+')

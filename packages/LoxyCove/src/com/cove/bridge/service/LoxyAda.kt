@@ -63,6 +63,6 @@ object LoxyAda {
         s.activeTransfer?.let {
             append('|').append(it.fileName).append(it.direction).append((it.progress * 50).toInt())
         }
-        append('|').append(s.mirroredNotifCount)
+        append('|').append(s.mirroredNotifCount).append(s.screenShown)
     }
 }

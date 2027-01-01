@@ -6,7 +6,6 @@
   Expanded capsule for a live activity: app, state, time and the notification's own actions.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -86,21 +85,16 @@
         </LinearLayout>
     </LinearLayout>
 
-    <LinearLayout
+    <com.loxy.services.IslandActions
         android:id="@+id/island_actions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:gravity="end|center_vertical"
-        android:orientation="horizontal">
+        android:layout_marginTop="16dp">
 
-        <com.google.android.material.button.MaterialButton
+        <com.loxy.services.IslandButton
             android:id="@+id/island_open"
-            style="@style/Widget.LoxyIsland.Button.Tonal"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/island_open_app"
-            app:icon="@drawable/ic_island_open"
-            app:iconSize="18dp" />
-    </LinearLayout>
+            android:text="@string/island_open_app" />
+    </com.loxy.services.IslandActions>
 </LinearLayout>

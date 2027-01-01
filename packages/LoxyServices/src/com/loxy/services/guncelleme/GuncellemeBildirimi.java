@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  * and app update on offer. Format 1:
  * <pre>
  * { "bicim": 1, "sira": 12,
- *   "sistem":   [ { "cihaz": "begonia", "yapi": 1765900000, "taban": 0, "dokunur": ["system", "vendor"], ...ortak } ],
+ *   "sistem":   [ { "cihaz": "begonia", "yapi": 1765900000, "taban": 0, "dokunur": ["system"], "yama": "2026-12-05", ...ortak } ],
  *   "ozellik":  [ { "kimlik": "loxy-sesler", "surum": 3, "en_az_yapi": 1765800000, ...ortak } ],
  *   "uygulama": [ { "paket": "com.loxy.ev", "surum": 45, "imza_sha256": "ab12…", "en_az_yapi": 0, ...ortak } ] }
  * ortak = "baslik", "notlar", "dosya" (path under the server), "boyut" (bytes), "sha256" (hex)
@@ -55,6 +55,8 @@ final class GuncellemeBildirimi {
         String sha256;
         /** App: SHA-256 of its signing certificate (hex), checked before installing. */
         String imzaSha256;
+        /** System: the date of its security patch as Android writes it ("2026-12-05"); null when the list does not say. */
+        String yama;
         /** System: the partitions the package writes. */
         String[] dokunur = new String[0];
 
@@ -95,6 +97,7 @@ final class GuncellemeBildirimi {
                     g.kimlik = o.getString("cihaz");
                     g.surum = o.getLong("yapi");
                     g.taban = o.optLong("taban", 0);
+                    g.yama = o.has("yama") ? o.getString("yama") : null;
                     JSONArray d = o.getJSONArray("dokunur");
                     g.dokunur = new String[d.length()];
                     for (int k = 0; k < d.length(); k++) g.dokunur[k] = d.getString(k);

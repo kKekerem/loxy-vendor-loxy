@@ -99,7 +99,7 @@ public class LoxyButtonView extends View {
         });
         mText.setTextAlign(Paint.Align.CENTER);
         mText.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
-        mText.setTextSize(17f * mDensity * getResources().getConfiguration().fontScale);
+        mText.setTextSize(LoxyDesign.TYPE_BUTTON * mDensity * getResources().getConfiguration().fontScale);
         setClickable(true);
         setFocusable(true);
     }
@@ -150,8 +150,8 @@ public class LoxyButtonView extends View {
     @Override
     protected void onMeasure(int wSpec, int hSpec) {
         float textW = TextUtils.isEmpty(mLabel) ? 0f : mText.measureText(mLabel, 0, mLabel.length());
-        float iconW = mIcon == null ? 0f : 22f * mDensity + (textW > 0 ? 8f * mDensity : 0f);
-        int h = Math.round(50f * mDensity);
+        float iconW = mIcon == null ? 0f : LoxyDesign.ICON_BUTTON * mDensity + (textW > 0 ? 8f * mDensity : 0f);
+        int h = Math.round(LoxyDesign.BUTTON_HEIGHT * mDensity);
         int w = textW == 0f && mIcon != null ? h : Math.round(textW + iconW + 40f * mDensity);
         setMeasuredDimension(resolveSize(w, wSpec), resolveSize(h, hSpec));
     }
@@ -169,12 +169,12 @@ public class LoxyButtonView extends View {
             case FILLED:
                 mFill.setColor(LoxyGlass.shade(mAccent, 0.10f * press));
                 mFill.setAlpha(Math.round(255 * alpha));
-                LoxySquircle.draw(c, mRect, radius, mFill);
+                LoxyEdge.body(c, mRect, radius, mFill, mDensity);
                 label = LoxyColors.onColor(mAccent);
                 break;
             case TINTED:
                 mFill.setColor(LoxyGlass.withAlphaScale(mAccent, 0.16f + 0.08f * press));
-                LoxySquircle.draw(c, mRect, radius, mFill);
+                LoxyEdge.body(c, mRect, radius, mFill, mDensity);
                 label = mAccent;
                 break;
             case GLASS:
@@ -195,7 +195,7 @@ public class LoxyButtonView extends View {
         mText.setColor(label);
         mText.setAlpha(Math.round(Color.alpha(label) * alpha));
         float textW = TextUtils.isEmpty(mLabel) ? 0f : mText.measureText(mLabel, 0, mLabel.length());
-        float iconS = 22f * mDensity;
+        float iconS = LoxyDesign.ICON_BUTTON * mDensity;
         float gap = textW > 0 && mIcon != null ? 8f * mDensity : 0f;
         float total = textW + (mIcon == null ? 0f : iconS) + gap;
         float x = (w - total) / 2f;

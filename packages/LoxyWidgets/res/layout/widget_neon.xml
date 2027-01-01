@@ -4,7 +4,7 @@
     android:layout_height="match_parent">
 
     <ImageView
-        android:id="@+id/bg"
+        android:id="@android:id/background"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitXY"
@@ -29,12 +29,10 @@
             android:format12Hour="hh:mm"
             android:format24Hour="HH:mm"
             android:maxLines="1"
-            android:shadowColor="#FF00E5FF"
-            android:shadowRadius="18"
             android:autoSizeTextType="uniform"
             android:autoSizeMinTextSize="18sp"
             android:autoSizeMaxTextSize="80sp"
-            android:textColor="#FFB8F7FF" />
+            android:textColor="@android:color/system_accent1_200" />
 
         <TextClock
             android:id="@+id/date"
@@ -45,10 +43,7 @@
             android:format12Hour="@string/date_format_short"
             android:format24Hour="@string/date_format_short"
             android:maxLines="1"
-            android:shadowColor="#FFFF2BD6"
-            android:shadowRadius="12"
-            android:textAllCaps="true"
             android:textSize="13sp"
-            android:textColor="#FFFFB3F1" />
+            android:textColor="@color/widget_text_second" />
     </LinearLayout>
 </FrameLayout>

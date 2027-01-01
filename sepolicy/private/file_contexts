@@ -1,0 +1,4 @@
+/(system_ext|system/system_ext)/bin/loxy_secured    u:object_r:loxy_secured_exec:s0
+/data/misc/loxy_secure(/.*)?                        u:object_r:loxy_secure_data_file:s0
+/data/loxy_ota(/.*)?                                u:object_r:ota_package_file:s0
+/data/misc/loxy(/.*)?                               u:object_r:loxy_cam_data_file:s0

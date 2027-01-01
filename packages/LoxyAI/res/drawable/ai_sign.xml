@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The three faces of AiMark, still: for lists that show an app's sign -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp" android:height="48dp" android:viewportWidth="128" android:viewportHeight="128">
+    <group android:translateX="64" android:translateY="64">
+        <path android:pathData="M10,-42 L-9,-10 L-25,-15 Z" android:strokeWidth="17" android:strokeLineJoin="round">
+            <aapt:attr name="android:fillColor"><gradient android:startX="10" android:startY="-50" android:endX="-20" android:endY="-6" android:startColor="#FFB35C" android:endColor="#FF6FA8" /></aapt:attr>
+            <aapt:attr name="android:strokeColor"><gradient android:startX="10" android:startY="-50" android:endX="-20" android:endY="-6" android:startColor="#FFB35C" android:endColor="#FF6FA8" /></aapt:attr>
+        </path>
+        <path android:pathData="M18,-36 L25,13 L-9,40 L4,-5 Z" android:strokeWidth="24" android:strokeLineJoin="round">
+            <aapt:attr name="android:fillColor"><gradient android:startX="16" android:startY="-50" android:endX="-4" android:endY="50" android:startColor="#9B7BFF" android:endColor="#4C8DFF" /></aapt:attr>
+            <aapt:attr name="android:strokeColor"><gradient android:startX="16" android:startY="-50" android:endX="-4" android:endY="50" android:startColor="#9B7BFF" android:endColor="#4C8DFF" /></aapt:attr>
+        </path>
+        <path android:pathData="M-27,-1 L-14,3 L-20,36 Z" android:strokeWidth="17" android:strokeLineJoin="round">
+            <aapt:attr name="android:fillColor"><gradient android:startX="-26" android:startY="-10" android:endX="-14" android:endY="46" android:startColor="#4FD8E0" android:endColor="#4C8DFF" /></aapt:attr>
+            <aapt:attr name="android:strokeColor"><gradient android:startX="-26" android:startY="-10" android:endX="-14" android:endY="46" android:startColor="#4FD8E0" android:endColor="#4C8DFF" /></aapt:attr>
+        </path>
+    </group>
+</vector>

@@ -25,6 +25,7 @@ import android.provider.CalendarContract;
 import android.text.TextPaint;
 import android.text.TextUtils;
 
+import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxySquircle;
 import com.loxy.parca.ParcaIkonKutusu;
 import com.loxy.parca.ParcaSembol;
@@ -156,17 +157,17 @@ public final class EvWidgetCizici {
 
     /** Tonal pairs (container, on-container, accent) per widget, M3 style. */
     private static final int[][] TON = {
-            {0xFFE9DDFF, 0xFF22005D, 0xFF6750A4}, // saat
-            {0xFFD3E4FF, 0xFF001C38, 0xFF0061A4}, // hava
-            {0xFFFFDAD6, 0xFF410002, 0xFFBA1A1A}, // takvim
-            {0xFFC4EED0, 0xFF00210F, 0xFF146C2E}, // pil
-            {0xFF000000, 0xFFFFFFFF, 0xFFFFFFFF}, // foto
-            {0xFFFFD9E2, 0xFF3E001D, 0xFFB90063}, // müzik
-            {0xFFB8F1E6, 0xFF00201C, 0xFF006A60}, // adım
-            {0xFFFFF2B0, 0xFF231B00, 0xFF725C00}, // not
-            {0xFFFFDBCF, 0xFF380D00, 0xFFA23F16}, // bildirim
-            {0xFFD8E2FF, 0xFF001A41, 0xFF3D5BA9}, // kişiler
-            {0xFFE0E3E8, 0xFF181C20, 0xFF3F6380}, // denetim
+            {0xFFE9DDFF, 0xFF22005D, 0xFF6750A4}, // parca: tam renkli görünümün tonu, saat
+            {0xFFD3E4FF, 0xFF001C38, 0xFF0061A4}, // parca: tam renkli görünümün tonu, hava
+            {0xFFFFDAD6, 0xFF410002, 0xFFBA1A1A}, // parca: tam renkli görünümün tonu, takvim
+            {0xFFC4EED0, 0xFF00210F, 0xFF146C2E}, // parca: tam renkli görünümün tonu, pil
+            {0xFF000000, 0xFFFFFFFF, 0xFFFFFFFF}, // parca: tam renkli görünümün tonu, foto
+            {0xFFFFD9E2, 0xFF3E001D, 0xFFB90063}, // parca: tam renkli görünümün tonu, müzik
+            {0xFFB8F1E6, 0xFF00201C, 0xFF006A60}, // parca: tam renkli görünümün tonu, adım
+            {0xFFFFF2B0, 0xFF231B00, 0xFF725C00}, // parca: tam renkli görünümün tonu, not
+            {0xFFFFDBCF, 0xFF380D00, 0xFFA23F16}, // parca: tam renkli görünümün tonu, bildirim
+            {0xFFD8E2FF, 0xFF001A41, 0xFF3D5BA9}, // parca: tam renkli görünümün tonu, kişiler
+            {0xFFE0E3E8, 0xFF181C20, 0xFF3F6380}, // parca: tam renkli görünümün tonu, denetim
     };
 
     private static final String[] DUNYA = {"Europe/London", "America/New_York", "Asia/Tokyo", "Asia/Dubai",
@@ -215,7 +216,7 @@ public final class EvWidgetCizici {
         mFiltreTur = g;
         mFiltreHue = h;
         mFiltreDoy = dy;
-        int renk = g == Gorunum.GECE ? 0xFFFF3B30
+        int renk = g == Gorunum.GECE ? LoxyColors.RED[1]
                 : android.graphics.Color.HSVToColor(new float[] {h, dy * 0.82f, 1f});
         float rr = ((renk >> 16) & 0xFF) / 255f;
         float gg = ((renk >> 8) & 0xFF) / 255f;
@@ -337,14 +338,14 @@ public final class EvWidgetCizici {
             mInk.ucuncu = (ton[1] & 0x00FFFFFF) | 0x73000000;
             mInk.yuzey = (ton[1] & 0x00FFFFFF) | 0x1F000000;
             mInk.vurgu = ton[2];
-            mInk.kirmizi = 0xFFBA1A1A;
+            mInk.kirmizi = LoxyColors.RED_HC[0];
         } else {
             mInk.ana = 0xFFFFFFFF;
             mInk.ikinci = 0xB8FFFFFF;
             mInk.ucuncu = 0x73FFFFFF;
             mInk.yuzey = 0x29FFFFFF;
             mInk.vurgu = 0xFFFFFFFF;
-            mInk.kirmizi = 0xFFFF453A;
+            mInk.kirmizi = LoxyColors.RED[1];
         }
         List<Bolge> bolgeler = new ArrayList<>();
         mSimdiki = bolgeler;
@@ -585,8 +586,8 @@ public final class EvWidgetCizici {
         Calendar t = Calendar.getInstance(z);
         int sa24 = t.get(Calendar.HOUR_OF_DAY);
         boolean gunduz = sa24 >= 6 && sa24 < 18;
-        int yuz = gunduz ? 0xFFF5F5F7 : 0xFF1C1C1E;
-        int ink = gunduz ? 0xFF1C1C1E : 0xFFFFFFFF;
+        int yuz = gunduz ? 0xFFFFFFFF : LoxyColors.CELL_DARK;
+        int ink = gunduz ? LoxyColors.INK : 0xFFFFFFFF;
         int ink2 = gunduz ? 0x991C1C1E : 0x99FFFFFF;
         mP.setColor(yuz);
         mP.setAlpha(Math.round(255 * a));
@@ -631,13 +632,13 @@ public final class EvWidgetCizici {
         mP.setAlpha(Math.round(255 * a));
         c.drawCircle(cx, cy, rad * 0.06f, mP);
         if (saniye) {
-            mCizgi.setColor(0xFFFF9F0A);
+            mCizgi.setColor(LoxyColors.ORANGE[1]);
             mCizgi.setAlpha(Math.round(255 * a));
             mCizgi.setStrokeWidth(Math.max(1f, rad * 0.022f));
             double as = sn / 60f * 2 * Math.PI;
             c.drawLine(cx - (float) Math.sin(as) * rad * 0.16f, cy + (float) Math.cos(as) * rad * 0.16f,
                     cx + (float) Math.sin(as) * rad * 0.84f, cy - (float) Math.cos(as) * rad * 0.84f, mCizgi);
-            mP.setColor(0xFFFF9F0A);
+            mP.setColor(LoxyColors.ORANGE[1]);
             mP.setAlpha(Math.round(255 * a));
             c.drawCircle(cx, cy, rad * 0.045f, mP);
             mP.setColor(yuz);
@@ -774,8 +775,8 @@ public final class EvWidgetCizici {
 
     /** A colour for a temperature on the range bar: blue cold → teal → yellow → orange → red hot. */
     private static int renkSicaklik(int t) {
-        int[][] durak = {{-10, 0xFF5E9CFF}, {5, 0xFF52D1DC}, {15, 0xFFA8E05F}, {22, 0xFFFFD60A}, {30, 0xFFFF9F0A},
-                {38, 0xFFFF453A}};
+        int[][] durak = {{-10, LoxyColors.BLUE[1]}, {5, LoxyColors.TEAL[1]}, {15, LoxyColors.GREEN[1]}, {22, LoxyColors.YELLOW[1]}, {30, LoxyColors.ORANGE[1]},
+                {38, LoxyColors.RED[1]}};
         if (t <= durak[0][0]) return durak[0][1];
         for (int i = 1; i < durak.length; i++) {
             if (t <= durak[i][0]) {
@@ -971,8 +972,8 @@ public final class EvWidgetCizici {
                 ink = 0xFFFFFFFF;
             }
             mYazi.setTypeface(ParcaYazi.yuz(g == buGun ? 700 : 500));
-            mYazi.setTextSize(12.5f * u);
-            yazi(c, String.valueOf(g), cx, ParcaYazi.ortaTaban(mYazi, cy), 12.5f * u, g == buGun ? 700 : 500, ink, a,
+            mYazi.setTextSize(ParcaYazi.Stil.ACIKLAMA1.sp * u);
+            yazi(c, String.valueOf(g), cx, ParcaYazi.ortaTaban(mYazi, cy), ParcaYazi.Stil.ACIKLAMA1.sp * u, g == buGun ? 700 : 500, ink, a,
                     Paint.Align.CENTER, hw);
             if (dolu[g] && g != buGun) {
                 mP.setColor(mInk.ikinci);
@@ -1040,7 +1041,7 @@ public final class EvWidgetCizici {
             String yz = p.seviye < 0 ? "—" : "%" + p.seviye;
             float yzW = olc(yz, 15 * u, 650);
             yazi(c, yz, k.right, cy - 2 * u, 15 * u, 650, mInk.ana, a, Paint.Align.RIGHT, 70 * u);
-            if (p.sarj) sembol(c, s(ParcaSembol.SIMSEK), k.right - yzW - 10 * u, cy - 7 * u, 13 * u, 0xFF34C759, a);
+            if (p.sarj) sembol(c, s(ParcaSembol.SIMSEK), k.right - yzW - 10 * u, cy - 7 * u, 13 * u, LoxyColors.GREEN[1], a);
             String alt = p.ad;
             if (p.sarj && p.kaynak != null) alt = alt + " · " + p.kaynak + " şarj";
             yazi(c, alt, x, cy - 2 * u, 14 * u, 600, mInk.ana, a, Paint.Align.LEFT, k.width() - 44 * u - yzW - 24 * u);
@@ -1076,10 +1077,10 @@ public final class EvWidgetCizici {
             float bx = cx + rad * 0.72f;
             float by = cy - rad * 0.72f;
             float br = Math.max(7 * u, rad * 0.3f);
-            mP.setColor(mInk.m3 ? 0xFFFFFFFF : 0xFF1C1C1E);
+            mP.setColor(mInk.m3 ? 0xFFFFFFFF : LoxyColors.INK);
             mP.setAlpha(Math.round(255 * a));
             c.drawCircle(bx, by, br, mP);
-            sembol(c, s(ParcaSembol.SIMSEK), bx, by, br * 1.4f, 0xFF34C759, a);
+            sembol(c, s(ParcaSembol.SIMSEK), bx, by, br * 1.4f, LoxyColors.GREEN[1], a);
         }
     }
 
@@ -1099,7 +1100,7 @@ public final class EvWidgetCizici {
         k.inset(ic, ic);
         if (ani == null || ani.resim == null || ani.resim.isRecycled()) {
             if (m3) {
-                mP.setColor(0xFF2B2B2F);
+                mP.setColor(LoxyColors.RAISED_DARK);
                 mP.setAlpha(Math.round(255 * a));
                 c.drawPath(p, mP);
                 mInk.ana = 0xFFFFFFFF;
@@ -1262,7 +1263,7 @@ public final class EvWidgetCizici {
         }
         int adim = kaynak.bugun();
         String sayi = adim < 0 ? "—" : String.format(TR, "%,d", adim);
-        int renk = mInk.m3 ? mInk.vurgu : 0xFF30D158;
+        int renk = mInk.m3 ? mInk.vurgu : LoxyColors.GREEN[1];
         if (b == Boy.KUCUK) {
             float rad = Math.min(k.width(), k.height()) / 2f * 0.9f;
             adimHalkasi(c, k.centerX(), k.centerY(), rad, 11 * u, kaynak.oran(), renk, a);
@@ -1340,7 +1341,7 @@ public final class EvWidgetCizici {
     private void not(Canvas c, RectF k, Boy b, float u, float a) {
         EvNotlar kaynak = mV == null ? null : mV.notlar;
         bolge(k, new Eylem(Eylem.Tur.NOT_SAYFASI));
-        int sari = mInk.m3 ? mInk.vurgu : 0xFFFFD60A;
+        int sari = mInk.m3 ? mInk.vurgu : LoxyColors.YELLOW[1];
         List<EvNotlar.Not> l = kaynak == null ? new ArrayList<>() : kaynak.liste();
         int acik = kaynak == null ? 0 : kaynak.acik();
         yazi(c, "Notlar", k.left, k.top + 14 * u, 15 * u, 700, sari, a, Paint.Align.LEFT, k.width() * 0.6f);
@@ -1353,7 +1354,7 @@ public final class EvWidgetCizici {
             mP.setColor(sari);
             mP.setAlpha(Math.round(255 * a));
             c.drawCircle(k.left + 13 * u, y + 13 * u, 13 * u, mP);
-            sembol(c, s(ParcaSembol.ARTI), k.left + 13 * u, y + 13 * u, 15 * u, mInk.m3 ? 0xFFFFFFFF : 0xFF1C1C1E, a);
+            sembol(c, s(ParcaSembol.ARTI), k.left + 13 * u, y + 13 * u, 15 * u, mInk.m3 ? 0xFFFFFFFF : LoxyColors.INK, a);
             yazi(c, "Not ekle", k.left + 34 * u, y + 18 * u, 14 * u, 600, mInk.ana, a, Paint.Align.LEFT, k.width());
             return;
         }
@@ -1373,7 +1374,7 @@ public final class EvWidgetCizici {
                 mP.setColor(sari);
                 mP.setAlpha(Math.round(255 * a));
                 c.drawCircle(cx, cy, 8.5f * u, mP);
-                sembol(c, s(ParcaSembol.ONAY), cx, cy, 11 * u, mInk.m3 ? 0xFFFFFFFF : 0xFF1C1C1E, a);
+                sembol(c, s(ParcaSembol.ONAY), cx, cy, 11 * u, mInk.m3 ? 0xFFFFFFFF : LoxyColors.INK, a);
             } else {
                 mCizgi.setStrokeWidth(1.6f * u);
                 mCizgi.setColor(mInk.ikinci);
@@ -1425,7 +1426,7 @@ public final class EvWidgetCizici {
      */
     private void bildirim(Canvas c, RectF k, Boy b, float u, float a) {
         EvBildirim kaynak = mV == null ? null : mV.bildirim;
-        int turuncu = mInk.m3 ? mInk.vurgu : 0xFFFF9F0A;
+        int turuncu = mInk.m3 ? mInk.vurgu : LoxyColors.ORANGE[1];
         if (kaynak == null || !kaynak.bagli()) {
             Eylem e = new Eylem(Eylem.Tur.BILDIRIM_IZNI);
             bolge(k, e);
@@ -1519,17 +1520,11 @@ public final class EvWidgetCizici {
             c.restore();
             return;
         }
-        mP.setShader(new LinearGradient(cx, cy - r, cx, cy + r, p.renk, karart(p.renk, 0.72f),
-                Shader.TileMode.CLAMP));
+        mP.setColor(p.renk);
         mP.setAlpha(Math.round(255 * a));
         c.drawCircle(cx, cy, r, mP);
-        mP.setShader(null);
+        mP.setAlpha(255);
         yazi(c, p.harfler, cx, cy + r * 0.3f, r * 0.82f, 600, 0xFFFFFFFF, a, Paint.Align.CENTER, r * 2f);
-    }
-
-    private static int karart(int renk, float k) {
-        return android.graphics.Color.rgb(Math.round(android.graphics.Color.red(renk) * k),
-                Math.round(android.graphics.Color.green(renk) * k), Math.round(android.graphics.Color.blue(renk) * k));
     }
 
     /**
@@ -1584,7 +1579,7 @@ public final class EvWidgetCizici {
                 float br = 12 * u;
                 for (int j = 0; j < 2; j++) {
                     float bx = cx + (j == 0 ? -15 : 15) * u;
-                    mP.setColor(mInk.m3 ? mInk.vurgu : (j == 0 ? 0xFF30D158 : 0xFF0A84FF));
+                    mP.setColor(mInk.m3 ? mInk.vurgu : (j == 0 ? LoxyColors.GREEN[1] : LoxyColors.BLUE[1]));
                     mP.setAlpha(Math.round(255 * a));
                     c.drawCircle(bx, by, br, mP);
                     sembol(c, s(j == 0 ? ParcaSembol.TELEFON : ParcaSembol.MESAJ), bx, by, 13 * u, 0xFFFFFFFF, a);
@@ -1638,17 +1633,17 @@ public final class EvWidgetCizici {
     private static int denetimRengi(EvSistem.Anahtar a) {
         switch (a) {
             case MOBIL:
-                return 0xFF30D158;
+                return LoxyColors.GREEN[1];
             case UCAK:
-                return 0xFFFF9F0A;
+                return LoxyColors.ORANGE[1];
             case FENER:
-                return 0xFFFFD60A;
+                return LoxyColors.YELLOW[1];
             case RAHATSIZ_ETME:
-                return 0xFF5E5CE6;
+                return LoxyColors.INDIGO[1];
             case DONDURME_KILIDI:
-                return 0xFFFF375F;
+                return LoxyColors.PINK[1];
             default:
-                return 0xFF0A84FF;
+                return LoxyColors.BLUE[1];
         }
     }
 
@@ -1685,7 +1680,7 @@ public final class EvWidgetCizici {
         }
         mP.setAlpha(Math.round(Color.alpha(mP.getColor()) * a));
         c.drawCircle(cx, cy, r, mP);
-        int ink = acik ? (mInk.m3 ? 0xFFFFFFFF : s0 == EvSistem.Anahtar.FENER ? 0xFF1C1C1E : 0xFFFFFFFF) : mInk.ana;
+        int ink = acik ? (mInk.m3 ? 0xFFFFFFFF : s0 == EvSistem.Anahtar.FENER ? LoxyColors.INK : 0xFFFFFFFF) : mInk.ana;
         sembol(c, s(denetimSembolu(s0)), cx, cy, r * 0.95f, ink, a);
         Eylem e = new Eylem(Eylem.Tur.SISTEM_DEGISTIR);
         e.kimlik = s0.ordinal();
@@ -1704,7 +1699,7 @@ public final class EvWidgetCizici {
         float h = b - t;
         boolean koyuSembol = dolu > h * 1.2f;
         sembol(c, s(sembol), l + h / 2f + 2 * u, (t + b) / 2f, h * 0.55f,
-                koyuSembol ? (mInk.m3 ? 0xFFFFFFFF : 0xFF1C1C1E) : mInk.ana, a);
+                koyuSembol ? (mInk.m3 ? 0xFFFFFFFF : LoxyColors.INK) : mInk.ana, a);
         for (int i = 0; i < 10; i++) {
             Eylem e = new Eylem(tur);
             e.oran = (i + 1) / 10f;

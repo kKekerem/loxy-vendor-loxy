@@ -1,473 +1,254 @@
 package com.cove.bridge.ui
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.ContentPasteGo
-import androidx.compose.material.icons.rounded.Devices
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.UploadFile
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.cove.bridge.data.CovePrefs
+import com.cove.bridge.R
 import com.cove.bridge.data.CoveUiState
 import com.cove.bridge.data.LinkState
 import com.cove.bridge.data.PcFeedItem
 import com.cove.bridge.service.CoveBridgeService
-import kotlinx.coroutines.launch
+import com.loxy.common.LoxyDesign
+import com.loxy.kit.Bar
+import com.loxy.kit.Card
+import com.loxy.kit.GroupTitle
+import com.loxy.kit.Ink
+import com.loxy.kit.Line
+import com.loxy.kit.RoundAction
+import com.loxy.kit.RoundIcon
+import com.loxy.kit.Swap
+import com.loxy.kit.WriteField
+import com.loxy.kit.rememberInk
+import com.loxy.kit.solid
+import com.loxy.parca.ParcaSembol
+import com.loxy.kit.Sign
 
+/** What Cove still needs from the user. */
+internal class Needs(val notifications: Boolean, val listener: Boolean, val bluetooth: Boolean)
+
+internal interface HomeActions {
+    fun add()
+    fun pad()
+    fun screen()
+    fun forget()
+    fun pickFiles()
+    fun sendClipboard()
+    fun open(item: PcFeedItem)
+    fun share(item: PcFeedItem)
+    fun copy(text: String)
+    fun allowNotifications()
+    fun allowListener()
+    fun allowBluetooth()
+}
+
+/** The computer: what it is doing, what can be sent to it, what came from it. */
 @Composable
-fun CoveHomeScreen(
-    state: CoveUiState,
-    prefs: CovePrefs,
-    notifPermOk: Boolean,
-    listenerPermOk: Boolean,
-    blePermOk: Boolean,
-    onRequestNotifPerm: () -> Unit,
-    onRequestBlePerm: () -> Unit,
-    onOpenListenerSettings: () -> Unit,
-    onPickFiles: () -> Unit,
-    onSendClipboard: () -> Unit,
-    onOpenFeedFile: (PcFeedItem) -> Unit,
-    onShareFeedFile: (PcFeedItem) -> Unit,
-    onCopyText: (String) -> Unit
-) {
-    val scope = rememberCoroutineScope()
-    var showPairing by remember { mutableStateOf(false) }
-    var isPairing by remember { mutableStateOf(false) }
-    var pairError by remember { mutableStateOf<String?>(null) }
-    var mirrorEnabled by remember { mutableStateOf(prefs.mirrorNotifications) }
-    var quickNote by remember { mutableStateOf("") }
-
-    val connected = state.linkState == LinkState.Connected
-
+internal fun CoveHomeScreen(state: CoveUiState, pairedName: String?, needs: Needs, acts: HomeActions) {
+    val ink = rememberInk()
+    val list = rememberLazyListState()
+    val here = state.linkState == LinkState.Connected
+    val bars = WindowInsets.safeDrawing.asPaddingValues()
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(CoveColors.Obsidian)
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        Modifier.fillMaxSize().background(ink.ground), list,
+        contentPadding = PaddingValues(12.dp, bars.calculateTopPadding(), 12.dp, bars.calculateBottomPadding() + 28.dp)
     ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(CoveColors.SurfaceElevated),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .background(if (connected) CoveColors.SignalGreen else CoveColors.InkMuted, CircleShape)
-                        )
+        item("top") {
+            Head(state, pairedName, ink, Modifier.graphicsLayer {
+                // the head goes back while the list comes over it
+                val gone = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f
+                translationY = gone * 0.45f
+                alpha = (1f - gone / (size.height * 0.7f)).coerceIn(0f, 1f)
+            })
+        }
+        item("acts") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.SpaceEvenly) {
+                RoundAction(ink, ParcaSembol.YUKLE, stringResource(R.string.home_files), here, Modifier.weight(1f), strong = true) { acts.pickFiles() }
+                RoundAction(ink, ParcaSembol.YAPISTIR, stringResource(R.string.home_clipboard), here, Modifier.weight(1f)) { acts.sendClipboard() }
+                // a computer that is there gets used, one that is not there yet gets paired; a second one through the sheet below
+                if (here) RoundAction(
+                    ink, ParcaSembol.DIZUSTU, stringResource(if (state.screenShown) R.string.screen_stop else R.string.screen_show), true,
+                    Modifier.weight(1f), strong = state.screenShown
+                ) { acts.screen() }
+                if (here) RoundAction(ink, ParcaSembol.FARE, stringResource(R.string.pad_title), true, Modifier.weight(1f)) { acts.pad() }
+                else RoundAction(ink, ParcaSembol.ARTI, stringResource(R.string.home_pair), true, Modifier.weight(1f), strong = pairedName == null) { acts.add() }
+            }
+            Spacer(Modifier.height(20.dp))
+        }
+        state.activeTransfer?.let { t ->
+            item("transfer") {
+                Card(ink, Modifier.animateItem()) {
+                    Column(Modifier.padding(20.dp, 16.dp)) {
+                        Text(t.fileName, color = ink.text, fontSize = LoxyDesign.TYPE_ROW.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(10.dp))
+                        Bar(ink, t.progress)
+                        Spacer(Modifier.height(7.dp))
+                        Text(t.detail, color = ink.soft, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp)
                     }
-                    Spacer(Modifier.width(10.dp))
-                    Text("Cove", color = CoveColors.InkPrimary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)
                 }
-
-                LoxyGlassButton(
-                    text = if (connected) "Cihazlar" else "PC Eşleştir",
-                    icon = Icons.Rounded.Devices,
-                    textSizeSp = 14f,
-                    onClick = {
-                        pairError = null
-                        showPairing = true
-                        scope.launch { CoveBridgeService.activeInstance?.scanForPcsNow() }
-                    },
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+        if (here) item("note") {
+            var note by remember { mutableStateOf("") }
+            val send = { if (CoveBridgeService.activeInstance?.sendQuickNoteToPc(note.trim()) == true) note = "" }
+            WriteField(
+                ink, note, stringResource(R.string.home_note), Modifier.fillMaxWidth(), KeyboardOptions(imeAction = ImeAction.Send), send,
+                end = { RoundIcon(ink, ParcaSembol.GONDER, stringResource(R.string.home_send), filled = true, enabled = note.isNotBlank(), onTap = send) }
+            ) { note = it }
+            Spacer(Modifier.height(12.dp))
+        }
+        state.pcMedia?.let { m ->
+            item("pc_media") {
+                MediaCard(
+                    ink, m, state.pcPower.pcName, stringResource(R.string.home_to_phone), Modifier.animateItem(),
+                    onCommand = { CoveBridgeService.activeInstance?.sendPcMediaCommand(it) },
+                    onHand = { CoveBridgeService.activeInstance?.bringPcMediaToPhone(m) }
                 )
+                Spacer(Modifier.height(12.dp))
             }
         }
-
-        // One-tap instant connect strip when a PC is auto-discovered on LAN/USB
-        if (!connected && state.discoveredPcs.isNotEmpty()) {
-            val pc = state.discoveredPcs.first()
-            item {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = CoveColors.SurfaceElevated,
-                    border = BorderStroke(1.dp, CoveColors.SignalGreen.copy(alpha = 0.45f)),
-                    modifier = Modifier.fillMaxWidth().clickable(enabled = !isPairing) {
-                        scope.launch {
-                            isPairing = true
-                            CoveBridgeService.activeInstance?.pairWithPc(pc.host, pc.port, "")
-                            isPairing = false
-                        }
-                    }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(modifier = Modifier.size(8.dp).background(CoveColors.SignalGreen, CircleShape))
-                        Column(modifier = Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                            Text("${pc.pcName} bulundu", color = CoveColors.InkPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                if (isPairing) "PC çentiğinden onay bekleniyor..."
-                                else if (pc.viaBluetooth) "Bluetooth ile bulundu · Wi-Fi aktarımı hazır"
-                                else if (pc.isUsb) "USB kablosu üzerinden tek dokunuşla eşleştir"
-                                else "${pc.host} · Dokun ve çentikten onayla",
-                                color = CoveColors.InkSecondary,
-                                fontSize = 11.5.sp
-                            )
-                        }
-                        Text(if (isPairing) "..." else "Bağlan", color = CoveColors.SignalGreen, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-        }
-
-        // Live PC Bridge Card
-        item {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = CoveColors.Surface,
-                border = BorderStroke(1.dp, CoveColors.Hairline)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                if (connected) state.pcPower.pcName else "PC Bağlı Değil",
-                                color = CoveColors.InkPrimary,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            val sub = when (state.linkState) {
-                                LinkState.Connected -> "${state.activeTransport} · ${state.activeHost}"
-                                LinkState.Discovering -> "Ağdaki bilgisayarlar aranıyor..."
-                                LinkState.Connecting -> "Bağlanılıyor..."
-                                LinkState.Disconnected -> state.lastError ?: "Eşleştirme bekleniyor"
-                            }
-                            Text(sub, color = CoveColors.InkSecondary, fontSize = 12.sp)
-                        }
-                        if (connected && state.pcPower.hasBattery) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = CoveColors.SurfaceElevated,
-                                border = BorderStroke(1.dp, CoveColors.Hairline)
-                            ) {
-                                Text(
-                                    "PC %${state.pcPower.batteryLevel}" + if (state.pcPower.isCharging) " ⚡" else "",
-                                    color = if (state.pcPower.isCharging) CoveColors.SignalGreen else CoveColors.InkPrimary,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    state.activeTransfer?.let { tx ->
-                        Spacer(Modifier.height(12.dp))
-                        Text(tx.fileName, color = CoveColors.InkPrimary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.height(4.dp))
-                        LinearProgressIndicator(
-                            progress = { tx.progress },
-                            modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
-                            color = CoveColors.SignalBlue,
-                            trackColor = CoveColors.Hairline
-                        )
-                        Spacer(Modifier.height(3.dp))
-                        Text(tx.detail, color = CoveColors.InkMuted, fontSize = 11.sp)
-                    }
-
-                    Spacer(Modifier.height(14.dp))
-
-                    LoxyGlassButton(
-                        text = "PC Çentiğine Dosya Gönder",
-                        icon = Icons.Rounded.UploadFile,
-                        primary = true,
-                        enabled = connected,
-                        onClick = onPickFiles,
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
-                    )
-
-                    Spacer(Modifier.height(10.dp))
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        LoxyGlassButton(
-                            text = "Panoyu At",
-                            icon = Icons.Rounded.ContentPasteGo,
-                            textSizeSp = 14f,
-                            enabled = connected,
-                            onClick = onSendClipboard,
-                            modifier = Modifier.weight(1f).height(48.dp),
-                        )
-
-                        // a capsule (item 269: nothing square), the system switch inside
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = CoveColors.SurfaceElevated,
-                            border = BorderStroke(1.dp, CoveColors.Hairline),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(start = 16.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text("Bildirimler", color = CoveColors.InkSecondary, fontSize = 11.5.sp)
-                                LoxyCoveSwitch(
-                                    checked = mirrorEnabled,
-                                    onCheckedChange = { mirrorEnabled = it; prefs.mirrorNotifications = it },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Live PC Now Playing & Handoff Card (any PC app: Spotify, Chrome, YouTube, VLC...)
-        state.pcMedia?.let { media ->
-            item {
-                PcMediaCard(
-                    media = media,
-                    deviceLabel = state.pcPower.pcName,
-                    handoffLabel = "Telefona Getir",
-                    onCommand = { cmd -> CoveBridgeService.activeInstance?.sendPcMediaCommand(cmd) },
-                    onHandoff = { CoveBridgeService.activeInstance?.bringPcMediaToPhone(media) }
-                )
-            }
-        }
-
-        if (connected && state.phoneMedia != null) {
-            val pm = state.phoneMedia
-            item {
-                PcMediaCard(
-                    media = pm, deviceLabel = "Bu Telefon", handoffLabel = "PC'ye Geçir",
-                    onCommand = { CoveBridgeService.activeInstance?.onMediaNotificationHint() },
-                    onHandoff = { CoveBridgeService.activeInstance?.pushPhoneMediaToPc() },
-                    showTransportButtons = false
-                )
-            }
-        }
-
-        if (!listenerPermOk || !notifPermOk || !blePermOk) {
-            item {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = CoveColors.Surface,
-                    border = BorderStroke(1.dp, CoveColors.SignalAmber.copy(alpha = 0.4f))
-                ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("GEREKLİ İZİNLER", color = CoveColors.SignalAmber, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp)
-                        if (!listenerPermOk) {
-                            PermissionRow("Bildirim & Medya Erişimi", "Bildirimler, yanıtlar ve çalan müzik kontrolü için", onOpenListenerSettings)
-                        }
-                        if (!blePermOk) {
-                            PermissionRow("Bluetooth Keşif İzni", "Yakındaki PC'leri Bluetooth ile bulup Wi-Fi'dan dosya atmak için", onRequestBlePerm)
-                        }
-                        if (!notifPermOk) {
-                            PermissionRow("Bildirim Gösterme", "PC'den gelen dosya ve not uyarıları için", onRequestNotifPerm)
-                        }
-                    }
-                }
-            }
-        }
-
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(
-                    value = quickNote,
-                    onValueChange = { quickNote = it },
-                    placeholder = { Text("PC çentiğine hızlı not veya link yaz...", color = CoveColors.InkMuted, fontSize = 12.5.sp) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = CoveColors.InkSecondary,
-                        unfocusedBorderColor = CoveColors.Hairline,
-                        focusedContainerColor = CoveColors.Surface,
-                        unfocusedContainerColor = CoveColors.Surface,
-                        focusedTextColor = CoveColors.InkPrimary,
-                        unfocusedTextColor = CoveColors.InkPrimary
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(
-                    onClick = {
-                        if (quickNote.isNotBlank() && CoveBridgeService.activeInstance?.sendQuickNoteToPc(quickNote.trim()) == true) {
-                            quickNote = ""
-                        }
-                    },
-                    enabled = connected && quickNote.isNotBlank(),
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (connected && quickNote.isNotBlank()) CoveColors.InkPrimary else CoveColors.SurfaceElevated)
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.Send,
-                        null,
-                        tint = if (connected && quickNote.isNotBlank()) CoveColors.Obsidian else CoveColors.InkMuted,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-        }
-
-        item {
-            Text(
-                "PC'DEN GELENLER",
-                color = CoveColors.InkMuted,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.8.sp,
-                modifier = Modifier.padding(top = 4.dp)
+        val mine = state.phoneMedia
+        if (here && mine != null) item("phone_media") {
+            MediaCard(
+                ink, mine, stringResource(R.string.home_this_phone), stringResource(R.string.home_to_pc), Modifier.animateItem(), onCommand = null,
+                onHand = { CoveBridgeService.activeInstance?.pushPhoneMediaToPc() }
             )
+            Spacer(Modifier.height(12.dp))
         }
-
+        if (!needs.notifications || !needs.listener || !needs.bluetooth) item("needs") {
+            GroupTitle(ink, stringResource(R.string.home_needs))
+            Card(ink) {
+                val go = stringResource(R.string.near_bt_on)
+                if (!needs.listener) Line(ink, ParcaSembol.ZIL, stringResource(R.string.need_listener), stringResource(R.string.need_listener_more), acts::allowListener) { Go(ink, go) }
+                if (!needs.bluetooth) Line(ink, ParcaSembol.BLUETOOTH, stringResource(R.string.need_bluetooth), stringResource(R.string.need_bluetooth_more), acts::allowBluetooth) { Go(ink, go) }
+                if (!needs.notifications) Line(ink, ParcaSembol.ZIL, stringResource(R.string.need_notifications), stringResource(R.string.need_notifications_more), acts::allowNotifications) { Go(ink, go) }
+            }
+        }
+        item("came") { GroupTitle(ink, stringResource(R.string.home_came)) }
         if (state.feed.isEmpty()) {
-            item {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = CoveColors.Surface,
-                    border = BorderStroke(1.dp, CoveColors.Hairline),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+            item("nothing") {
+                Card(ink) {
                     Text(
-                        "PC çentiğine sürüklediğin dosyalar ve bilgisayar notları anında burada belirir.\nAyrıca herhangi bir uygulamada Paylaş → PC'ye Gönder (Cove) diyebilirsin.",
-                        color = CoveColors.InkMuted,
-                        fontSize = 12.5.sp,
-                        lineHeight = 18.sp,
-                        modifier = Modifier.padding(18.dp)
+                        stringResource(R.string.home_nothing), Modifier.fillMaxWidth().padding(28.dp, 26.dp), color = ink.soft, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp,
+                        lineHeight = 19.sp, textAlign = TextAlign.Center
                     )
                 }
             }
         } else {
-            items(state.feed, key = { it.id }) { item ->
-                FeedCard(item, { onOpenFeedFile(item) }, { onShareFeedFile(item) }, { item.rawText?.let(onCopyText) })
+            itemsIndexed(state.feed, { _, f -> f.id }) { i, f ->
+                Feed(ink, f, i == 0, i == state.feed.lastIndex, acts, Modifier.animateItem())
+            }
+        }
+        if (pairedName != null) item("forget") {
+            Spacer(Modifier.height(22.dp))
+            Card(ink) {
+                if (here) Line(ink, null, stringResource(R.string.home_pair_other), null, acts::add)
+                Line(ink, null, stringResource(R.string.home_forget, pairedName), stringResource(R.string.home_forget_more), acts::forget)
             }
         }
     }
-
-    if (showPairing) {
-        PairingDialog(
-            discoveredPcs = state.discoveredPcs,
-            initialHost = prefs.pcHost,
-            isPairing = isPairing,
-            errorText = pairError,
-            onScan = { scope.launch { CoveBridgeService.activeInstance?.scanForPcsNow() } },
-            onPair = { host, port, pin ->
-                scope.launch {
-                    isPairing = true
-                    pairError = null
-                    val res = CoveBridgeService.activeInstance?.pairWithPc(host, port, pin)
-                    isPairing = false
-                    if (res?.approved == true) showPairing = false
-                    else pairError = res?.error ?: "Eşleştirme reddedildi veya zaman aşımına uğradı"
-                }
-            },
-            onDismiss = { showPairing = false }
-        )
-    }
 }
 
 @Composable
-private fun PermissionRow(title: String, subtitle: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(CoveColors.SurfaceElevated)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(Icons.Rounded.NotificationsActive, null, tint = CoveColors.SignalAmber, modifier = Modifier.size(18.dp))
-        Column(modifier = Modifier.weight(1f).padding(horizontal = 10.dp)) {
-            Text(title, color = CoveColors.InkPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            Text(subtitle, color = CoveColors.InkSecondary, fontSize = 11.sp)
-        }
-        Text("Aç", color = CoveColors.InkPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
+private fun Go(ink: Ink, text: String) = Text(text, color = ink.words, fontSize = LoxyDesign.TYPE_BUTTON.sp, fontWeight = FontWeight.SemiBold)
 
+/** One circle for the computer; its battery is the ring round it. */
 @Composable
-private fun FeedCard(item: PcFeedItem, onOpen: () -> Unit, onShare: () -> Unit, onCopy: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = CoveColors.Surface,
-        border = BorderStroke(1.dp, CoveColors.Hairline),
-        modifier = Modifier.fillMaxWidth().clickable { if (item.file != null) onOpen() else onCopy() }
-    ) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(CoveColors.SurfaceElevated),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    if (item.file != null) Icons.AutoMirrored.Rounded.InsertDriveFile else Icons.Rounded.ContentCopy,
-                    null,
-                    tint = CoveColors.InkPrimary,
-                    modifier = Modifier.size(18.dp)
+private fun Head(state: CoveUiState, pairedName: String?, ink: Ink, modifier: Modifier) {
+    val here = state.linkState == LinkState.Connected
+    val battery = state.pcPower.takeIf { here && it.hasBattery }
+    val level by animateFloatAsState((battery?.batteryLevel ?: 0) / 100f, spring(1f, 60f), label = "battery")
+    val ring by animateFloatAsState(if (battery != null) 1f else 0f, spring(1f, 200f), label = "ring")
+    val on by animateFloatAsState(if (here) 1f else 0f, spring(0.8f, 200f), label = "here")
+    Column(modifier.fillMaxWidth().padding(top = 44.dp, bottom = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(128.dp), Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val w = 5.dp.toPx()
+                val at = Offset(w / 2, w / 2)
+                val box = Size(size.width - w, size.height - w)
+                drawArc(ink.text.copy(alpha = 0.10f * ring), 0f, 360f, false, at, box, style = Stroke(w))
+                if (ring > 0.01f) drawArc(
+                    (if ((battery?.batteryLevel ?: 100) <= 15 && battery?.isCharging != true) LOW else ink.accent).copy(alpha = ring),
+                    -90f, 360f * level, false, at, box, style = Stroke(w, cap = StrokeCap.Round)
                 )
             }
-            Column(modifier = Modifier.weight(1f).padding(horizontal = 11.dp)) {
-                Text(item.title, color = CoveColors.InkPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(item.subtitle, color = CoveColors.InkSecondary, fontSize = 11.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.size(104.dp).graphicsLayer { scaleX = 0.94f + 0.06f * on; scaleY = scaleX }.solid(ink.card), Alignment.Center) {
+                Sign(ParcaSembol.DIZUSTU, 48.dp, ink.text, Modifier.graphicsLayer { alpha = 0.42f + 0.58f * on })
             }
-            if (item.file != null) {
-                IconButton(onClick = onShare) { Icon(Icons.Rounded.Share, "Paylaş", tint = CoveColors.InkSecondary, modifier = Modifier.size(18.dp)) }
-            } else {
-                IconButton(onClick = onCopy) { Icon(Icons.Rounded.ContentCopy, "Kopyala", tint = CoveColors.InkSecondary, modifier = Modifier.size(17.dp)) }
+        }
+        Spacer(Modifier.height(18.dp))
+        Text(
+            if (here) state.pcPower.pcName else pairedName ?: stringResource(R.string.app_name), color = ink.text, fontSize = LoxyDesign.TYPE_VIEWING_TITLE.sp, lineHeight = 40.sp,
+            fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(5.dp))
+        val said = when (state.linkState) {
+            LinkState.Connected -> state.activeTransport + when {
+                battery == null -> ""
+                battery.isCharging -> " · " + stringResource(R.string.home_charging, battery.batteryLevel)
+                else -> " · " + stringResource(R.string.home_battery, battery.batteryLevel)
+            }
+            LinkState.Discovering -> stringResource(R.string.home_looking)
+            LinkState.Connecting -> stringResource(R.string.near_step_connecting)
+            LinkState.Disconnected -> stringResource(if (pairedName == null) R.string.home_no_pc else R.string.home_away)
+        }
+        Swap(said) { Text(it, color = ink.soft, fontSize = LoxyDesign.TYPE_VIEWING_SUBTITLE.sp, textAlign = TextAlign.Center) }
+    }
+}
+
+private val LOW = Color(com.loxy.common.LoxyColors.RED[1])
+
+@Composable
+private fun Feed(ink: Ink, item: PcFeedItem, first: Boolean, last: Boolean, acts: HomeActions, modifier: Modifier) {
+    Card(ink, modifier, first, last) {
+        if (item.file != null) {
+            Line(ink, ParcaSembol.DOSYA, item.title, item.subtitle, { acts.open(item) }) {
+                RoundIcon(ink, ParcaSembol.PAYLAS, stringResource(R.string.near_share)) { acts.share(item) }
+            }
+        } else {
+            Line(ink, ParcaSembol.NOT_KAGIT, item.title, item.subtitle, { item.rawText?.let(acts::copy) }) {
+                RoundIcon(ink, ParcaSembol.KOPYALA, stringResource(R.string.near_copy)) { item.rawText?.let(acts::copy) }
             }
         }
     }

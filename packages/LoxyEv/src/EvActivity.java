@@ -114,11 +114,9 @@ public final class EvActivity extends Activity {
         mEv = new LoxyEv(this, duvar(), EvAyarlari.oku(this), false);
         mEv.setDinleyici(this::ac);
         mEv.setWidgetEvi(mWidget);
-        com.loxy.parca.ParcaCamAyar.bagla(this);
+        // the dock, folders, widgets and search are the system's glass: they bend what is really behind them (the
+        // wallpaper, the icons passing under), live
         setContentView(mEv);
-        // 10 Dec ("loxy evdeki liquid glass eskisi gibi"): the home on a glass stage — the dock, folders, widgets
-        // and search bend what is really behind them (the wallpaper, the icons passing under), live
-        com.loxy.parca.ParcaCamSahnesi.kur(this);
     }
 
     @Override

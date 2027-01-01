@@ -16,6 +16,7 @@ import android.os.Looper;
 import android.provider.CalendarContract;
 import android.provider.ContactsContract;
 
+import com.loxy.common.LoxyColors;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -323,7 +324,7 @@ public final class EvArama {
                 String gun = g.get(java.util.Calendar.DAY_OF_MONTH) + " "
                         + EvTakvim.ayAdi(g.get(java.util.Calendar.MONTH));
                 s.alt = cu.getInt(5) == 1 ? gun + " · Tüm gün" : gun + " · " + EvTakvim.saat(bas);
-                s.renk = cu.isNull(4) ? 0xFFFF453A : (cu.getInt(4) | 0xFF000000);
+                s.renk = cu.isNull(4) ? LoxyColors.RED[1] : (cu.getInt(4) | 0xFF000000);
                 Intent i = new Intent(Intent.ACTION_VIEW,
                         ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, cu.getLong(3)));
                 i.putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, bas);
@@ -351,8 +352,8 @@ public final class EvArama {
 
     /** A steady avatar colour per name (the same name always gets the same gradient start). */
     public static int avatarRengi(String ad) {
-        int[] r = {0xFFFF6B6B, 0xFFFF9F43, 0xFFFECA57, 0xFF1DD1A1, 0xFF48DBFB, 0xFF54A0FF, 0xFF5F27CD, 0xFFFF9FF3,
-                0xFF00D2D3, 0xFF8395A7};
+        int[] r = {LoxyColors.RED[1], LoxyColors.ORANGE[1], LoxyColors.YELLOW[1], LoxyColors.MINT[1], LoxyColors.CYAN[1], LoxyColors.BLUE[1], LoxyColors.INDIGO[1], LoxyColors.PINK[1],
+                LoxyColors.TEAL[1], LoxyColors.GRAY[1]};
         return r[Math.floorMod(ad.hashCode(), r.length)];
     }
 }

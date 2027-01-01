@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cove Nearby (289.1): files from phone to phone -->
+<resources>
+    <string name="near_channel_ask">Files from nearby phones</string>
+    <string name="near_channel_flow">File transfer in progress</string>
+    <string name="near_ask_text">Wants to send you: %1$s</string>
+    <string name="near_ask_code">Code %1$s</string>
+    <string name="near_yes">Accept</string>
+    <string name="near_no">Decline</string>
+    <string name="near_yes_remember">Accept and remember</string>
+    <string name="near_stop">Stop</string>
+    <string name="near_open">Open</string>
+    <string name="near_copy">Copy</string>
+    <string name="near_share">Share</string>
+    <string name="near_received">%1$s received</string>
+    <string name="near_a_text">a text</string>
+    <string name="near_some_came">%1$d arrived. %2$s</string>
+    <string name="near_nothing">Nothing to share</string>
+    <string name="near_pick">Tap who should get it</string>
+    <string name="near_step_connecting">Connecting</string>
+    <string name="near_step_asking">Waiting</string>
+    <string name="near_step_sending">Sending</string>
+    <string name="near_step_done">Sent</string>
+    <string name="near_step_failed">Not sent</string>
+    <string name="near_remember">Remember this phone</string>
+    <string name="near_remember_more">No code next time, if the other phone remembers too</string>
+    <string name="near_same_code">The other phone must show the same number</string>
+    <string name="near_may_close">You can close this page</string>
+    <string name="near_tap_again">Tap again to retry</string>
+    <string name="near_bt_off">Bluetooth is off</string>
+    <string name="near_bt_off_more">Phones find each other over Bluetooth</string>
+    <string name="near_bt_on">Turn on</string>
+    <string name="near_looking">Looking for phones nearby</string>
+    <string name="near_looking_more">On the other phone, open Settings > Cove and choose Everybody</string>
+    <string name="near_why_declined">The other phone declined</string>
+    <string name="near_why_busy">The other phone is busy with another transfer</string>
+    <string name="near_why_cancelled">The other phone stopped the transfer</string>
+    <string name="near_why_full">There is not enough space for these files</string>
+    <string name="near_why_file">One of the files could not be read or saved</string>
+    <string name="near_why_timeout">No answer came</string>
+    <string name="near_why_no_way">The phones could not reach each other over Wi-Fi</string>
+    <string name="near_why_unknown">The other phone takes files only from devices it knows</string>
+    <string name="near_why_broken">The connection was not safe, so it was closed</string>
+    <string name="near_why_lost">The connection was lost</string>
+    <string name="near_why_pc_away">The computer cannot be reached. Cove must be running on it</string>
+    <plurals name="near_photos">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+    <plurals name="near_videos">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <plurals name="near_files">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+</resources>

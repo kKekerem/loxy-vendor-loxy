@@ -25,6 +25,16 @@ public final class LoxyColors {
 
     private LoxyColors() { }
 
+    /**
+     * The dark card of a list, one value for the whole system (user, 24 Dec, 19:00: "çok açık şu ayarlardaki liste
+     * kartının, koyu yap onu, baya koyu yap"; it was 18181B): only just off the black page. SystemUI's ThemeOverlayController writes the same into the system palette.
+     */
+    public static final int CELL_DARK = 0xFF0D0D0F;
+    /** What is laid over the wallpaper where no glass was chosen (the app list, the editor's sheet). */
+    public static final int VEIL_DARK = 0xFF08080A;
+    /** What stands on a dark card without glass (menus, bubbles, wells). */
+    public static final int RAISED_DARK = 0xFF242427;
+
     /** One step of the neutral ramp for one appearance. */
     public static final class Ramp {
         public final boolean dark;
@@ -34,6 +44,11 @@ public final class LoxyColors {
         public final int groupedBackground;
         /** A cell / card on the grouped background. */
         public final int cell;
+        /**
+         * A live tile of a board: the page's own colour, only its lit edge line shows it (user, 24 Dec: "ayarlardaki
+         * kartların arkaplanı ayarların arkaplanı olsun, aynı renk; ama liste kartları yine düz renk").
+         */
+        public final int tile;
         /** A raised element on a cell (wells, inactive controls). */
         public final int raised;
         /** Pressed tint over a cell. */
@@ -42,41 +57,61 @@ public final class LoxyColors {
         public final int labelPrimary;
         public final int labelSecondary;
         public final int labelTertiary;
+        /** The second ink on glass: what lies behind takes some of the contrast away, so it is a step stronger. */
+        public final int labelOnGlass;
         public final int fill;
 
-        Ramp(boolean dark) {
+        Ramp(boolean dark, boolean extra) {
             this.dark = dark;
             if (dark) {
                 background = 0xFF000000;
                 groupedBackground = 0xFF000000;
-                cell = 0xFF1C1C1E;
-                raised = 0xFF2C2C2E;
+                cell = CELL_DARK;
+                tile = groupedBackground;
+                raised = extra ? 0xFF1C1C1E : RAISED_DARK;
                 pressed = 0x1FFFFFFF;
                 separator = 0x2EFFFFFF;
                 labelPrimary = 0xFFFFFFFF;
                 labelSecondary = 0x99EBEBF5;
                 labelTertiary = 0x4DEBEBF5;
+                labelOnGlass = 0xB8EBEBF5;
                 fill = 0x3D767680;
             } else {
                 background = 0xFFFFFFFF;
                 groupedBackground = 0xFFF2F2F7;
                 cell = 0xFFFFFFFF;
+                tile = groupedBackground;
                 raised = 0xFFE9E9EE;
                 pressed = 0x14000000;
                 separator = 0x2E3C3C43;
                 labelPrimary = 0xFF000000;
                 labelSecondary = 0x993C3C43;
                 labelTertiary = 0x4D3C3C43;
+                labelOnGlass = 0xCC3C3C43;
                 fill = 0x33787880;
             }
         }
     }
 
-    private static final Ramp DARK = new Ramp(true);
-    private static final Ramp LIGHT = new Ramp(false);
+    private static final Ramp DARK = new Ramp(true, false);
+    private static final Ramp EXTRA_DARK = new Ramp(true, true);
+    private static final Ramp LIGHT = new Ramp(false, false);
+    private static volatile boolean sExtraDark;
+
+    /**
+     * "Ekstra koyu" is on: what stands out from a card (fields, wells) is darker. The cards of a list keep the tone the
+     * user picked ({@link #CELL_DARK}) in both dark themes.
+     */
+    public static void extraDark(boolean on) {
+        sExtraDark = on;
+    }
+
+    public static boolean extraDark() {
+        return sExtraDark;
+    }
 
     public static Ramp ramp(boolean dark) {
-        return dark ? DARK : LIGHT;
+        return dark ? (sExtraDark ? EXTRA_DARK : DARK) : LIGHT;
     }
 
     public static Ramp ramp(Context c) {
@@ -139,6 +174,9 @@ public final class LoxyColors {
         return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
     }
 
+    /** The near-black of a symbol on a white or a bright ground, in both themes. */
+    public static final int INK = 0xFF1C1C1E;
+
     /** Label colour for text or glyphs drawn on [background]: white unless near-black reads clearly better. */
     public static int onColor(int background) {
         int opaque = background | 0xFF000000;
@@ -170,6 +208,19 @@ public final class LoxyColors {
                 Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t),
                 Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t),
                 Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t));
+    }
+
+    /**
+     * A system colour for small words, at its full purity: only its lightness moves, and only where it would not read
+     * (414: it used to be mixed with white, which made every value on a dark page pastel).
+     */
+    public static int words(int[] pair, boolean dark) {
+        return LoxyTint.ink(pick(pair, dark), dark);
+    }
+
+    /** The empty part of a level that fills with [color]: a clear well. The colour is only where the level is (414). */
+    public static int track(int color, boolean dark) {
+        return dark ? 0xFF1B1B1F : 0xFFE2E2E8;
     }
 
     /** Same hue and saturation, lightness set to [l] (0..1). Used for tinted tone ramps. */

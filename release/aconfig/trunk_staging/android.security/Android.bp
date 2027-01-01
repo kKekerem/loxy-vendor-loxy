@@ -1,0 +1,8 @@
+// Copyright (C) 2026 Loxy OS
+// SPDX-License-Identifier: Apache-2.0
+
+aconfig_values {
+    name: "aconfig-values-loxy-trunk_staging-android.security-all",
+    package: "android.security",
+    srcs: ["*_flag_values.textproto"],
+}

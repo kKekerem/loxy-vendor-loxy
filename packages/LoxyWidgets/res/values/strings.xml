@@ -16,7 +16,7 @@
     <string name="style_crystal_analog">Kristal analog</string>
     <string name="style_didone">Didone serif</string>
     <string name="style_hairline">İnce dikey</string>
-    <string name="style_neon">Neon siber</string>
+    <string name="style_neon">Dijital</string>
     <string name="style_flip">Mekanik kart</string>
     <string name="style_word">Yazılı saat</string>
     <string name="style_world">İki şehir</string>
@@ -25,14 +25,14 @@
 
     <string name="desc_flower">Çiçek biçimli saat</string>
     <string name="desc_pill">Tarihli kapsül saat</string>
-    <string name="desc_glass">Cam yüzeyde büyük saat</string>
+    <string name="desc_glass">Gerçek cam üstünde büyük saat</string>
     <string name="desc_dot_matrix">Nokta matris rakamlar</string>
     <string name="desc_dotted_analog">Noktalı kadranlı analog saat</string>
     <string name="desc_stacked">Saat dakikanın üstünde</string>
     <string name="desc_crystal_analog">Kristal kadranlı analog saat</string>
     <string name="desc_didone">Yüksek kontrastlı serif saat</string>
     <string name="desc_hairline">İnce çizgili dikey saat</string>
-    <string name="desc_neon">Parlak neon rakamlar</string>
+    <string name="desc_neon">Eşit genişlikte rakamlar</string>
     <string name="desc_flip">Kart çevirmeli mekanik saat</string>
     <string name="desc_word">Saati yazıyla gösterir</string>
     <string name="desc_world">Yerel saat ve ikinci şehir</string>

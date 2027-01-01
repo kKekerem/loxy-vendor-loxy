@@ -5,37 +5,43 @@
 package com.loxy.services;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.View;
-import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-
-import com.google.android.material.imageview.ShapeableImageView;
-import com.google.android.material.progressindicator.LinearProgressIndicator;
-import com.google.android.material.shape.ShapeAppearanceModel;
 
 import com.loxy.common.LoxyDesign;
-
-import java.util.ArrayList;
-import java.util.List;
+import com.loxy.common.LoxySpringValue;
+import com.loxy.common.LoxySprings;
 
 /**
- * Notification progress in the capsule, composed of Material 3 components: one
- * LinearProgressIndicator for plain progress, or one per Notification.ProgressStyle segment
- * (weighted by its length, in its own colour, filled up to the overall progress), with the
- * style's points as small round ShapeableImageViews on top. Value changes run on the
- * indicator's own spring (setProgressCompat). Nothing is drawn by hand. Public: the capsule
- * layouts inflate it by class name.
+ * A level or a progress as a line in the island: the volume and the charge in the capsule, the progress of a live
+ * activity in the open island. A Notification.ProgressStyle is one capsule per segment, as long as the segment and in
+ * its own colour, with the style's points on it. Values move on a spring. Public: the capsule layouts inflate it.
  */
-public final class IslandProgressView extends FrameLayout {
-    private static final int SCALE = 1000;
+public final class IslandProgressView extends View {
+    private static final float GAP_DP = 4f;
+    /** The piece that goes back and forth while the progress is not known, and how often in a second. */
+    private static final float PIECE = 0.32f;
+    private static final float SPEED = 0.55f;
+
+    private static final int[] NONE = new int[0];
+
     private final float mDensity;
-    private final LinearLayout mBar;
-    private final FrameLayout mPoints;
-    private final List<LinearProgressIndicator> mSegments = new ArrayList<>();
-    private final List<ShapeableImageView> mDots = new ArrayList<>();
-    private float[] mDotFractions = new float[0];
+    private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path mClip = new Path();
+    private final LoxySpringValue mPart;
     private int mThickness;
+    private int mColor = 0xFFFFFFFF;
+    private int mTrack;
+    private int[] mLengths = NONE;
+    private int[] mColors = NONE;
+    private int[] mPoints = NONE;
+    private int[] mPointColors = NONE;
+    private int mMax = 1;
+    private boolean mUnknown;
 
     public IslandProgressView(Context context) {
         this(context, null);
@@ -43,23 +49,29 @@ public final class IslandProgressView extends FrameLayout {
 
     public IslandProgressView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        mDensity = context.getResources().getDisplayMetrics().density;
+        mDensity = getResources().getDisplayMetrics().density;
         mThickness = Math.round(6 * mDensity);
-        mBar = new LinearLayout(context);
-        mBar.setOrientation(LinearLayout.HORIZONTAL);
-        addView(mBar, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT,
-                android.view.Gravity.CENTER_VERTICAL));
-        mPoints = new FrameLayout(context);
-        addView(mPoints, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        setMinimumHeight(Math.round(12 * mDensity));
+        mTrack = context.getColor(R.color.island_control);
+        mPart = new LoxySpringValue(0f, LoxySprings.BASELINE, (v, vel, settled) -> invalidate());
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
-    /** Track thickness in px (thin in the half capsule, thicker in the full one). */
+    /** In px: thin in the half capsule, thicker in the full one. */
     void setThickness(int px) {
         if (px == mThickness) return;
         mThickness = px;
-        for (LinearProgressIndicator s : mSegments) s.setTrackThickness(px);
-        for (LinearProgressIndicator s : mSegments) s.setTrackCornerRadius(px / 2);
+        requestLayout();
+        invalidate();
+    }
+
+    /** A plain level 0..1. */
+    void show(float part, int color, int track) {
+        mLengths = mColors = mPoints = mPointColors = NONE;
+        mMax = 1;
+        mUnknown = false;
+        mColor = color;
+        mTrack = track;
+        go(part);
     }
 
     /**
@@ -71,100 +83,106 @@ public final class IslandProgressView extends FrameLayout {
             setVisibility(GONE);
             return;
         }
+        mColor = accent;
+        mTrack = track;
+        mLengths = a.segLengths;
+        mColors = a.segColors;
+        mPoints = a.pointPositions;
+        mPointColors = a.pointColors;
+        mMax = Math.max(1, a.progressMax);
+        final boolean known = !a.indeterminate || mLengths.length > 0;
+        final boolean was = mUnknown;
+        mUnknown = !known;
+        if (was && known) mPart.snapTo(0f);
+        go(known ? a.progress / (float) mMax : 0f);
+    }
+
+    private void go(float part) {
+        final float p = Math.max(0f, Math.min(1f, part));
+        if (getVisibility() == VISIBLE && isLaidOut() && isShown()) mPart.animateTo(p);
+        else mPart.snapTo(p);
         setVisibility(VISIBLE);
-        int max = Math.max(1, a.progressMax);
-        int[] lengths = a.segLengths;
-        int count = lengths.length > 0 ? lengths.length : 1;
-        ensureSegments(count);
-        int start = 0;
-        for (int i = 0; i < count; i++) {
-            LinearProgressIndicator s = mSegments.get(i);
-            int length = lengths.length > 0 ? Math.max(1, lengths[i]) : max;
-            int color = lengths.length > 0 && a.segColors[i] != 0 ? a.segColors[i] : accent;
-            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) s.getLayoutParams();
-            if (lp.weight != length) {
-                lp.weight = length;
-                s.setLayoutParams(lp);
-            }
-            s.setIndicatorColor(color);
-            // Each segment keeps a hint of its own colour on the unfilled part (like
-            // SystemUI's notification progress); plain progress uses the neutral track.
-            s.setTrackColor(lengths.length > 0 ? LoxyDesign.withAlpha(color, 0.32f) : track);
-            boolean indeterminate = a.indeterminate && lengths.length == 0;
-            if (s.isIndeterminate() != indeterminate) {
-                // Material only switches an indicator that is not shown; hide / show around it.
-                s.setVisibility(INVISIBLE);
-                s.setIndeterminate(indeterminate);
-                s.setVisibility(VISIBLE);
-            }
-            if (!indeterminate) {
-                int filled = Math.max(0, Math.min(length, a.progress - start));
-                s.setProgressCompat(Math.round(filled * SCALE / (float) length), true);
-            }
-            start += length;
-        }
-        bindPoints(a, accent, max);
-    }
-
-    private void ensureSegments(int count) {
-        while (mSegments.size() > count) {
-            LinearProgressIndicator s = mSegments.remove(mSegments.size() - 1);
-            mBar.removeView(s);
-        }
-        int gap = Math.round(4 * mDensity);
-        while (mSegments.size() < count) {
-            LinearProgressIndicator s = new LinearProgressIndicator(getContext());
-            s.setMax(SCALE);
-            s.setTrackThickness(mThickness);
-            s.setTrackCornerRadius(mThickness / 2);
-            s.setIndicatorTrackGapSize(0);
-            s.setTrackStopIndicatorSize(0);
-            s.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            if (!mSegments.isEmpty()) lp.setMarginStart(gap);
-            mBar.addView(s, lp);
-            mSegments.add(s);
-        }
-    }
-
-    private void bindPoints(LiveActivity a, int accent, int max) {
-        int n = a.pointPositions.length;
-        while (mDots.size() > n) mPoints.removeView(mDots.remove(mDots.size() - 1));
-        int size = Math.round(Math.max(8 * mDensity, mThickness + 4 * mDensity));
-        while (mDots.size() < n) {
-            ShapeableImageView dot = new ShapeableImageView(getContext());
-            dot.setShapeAppearanceModel(ShapeAppearanceModel.builder()
-                    .setAllCornerSizes(ShapeAppearanceModel.PILL).build());
-            dot.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            mPoints.addView(dot, new LayoutParams(size, size, android.view.Gravity.CENTER_VERTICAL));
-            mDots.add(dot);
-        }
-        mDotFractions = new float[n];
-        for (int i = 0; i < n; i++) {
-            int pos = a.pointPositions[i];
-            int color = a.pointColors[i] != 0 ? a.pointColors[i] : accent;
-            ShapeableImageView dot = mDots.get(i);
-            // ShapeableImageView masks its image with the pill shape: a solid colour dot.
-            dot.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
-            dot.setImageDrawable(new android.graphics.drawable.ColorDrawable(color));
-            // Points not reached yet are dimmed, like SystemUI's ProgressStyle template.
-            dot.setAlpha(pos <= a.progress ? 1f : 0.45f);
-            mDotFractions[i] = Math.max(0f, Math.min(1f, pos / (float) max));
-        }
-        requestLayout();
+        invalidate();
     }
 
     @Override
-    protected void onLayout(boolean changed, int l, int t, int r, int b) {
-        super.onLayout(changed, l, t, r, b);
-        int w = mPoints.getWidth();
-        for (int i = 0; i < mDots.size() && i < mDotFractions.length; i++) {
-            View dot = mDots.get(i);
-            float x = mDotFractions[i] * w - dot.getWidth() / 2f;
-            x = Math.max(0f, Math.min(w - dot.getWidth(), x));
-            // The dot starts at the start edge; in RTL that is the right side.
-            dot.setTranslationX(isLayoutRtl() ? -x : x);
+    protected void onMeasure(int widthSpec, int heightSpec) {
+        final int h = Math.max(Math.round(12 * mDensity), mThickness + Math.round(4 * mDensity));
+        setMeasuredDimension(resolveSize(Math.round(80 * mDensity), widthSpec), resolveSize(h, heightSpec));
+    }
+
+    @Override
+    protected void onDraw(Canvas c) {
+        final int n = c.save();
+        if (isLayoutRtl()) c.scale(-1f, 1f, getWidth() / 2f, 0f);
+        final float w = getWidth();
+        final float y = getHeight() / 2f;
+        final float half = mThickness / 2f;
+        final float part = Math.max(0f, Math.min(1f, mPart.value()));
+        if (mLengths.length == 0) {
+            line(c, 0f, w, y, half, mTrack);
+            if (mUnknown) {
+                // slow at both ends, as a pendulum
+                final double t = (SystemClock.uptimeMillis() % 1_000_000L) / 1000.0 * SPEED * 2.0 * Math.PI;
+                final float x = (float) (0.5 - 0.5 * Math.cos(t)) * w * (1f - PIECE);
+                line(c, x, x + w * PIECE, y, half, mColor);
+                if (isShown()) postInvalidateOnAnimation();
+            } else {
+                filled(c, 0f, w, y, half, part * w, mColor);
+            }
+        } else {
+            long all = 0;
+            for (int l : mLengths) all += Math.max(1, l);
+            final float gap = GAP_DP * mDensity;
+            final float room = Math.max(1f, w - gap * (mLengths.length - 1));
+            // the progress is a part of the whole length; a segment is filled as far as it reaches into it
+            final float reached = part * all;
+            float x = 0f;
+            float start = 0f;
+            for (int i = 0; i < mLengths.length; i++) {
+                final int length = Math.max(1, mLengths[i]);
+                final float to = x + room * length / all;
+                final int color = i < mColors.length && mColors[i] != 0 ? mColors[i] : mColor;
+                // Each segment keeps a hint of its own colour on the unfilled part.
+                line(c, x, to, y, half, LoxyDesign.withAlpha(color, 0.32f));
+                final float f = Math.max(0f, Math.min(1f, (reached - start) / length));
+                filled(c, x, to, y, half, (to - x) * f, color);
+                x = to + gap;
+                start += length;
+            }
         }
+        final float dot = Math.max(8f * mDensity, mThickness + 4f * mDensity) / 2f;
+        for (int i = 0; i < mPoints.length; i++) {
+            final float at = Math.max(0f, Math.min(1f, mPoints[i] / (float) mMax));
+            final int color = i < mPointColors.length && mPointColors[i] != 0 ? mPointColors[i] : mColor;
+            mPaint.setColor(color);
+            // Points not reached yet are dimmed, like SystemUI's ProgressStyle template.
+            if (at > part + 0.001f) mPaint.setAlpha(Math.round(mPaint.getAlpha() * 0.45f));
+            c.drawCircle(Math.max(dot, Math.min(w - dot, at * w)), y, dot, mPaint);
+        }
+        c.restoreToCount(n);
+    }
+
+    private void line(Canvas c, float from, float to, float y, float half, int color) {
+        mPaint.setColor(color);
+        c.drawRoundRect(from, y - half, to, y + half, half, half, mPaint); // parca: birkaç dp'lik ilerleme çizgisi
+    }
+
+    /** {@code width} of the capsule from..to in {@code color}, inside the capsule's own ends. */
+    private void filled(Canvas c, float from, float to, float y, float half, float width, int color) {
+        if (width <= 0.5f) return;
+        final int n = c.save();
+        mClip.rewind();
+        mClip.addRoundRect(from, y - half, to, y + half, half, half, Path.Direction.CW); // parca: aynı çizginin içi
+        c.clipPath(mClip);
+        // a round end that slides in from the left
+        line(c, from + width - Math.max(width, 2f * half), from + width, y, half, color);
+        c.restoreToCount(n);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        mPart.stop();
+        super.onDetachedFromWindow();
     }
 }

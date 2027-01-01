@@ -20,5 +20,7 @@
     <color name="island_on_positive">#FF0B2614</color>
     <!-- Negative status (end call, decline, screen recording). -->
     <color name="island_negative">#FFF2473F</color>
+    <!-- The battery saver's leaf, as everywhere else in the system -->
+    <color name="island_warm">#FFFFD600</color>
     <color name="island_on_negative">#FFFFFFFF</color>
 </resources>

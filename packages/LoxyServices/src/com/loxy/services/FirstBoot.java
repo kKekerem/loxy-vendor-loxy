@@ -9,6 +9,7 @@ import android.content.Context;
 import android.provider.Settings;
 import android.util.Log;
 
+import com.loxy.common.LoxyDefaults;
 import com.loxy.common.LoxyKeys;
 
 /** One-time factory defaults that cannot be expressed as resource overlays. */
@@ -16,10 +17,6 @@ final class FirstBoot {
     private static final int BOOT_VERSION = 4;
     /** One-time migrations of existing installs (see applyIfNeeded()). */
     private static final String MIGRATION_KEY = "loxy_migration";
-    /** Default accent (user decision 23 Oct): blue in light and dark mode, 0xFF387AFF. */
-    static final int DEFAULT_ACCENT = 0xFF387AFF;
-    /** Default icon pack (user decision 23 Oct): none, the apps' own icons on One UI squircles. */
-    static final String DEFAULT_ICON_PACK = "";
     private FirstBoot() {}
 
     static void applyIfNeeded(Context context) {
@@ -65,45 +62,87 @@ final class FirstBoot {
             Settings.Secure.putString(cr, LoxyKeys.VOLUME_POSITION, "notch");
             Settings.Secure.putInt(cr, MIGRATION_KEY, 4);
         }
+        // 22 Dec: the gesture handle is thick and wide like the iPhone home indicator. "thin" was
+        // written by the first boot itself (there is no screen that sets it), so it moves along.
+        if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 5) {
+            String pill = Settings.Secure.getString(cr, LoxyKeys.NAV_PILL);
+            if (pill == null || "thin".equals(pill)) {
+                Settings.Secure.putString(cr, LoxyKeys.NAV_PILL, "wide");
+            }
+            Settings.Secure.putInt(cr, MIGRATION_KEY, 5);
+        }
+        // 23 Dec: the fingerprint effects were drawn again (item 317.13b). Those that are gone, and the one the first
+        // boot itself wrote, make way for the one that suits where the phone's sensor is.
+        if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 6) {
+            String finger = Settings.Secure.getString(cr, LoxyKeys.FP_ANIM);
+            if ("minimal".equals(finger)) {
+                Settings.Secure.putString(cr, LoxyKeys.FP_ANIM, "aosp");
+            } else if (finger != null && java.util.Set.of("pressure_ripple", "cyber", "quantum", "aurora", "bloom",
+                    "pulse").contains(finger)) {
+                Settings.Secure.putString(cr, LoxyKeys.FP_ANIM, null);
+            }
+            Settings.Secure.putInt(cr, MIGRATION_KEY, 6);
+        }
+        // 23 Dec: Google Sans Flex is the system font (item 288). Roboto Flex, which the first boot itself wrote, is gone.
+        if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 7) {
+            final String key = Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES;
+            String raw = Settings.Secure.getString(cr, key);
+            if (raw != null && raw.contains("\"com.loxy.overlay.font.flex\"")) {
+                Settings.Secure.putString(cr, key, raw.replace("\"com.loxy.overlay.font.flex\"", '"' + LoxyDefaults.FONT + '"'));
+            }
+            Settings.Secure.putInt(cr, MIGRATION_KEY, 7);
+        }
+        // 24 Dec (item 382): the panel's ground is light glass, its tiles and cards are the heavy one. Build 34 wrote the
+        // heavy ground itself while it brought the older rows over; without a colour of the user's it was no choice.
+        // (The rows are in the glass file since; GlassFileKeeper moves what is left of them after this.)
+        if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 8) {
+            String ground = "loxy_ground_shade";
+            if ("3".equals(Settings.Secure.getString(cr, ground))
+                    && android.text.TextUtils.isEmpty(Settings.Secure.getString(cr, ground + "_color"))) {
+                Settings.Secure.putString(cr, ground, null);
+                Settings.Secure.putString(cr, ground + "_through", null);
+            }
+            Settings.Secure.putInt(cr, MIGRATION_KEY, 8);
+        }
+        // 24 Dec (item 340.8): Rubik is the system font. A phone without a choice, or with the default before it, gets it.
+        if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 9) {
+            final String key = Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES;
+            final String font = "android.theme.customization.font";
+            try {
+                String raw = Settings.Secure.getString(cr, key);
+                org.json.JSONObject json = raw == null || raw.isEmpty() ? new org.json.JSONObject() : new org.json.JSONObject(raw);
+                if (!json.has(font) || "com.loxy.overlay.font.round".equals(json.optString(font))) {
+                    json.put(font, LoxyDefaults.FONT);
+                    Settings.Secure.putString(cr, key, json.toString());
+                }
+            } catch (org.json.JSONException e) {
+                Log.w(LoxyApp.TAG, "Could not set the system font", e);
+            }
+            Settings.Secure.putInt(cr, MIGRATION_KEY, 9);
+        }
+        // 1 Jan (item 419): no ground runs from one colour into another any more; the keyboard keeps the colour it began with.
+        if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 10) {
+            if ("gradient".equals(Settings.Secure.getString(cr, LoxyKeys.KB_BG))) Settings.Secure.putString(cr, LoxyKeys.KB_BG, "solid");
+            Settings.Secure.putInt(cr, MIGRATION_KEY, 10);
+        }
         int done = LoxyKeys.getInt(cr, LoxyKeys.FIRST_BOOT_DONE, 0);
         if (done >= BOOT_VERSION) return;
         Log.i(LoxyApp.TAG, "Applying Loxy first boot defaults (v" + BOOT_VERSION + ")");
-        putIfMissing(cr, LoxyKeys.THEME_MODE, LoxyKeys.THEME_MODE_DEFAULT);
-        putIfMissing(cr, LoxyKeys.UI_SCALE, String.valueOf(LoxyKeys.UI_SCALE_DEFAULT));
-        putIfMissing(cr, LoxyKeys.ROOT_ENABLED, "0");
-        putIfMissing(cr, LoxyKeys.ROOT_AUTOGRANT, "0");
-        putIfMissing(cr, LoxyKeys.FP_ANIM, "pressure_ripple");
-        putIfMissing(cr, LoxyKeys.CHARGE_ANIM, "energy");
-        putIfMissing(cr, LoxyKeys.PBA_MS, "500");
-        putIfMissing(cr, LoxyKeys.BOOT_FLOW, "stable");
-        putIfMissing(cr, LoxyKeys.QUALITY_MODE, "auto");
-        putIfMissing(cr, LoxyKeys.VOLUME_POSITION, "notch");
-        // No synthetic Loxy sounds out of the box: the Android defaults (27 Oct).
-        putIfMissing(cr, LoxyKeys.SOUND_THEME, "none");
-        putIfMissing(cr, LoxyKeys.NAV_PILL, "thin");
+        LoxyDefaults.write(cr);
         // Disable intrusive lockscreen audio on startup
         Settings.System.putInt(cr, Settings.System.LOCKSCREEN_SOUNDS_ENABLED, 0);
-        // Clean homescreen defaults: no dock box, no drawer button in dock, no empty search gap, Loxy icons
-        Settings.Secure.putString(cr, LoxyKeys.DOCK_STYLE, "none");
-        Settings.Secure.putString(cr, LoxyKeys.DRAWER_BUTTON, "0");
-        Settings.Secure.putString(cr, LoxyKeys.HOME_SEARCH, "0");
-        Settings.Secure.putString(cr, LoxyKeys.ICON_PACK, DEFAULT_ICON_PACK);
-        putIfMissing(cr, LoxyKeys.ACCENT_COLOR, String.valueOf(DEFAULT_ACCENT));
         // Always-on display by default: the power key goes to AOD, the proximity sensor (pocket)
         // turns the screen fully off (SystemUI DozeTriggers pauses AOD while covered).
         putIfMissing(cr, Settings.Secure.DOZE_ALWAYS_ON, "1");
         // AOD shows the dimmed wallpaper behind the clock (iOS-like AOD <-> lock screen).
         putIfMissing(cr, Settings.Secure.DOZE_ALWAYS_ON_WALLPAPER_ENABLED, "1");
-        putIfMissing(cr, LoxyKeys.AOD_STYLE, "dim_wallpaper");
         // The Loxy glass clock (real glass numerals with the depth effect) on the lock screen.
         if (Settings.Secure.getString(cr, LoxyKeys.CLOCK_STYLE) == null) {
-            Settings.Secure.putString(cr, LoxyKeys.CLOCK_STYLE, "LOXY_GLASS");
+            Settings.Secure.putString(cr, LoxyKeys.CLOCK_STYLE, LoxyDefaults.CLOCK);
             Settings.Secure.putString(cr, "lock_screen_custom_clock_face",
                     "{\"clockId\":\"LOXY_GLASS\",\"_applied_timestamp\":"
                             + System.currentTimeMillis() + "}");
         }
-        Settings.Secure.putString(cr, LoxyKeys.SB_BATTERY_STYLE, "pill");
-        Settings.Secure.putString(cr, LoxyKeys.SB_BATTERY_PERCENT, "1");
         // Default wallpaper pair: Loxy Genesis (Black + Crystal / White + Crystal follow theme).
         Settings.Secure.putString(cr, ThemeController.WALL_PAIR, ThemeController.DEFAULT_PAIR);
         Settings.Secure.putString(cr, ThemeController.WALL_APPLIED, "");
@@ -121,12 +160,12 @@ final class FirstBoot {
             boolean changed = false;
             final String shape = "android.theme.customization.adaptive_icon_shape";
             if (!json.has(shape)) {
-                json.put(shape, "com.loxy.overlay.shape.squircle");
+                json.put(shape, LoxyDefaults.SHAPE);
                 changed = true;
             }
             final String font = "android.theme.customization.font";
             if (!json.has(font)) {
-                json.put(font, "com.loxy.overlay.font.flex");
+                json.put(font, LoxyDefaults.FONT);
                 changed = true;
             }
             // VIBRANT: the accent (blue by default) stays vivid; AccentController keeps it.

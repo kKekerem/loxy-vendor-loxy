@@ -6,7 +6,6 @@
   Expanded capsule while media plays: artwork, title / artist, position and transport.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -31,14 +30,13 @@
             android:gravity="center_vertical|start"
             android:orientation="horizontal">
 
-            <com.google.android.material.imageview.ShapeableImageView
+            <com.loxy.services.IslandArt
                 android:id="@+id/island_art"
                 android:layout_width="56dp"
                 android:layout_height="56dp"
-                android:background="?attr/colorSecondaryContainer"
+                android:background="@color/island_control"
                 android:importantForAccessibility="no"
-                android:scaleType="centerCrop"
-                app:shapeAppearanceOverlay="@style/ShapeAppearance.LoxyIsland.ArtLarge" />
+                android:scaleType="centerCrop" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -78,18 +76,17 @@
             android:gravity="center_vertical|end"
             android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
+            <com.loxy.services.IslandButton
                 android:id="@+id/island_open"
-                style="@style/Widget.LoxyIsland.IconButton.Standard"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:backgroundTint="@android:color/transparent"
                 android:contentDescription="@string/island_open_app" />
         </LinearLayout>
     </LinearLayout>
 
-    <com.google.android.material.slider.Slider
+    <com.loxy.services.IslandSlider
         android:id="@+id/island_seek"
-        style="@style/Widget.LoxyIsland.Slider.Seek"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
@@ -126,32 +123,29 @@
         android:gravity="center"
         android:orientation="horizontal">
 
-        <com.google.android.material.button.MaterialButton
+        <com.loxy.services.IslandButton
             android:id="@+id/island_prev"
-            style="@style/Widget.LoxyIsland.IconButton.Standard.Medium"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="56dp"
+            android:layout_height="52dp"
+            android:backgroundTint="@android:color/transparent"
             android:contentDescription="@string/island_media_previous"
-            app:icon="@drawable/ic_island_prev"
-            app:iconSize="20dp" />
+            android:icon="@drawable/ic_island_prev" />
 
-        <com.google.android.material.button.MaterialButton
+        <com.loxy.services.IslandButton
             android:id="@+id/island_play"
-            style="@style/Widget.LoxyIsland.IconButton.Filled.MediumWide"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="80dp"
+            android:layout_height="52dp"
             android:layout_marginStart="20dp"
             android:layout_marginEnd="20dp"
             android:contentDescription="@string/island_media_play"
-            app:icon="@drawable/ic_island_play" />
+            android:icon="@drawable/ic_island_play" />
 
-        <com.google.android.material.button.MaterialButton
+        <com.loxy.services.IslandButton
             android:id="@+id/island_next"
-            style="@style/Widget.LoxyIsland.IconButton.Standard.Medium"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="56dp"
+            android:layout_height="52dp"
+            android:backgroundTint="@android:color/transparent"
             android:contentDescription="@string/island_media_next"
-            app:icon="@drawable/ic_island_next"
-            app:iconSize="20dp" />
+            android:icon="@drawable/ic_island_next" />
     </LinearLayout>
 </LinearLayout>

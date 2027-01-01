@@ -11,19 +11,21 @@ import android.database.ContentObserver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import android.graphics.RectF
 import android.net.Uri
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.provider.Settings
 import android.util.Log
+import android.view.View
 import android.view.WindowManager
+import com.loxy.common.LoxyWallMotion
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * What the glass clock sees through its numerals: the lock screen wallpaper, a sharp copy at
- * screen size and a small blurred copy, plus the wallpaper's subject layer (LoxyServices
+ * The lock screen wallpaper as the clock needs it: a copy at screen size and the subject layer (LoxyServices
  * DepthMaskController, content://com.loxy.services.depth/lock) for the depth effect: where the
  * subject is in front, the clock draws the wallpaper itself again, so the numerals pass behind
  * it. Loaded off the main thread, shared by every clock view of the process.
@@ -33,7 +35,6 @@ class LoxyGlassBackdrop private constructor(private val context: Context) {
     /** A loaded state; every bitmap is in its own pixel space, see [pictureToScreen]. */
     class State(
         val sharp: Bitmap,
-        val blur: Bitmap,
         val depth: Bitmap?,
         val screenW: Int,
         val screenH: Int,
@@ -99,7 +100,6 @@ class LoxyGlassBackdrop private constructor(private val context: Context) {
             if (old != null && old !== next) {
                 main.post {
                     old.sharp.recycle()
-                    old.blur.recycle()
                     old.depth?.recycle()
                 }
             }
@@ -140,13 +140,9 @@ class LoxyGlassBackdrop private constructor(private val context: Context) {
         val bounds = context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
         val sw = bounds.width()
         val sh = bounds.height()
-        // Sharp copy at screen resolution (the centre-crop scale, never upscaled) and a tiny
-        // copy that bilinear filtering blurs.
+        // A copy at screen resolution (the centre-crop scale, never upscaled).
         val crop = max(sw / picture.width.toFloat(), sh / picture.height.toFloat())
         val sharp = scaled(picture, minOf(1f, crop))
-        val small = scaled(sharp, 0.25f)
-        val blur = scaled(small, 0.4f)
-        if (small !== sharp) small.recycle()
         if (picture !== sharp) picture.recycle()
         val depth =
             if (Settings.Secure.getInt(cr, KEY_DEPTH_ENABLED, 1) == 0) null
@@ -164,7 +160,7 @@ class LoxyGlassBackdrop private constructor(private val context: Context) {
         val zoom =
             if (parallax) Settings.Secure.getFloat(cr, KEY_PARALLAX_ZOOM, 1f).coerceIn(1f, 2f)
             else 1f
-        return State(sharp, blur, depth, sw, sh, dim, zoom)
+        return State(sharp, depth, sw, sh, dim, zoom)
     }
 
     private fun scaled(b: Bitmap, k: Float): Bitmap {
@@ -195,21 +191,24 @@ class LoxyGlassBackdrop private constructor(private val context: Context) {
                     }
                 }
 
+        /** WindowManager.LayoutParams.TYPE_NOTIFICATION_SHADE: the window the real lock screen is in. */
+        private const val LOCK_WINDOW = 2040
+        private val seen = RectF()
+
         /**
-         * Maps a picture of [w] x [h] pixels onto the screen like the wallpaper (centre crop,
-         * times [zoom] around the centre for the parallax wallpaper).
+         * Maps a copy of the wallpaper of [w] x [h] pixels onto the screen, to where the wallpaper shows it right now
+         * ([LoxyWallMotion]); [still]: to where it is once the lock screen is at rest. A [view] outside the lock
+         * screen (its picture in the editor) stands on a centre crop. State.zoom: the parallax wallpaper draws its
+         * picture larger than its surface. Main thread.
          */
-        fun pictureToScreen(
-            w: Int,
-            h: Int,
-            screenW: Int,
-            screenH: Int,
-            out: Matrix,
-            zoom: Float = 1f,
-        ) {
-            val s = max(screenW / w.toFloat(), screenH / h.toFloat()) * zoom
+        fun pictureToScreen(w: Int, h: Int, st: State, out: Matrix, view: View, still: Boolean = false) {
+            val window = (view.rootView.layoutParams as? WindowManager.LayoutParams)?.type
+            if (window != LOCK_WINDOW || !LoxyWallMotion.picture(seen, still)) {
+                seen.set(0f, 0f, st.screenW.toFloat(), st.screenH.toFloat())
+            }
+            val s = max(seen.width() / w, seen.height() / h) * st.zoom
             out.setScale(s, s)
-            out.postTranslate((screenW - w * s) / 2f, (screenH - h * s) / 2f)
+            out.postTranslate(seen.centerX() - w * s / 2f, seen.centerY() - h * s / 2f)
         }
     }
 }

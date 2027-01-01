@@ -9,7 +9,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
@@ -35,6 +34,8 @@ public class LoxySwitchView extends View implements Checkable {
     private static final float KNOB_DP = 24f;
     private static final float KNOB_W_DP = 39f;
     private static final float STRETCH_DP = 8f;
+    /** How much larger the track looks through the held knob (the glass file). */
+    private static final String LENS = "parca.tutamak.buyut_anahtar";
 
     private final float mDensity;
     private final LoxySpringValue mPos;
@@ -42,7 +43,8 @@ public class LoxySwitchView extends View implements Checkable {
     private final Paint mTrack = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mKnob = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mRect = new RectF();
-    private final LoxyGlass.GlassDrawable mLens;
+    private final LoxyLens mLens = new LoxyLens(this::track);
+    private final RectF mTrackBox = new RectF();
     private LoxyGlass.Style mStyle;
     private OnCheckedChangeListener mListener;
     private boolean mChecked;
@@ -62,10 +64,6 @@ public class LoxySwitchView extends View implements Checkable {
         mTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         mStyle = LoxyGlass.style(context, LoxyGlass.LIQUID);
         mOnColor = LoxyColors.pick(LoxyColors.GREEN, LoxyGlass.isDark(context));
-        mLens = new LoxyGlass.GlassDrawable(LoxyGlass.style(context, LoxyGlass.CLEAR), mDensity);
-        mLens.setCapsule();
-        mLens.setShadowEnabled(false);
-        mLens.setCallback(this);
         mPos = new LoxySpringValue(0f, new float[] {800f, 0.78f}, (v, vel, settled) -> invalidate());
         mPress = new LoxySpringValue(0f, new float[] {900f, 0.80f}, (v, vel, settled) -> invalidate());
         mKnob.setShadowLayer(3f * mDensity, 0f, 1.5f * mDensity, 0x40000000);
@@ -132,8 +130,7 @@ public class LoxySwitchView extends View implements Checkable {
         int off = mStyle.dark ? 0xFF39393D : 0xFFE9E9EB;
         mTrack.setColor(blend(off, mOnColor, p));
         if (!isEnabled()) mTrack.setAlpha(Math.round(Color.alpha(mTrack.getColor()) * 0.45f));
-        mRect.set(left, top, left + w, top + h);
-        LoxySquircle.draw(c, mRect, h / 2f, mTrack);
+        mTrackBox.set(left, top, left + w, top + h);
 
         float inset = (h - KNOB_DP * mDensity) / 2f;
         float knob = KNOB_DP * mDensity;
@@ -144,23 +141,17 @@ public class LoxySwitchView extends View implements Checkable {
         // held: the pill grows a little taller than the track (the glass lifts off it)
         float lift = 3f * mDensity * Math.min(1f, press);
         mRect.set(kx - lift / 2f, top + inset - lift, kx + knobW + stretch + lift / 2f, top + inset + knob + lift);
-        float solid = 1f - 0.85f * Math.min(1f, press);
-        mKnob.setColor(Color.WHITE);
-        mKnob.setAlpha(Math.round(255 * solid * (isEnabled() ? 1f : 0.8f)));
         float kr = mRect.height() / 2f;
-        LoxySquircle.draw(c, mRect, kr, mKnob);
-        if (press > 0.01f) {
-            mLens.setBounds(Math.round(mRect.left), Math.round(mRect.top), Math.round(mRect.right),
-                    Math.round(mRect.bottom));
-            mLens.setAlpha(Math.round(255 * Math.min(1f, press)));
-            mLens.setPressed(Math.min(1f, press));
-            mLens.draw(c);
+        float solid = mLens.draw(c, getContext(), mRect, kr, Math.min(1f, press), LENS);
+        if (solid > 0.01f) {
+            mKnob.setColor(Color.WHITE);
+            mKnob.setAlpha(Math.round(255 * solid * (isEnabled() ? 1f : 0.8f)));
+            LoxyEdge.body(c, mRect, kr, mKnob, mDensity);
         }
     }
 
-    @Override
-    protected boolean verifyDrawable(Drawable who) {
-        return who == mLens || super.verifyDrawable(who);
+    private void track(Canvas c) {
+        LoxyEdge.body(c, mTrackBox, mTrackBox.height() / 2f, mTrack, mDensity);
     }
 
     @Override

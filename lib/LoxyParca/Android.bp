@@ -1,0 +1,15 @@
+// Loxy OS (363.1): Loxy Stüdyo's approved parts (com.loxy.parca), the ONLY source of components for every Loxy
+// app and system screen: buttons, switches, sliders, rows, cards, menus, sheets, symbols, glass. Nothing outside
+// this library draws a control of its own.
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+java_library {
+    name: "LoxyParca",
+    srcs: ["src/**/*.java"],
+    libs: ["LoxyCommon"],
+    sdk_version: "current",
+    min_sdk_version: "31",
+}

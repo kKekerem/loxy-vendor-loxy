@@ -19,7 +19,9 @@ data class DiscoveredPc(
     val host: String,
     val port: Int,
     val isUsb: Boolean = false,
-    val viaBluetooth: Boolean = false
+    val viaBluetooth: Boolean = false,
+    /** Its Cove is from before the sealed link. */
+    val old: Boolean = false
 )
 
 data class PcPowerState(
@@ -79,6 +81,8 @@ data class CoveUiState(
     val feed: List<PcFeedItem> = emptyList(),
     val activeTransfer: ActiveTransferBanner? = null,
     val mirroredNotifCount: Int = 0,
+    /** The computer shows this phone's screen. */
+    val screenShown: Boolean = false,
     val lastError: String? = null
 )
 
@@ -122,6 +126,10 @@ object CoveStateStore {
             // Prefer Wi-Fi (including BLE-found Wi-Fi / Hotspot) cleanly alongside USB
             cur.copy(discoveredPcs = merged.sortedByDescending { (if (it.viaBluetooth) 2 else 0) + (if (!it.isUsb) 1 else 0) })
         }
+    }
+
+    fun setScreen(shown: Boolean) {
+        _state.update { it.copy(screenShown = shown) }
     }
 
     fun setTransfer(banner: ActiveTransferBanner?) {

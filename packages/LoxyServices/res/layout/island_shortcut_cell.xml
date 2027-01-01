@@ -13,11 +13,10 @@
     android:orientation="vertical"
     android:paddingBottom="6dp">
 
-    <com.google.android.material.button.MaterialButton
+    <com.loxy.services.IslandButton
         android:id="@+id/island_shortcut_button"
-        style="@style/Widget.LoxyIsland.IconButton.Tonal.Medium"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content" />
+        android:layout_width="56dp"
+        android:layout_height="56dp" />
 
     <TextView
         android:id="@+id/island_shortcut_label"

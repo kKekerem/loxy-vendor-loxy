@@ -15,6 +15,7 @@ import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Base64
+import com.cove.bridge.R
 import com.cove.bridge.data.CovePrefs
 import com.cove.bridge.data.CoveStateStore
 import org.json.JSONArray
@@ -53,10 +54,11 @@ class CoveNotificationListener : NotificationListenerService() {
         }
 
         fun replyToNotification(key: String, text: String): Pair<Boolean, String?> {
-            val listener = instanceRef?.get() ?: return false to "Bildirim servisi aktif değil"
-            val cached = actionCache[key] ?: return false to "Bildirim artık mevcut değil"
-            val action = cached.replyAction ?: return false to "Uygulama doğrudan yanıtı desteklemiyor"
-            val remoteInput = cached.replyInput ?: return false to "Yanıt alanı bulunamadı"
+            val listener = instanceRef?.get() ?: return false to null
+            val gone = listener.getString(R.string.reply_gone)
+            val cached = actionCache[key] ?: return false to gone
+            val action = cached.replyAction ?: return false to listener.getString(R.string.reply_no_way)
+            val remoteInput = cached.replyInput ?: return false to listener.getString(R.string.reply_no_way)
             return try {
                 val fillIn = Intent()
                 val bundle = Bundle().apply { putCharSequence(remoteInput.resultKey, text) }
@@ -64,9 +66,9 @@ class CoveNotificationListener : NotificationListenerService() {
                 action.actionIntent.send(listener.applicationContext, 0, fillIn)
                 true to null
             } catch (e: PendingIntent.CanceledException) {
-                false to "Bildirim süresi doldu"
+                false to gone
             } catch (e: Exception) {
-                false to (e.message ?: "Yanıt gönderilemedi")
+                false to e.message
             }
         }
 
@@ -131,7 +133,7 @@ class CoveNotificationListener : NotificationListenerService() {
         val progressVal = extras.getInt(Notification.EXTRA_PROGRESS, 0)
         val text = if (progressMax > 0 && progressVal in 0..progressMax) {
             val pct = (progressVal * 100) / progressMax
-            if (rawText.isNotBlank()) "$rawText · %$pct" else "%$pct tamamlandı"
+            if (rawText.isNotBlank()) "$rawText · %$pct" else getString(R.string.done_part, pct)
         } else rawText
         val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.trim()
         if (title.isBlank() && text.isBlank()) return

@@ -25,8 +25,11 @@ public final class LoxyCanvasLayout {
     public static final int VERSION = 1;
     public static final int COLS = 6;
     public static final int ROWS = 12;
-    /** The AOD keeps its last row free (charging line, fingerprint hint). */
-    public static final int AOD_ROWS = ROWS - 1;
+    /**
+     * The rows elements can have. The last one is Android's on both canvases: its two buttons and the hint between them
+     * on the lock screen, the charging line and the fingerprint hint on the AOD.
+     */
+    public static final int USABLE_ROWS = ROWS - 1;
 
     public static final String LOCK = "lock";
     public static final String AOD = "aod";
@@ -41,6 +44,16 @@ public final class LoxyCanvasLayout {
     public static final String MEDIA = "media";
     public static final String WEATHER = "weather";
     public static final String TEXT = "text";
+    /** Item 399: one of the system's own small pieces (battery, weather, steps, the next event ...). */
+    public static final String PIECE = "piece";
+    /** props of a piece: which one it is (com.loxy.drawing.lock.LockPiece). */
+    public static final String WHAT = "what";
+    /** props of a matrix: {@link #CAPSULE}, {@link #ROUND} (they show the time and what happens) or {@link #OWN}. */
+    public static final String FACE = "face";
+    public static final String CAPSULE = "capsule";
+    public static final String ROUND = "round";
+    /** The user's own drawing, frame after frame. */
+    public static final String OWN = "own";
 
     public static final String SHOW_BOTH = "both";
 
@@ -52,7 +65,7 @@ public final class LoxyCanvasLayout {
         public final int minH;
         public final boolean onLock;
         public final boolean onAod;
-        /** Phase 1 types are drawn by this build; the others are kept but not offered yet. */
+        /** The lock screen and the AOD draw it; the others are kept in the document but not offered. */
         public final boolean available;
 
         Type(String name, int maxCount, int minW, int minH, boolean onLock, boolean onAod,
@@ -74,16 +87,17 @@ public final class LoxyCanvasLayout {
     public static final Map<String, Type> TYPES;
     static {
         Map<String, Type> t = new LinkedHashMap<>();
-        t.put(CLOCK, new Type(CLOCK, 3, 2, 1, true, true, true));
+        t.put(CLOCK, new Type(CLOCK, 1, 2, 1, true, true, true));
         t.put(DATE, new Type(DATE, 3, 2, 1, true, true, true));
         t.put(LED, new Type(LED, 3, 1, 1, true, true, true));
         t.put(NOTIFICATIONS, new Type(NOTIFICATIONS, 1, 6, 3, true, true, true));
         t.put(SHORTCUT, new Type(SHORTCUT, 4, 1, 1, true, false, true));
         t.put(WIDGET, new Type(WIDGET, 4, 2, 2, true, false, true));
-        t.put(BATTERY, new Type(BATTERY, 2, 2, 1, true, true, false));
+        t.put(BATTERY, new Type(BATTERY, 1, 2, 1, true, true, true));
         t.put(MEDIA, new Type(MEDIA, 1, 6, 2, true, true, false));
         t.put(WEATHER, new Type(WEATHER, 2, 2, 1, true, true, false));
-        t.put(TEXT, new Type(TEXT, 3, 1, 1, true, true, false));
+        t.put(TEXT, new Type(TEXT, 3, 2, 1, true, true, true));
+        t.put(PIECE, new Type(PIECE, 12, 1, 1, true, true, true));
         TYPES = Collections.unmodifiableMap(t);
     }
 
@@ -193,11 +207,6 @@ public final class LoxyCanvasLayout {
         return AOD.equals(canvas) ? mAod : mLock;
     }
 
-    /** Rows of {@code canvas} usable by elements. */
-    public static int rows(String canvas) {
-        return AOD.equals(canvas) ? AOD_ROWS : ROWS;
-    }
-
     public Element find(String canvas, String id) {
         for (Element e : canvas(canvas)) {
             if (e.id.equals(id)) return e;
@@ -299,6 +308,16 @@ public final class LoxyCanvasLayout {
         return e;
     }
 
+    /** Whether {@code e} is a matrix that shows the time and what happens, not a drawing of the user's. */
+    public static boolean live(Element e) {
+        if (!LED.equals(e.type)) return false;
+        final String face = e.props.optString(FACE, "");
+        if (!face.isEmpty()) return !OWN.equals(face);
+        // from before item 399: what was drawn stays what was drawn
+        final JSONArray frames = e.props.optJSONArray("frames");
+        return frames == null || frames.length() == 0;
+    }
+
     // ------------------------------------------------------------------ editing
 
     /**
@@ -313,8 +332,27 @@ public final class LoxyCanvasLayout {
         if (CLOCK.equals(type)) {
             w = COLS;
             h = 2;
+        } else if (TEXT.equals(type) || DATE.equals(type)) {
+            w = 4;
+        } else if (LED.equals(type)) {
+            // a new matrix is the wide panel; a full canvas gets a small one
+            Element wide = firstFree(canvas, type, COLS, 3);
+            if (wide == null) wide = firstFree(canvas, type, 3, 3);
+            if (wide != null) return wide;
         }
-        int rows = rows(canvas);
+        return firstFree(canvas, type, w, h);
+    }
+
+    /** The same for an element that needs {@code w} x {@code h} cells to say what it says. */
+    public Element add(String canvas, String type, int w, int h) {
+        final Type t = TYPES.get(type);
+        if (t == null || !t.allowedOn(canvas) || count(canvas, type) >= t.maxCount) return null;
+        return firstFree(canvas, type, clamp(w, t.minW, COLS), Math.max(h, t.minH));
+    }
+
+    /** Puts a new element of {@code w} x {@code h} in the first free place; null = there is none. */
+    private Element firstFree(String canvas, String type, int w, int h) {
+        final int rows = USABLE_ROWS;
         for (int r = 0; r + h <= rows; r++) {
             for (int c = 0; c + w <= COLS; c++) {
                 Element e = newElement(type, c, r, w, h);
@@ -361,7 +399,7 @@ public final class LoxyCanvasLayout {
         Element e = find(canvas, id);
         Type t = e != null ? TYPES.get(e.type) : null;
         if (e == null || t == null) return false;
-        int rows = rows(canvas);
+        final int rows = USABLE_ROWS;
         w = clamp(w, t.minW, COLS);
         h = clamp(h, t.minH, rows);
         col = clamp(col, 0, COLS - w);
@@ -424,7 +462,7 @@ public final class LoxyCanvasLayout {
      */
     public void validate(String canvas) {
         List<Element> list = canvas(canvas);
-        int rows = rows(canvas);
+        final int rows = USABLE_ROWS;
         Map<String, Integer> counts = new LinkedHashMap<>();
         List<Element> kept = new ArrayList<>();
         for (Element e : list) {
@@ -492,7 +530,7 @@ public final class LoxyCanvasLayout {
             }
         }
         if (reserved != null) others.add(reserved);
-        return nearestFreeIn(others, e, col, row, rows(canvas));
+        return nearestFreeIn(others, e, col, row, USABLE_ROWS);
     }
 
     private static int[] nearestFreeIn(List<Element> others, Element e, int col, int row,

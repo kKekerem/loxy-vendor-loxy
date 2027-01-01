@@ -99,7 +99,7 @@ public final class LoxyCanvasStore {
 
     /**
      * The first document, built once from the settings the editor replaces (§10): the clock
-     * keys, the LED animation, the two lock shortcuts and the notification look. No template.
+     * keys, the LED animation and the notification look. No template.
      */
     public static LoxyCanvasLayout migrate(ContentResolver cr) {
         LoxyCanvasLayout l = LoxyCanvasLayout.defaults();
@@ -115,7 +115,6 @@ public final class LoxyCanvasStore {
                 p.put("color", LoxyKeys.getInt(cr, LoxyKeys.CLOCK_COLOR, 0));
                 p.put("height", LoxyKeys.getInt(cr, LoxyKeys.CLOCK_HEIGHT, 100));
                 p.put("width", LoxyKeys.getInt(cr, LoxyKeys.CLOCK_WIDTH, 75));
-                p.put("frost", LoxyKeys.getInt(cr, LoxyKeys.CLOCK_FROST, 18));
                 clock.alpha = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_ALPHA, 92) / 100f;
                 String pos = str(cr, LoxyKeys.CLOCK_POSITION, "top");
                 if ("center".equals(pos)) clock.row = 4;
@@ -154,16 +153,6 @@ public final class LoxyCanvasStore {
                     led.h = 2;
                     l.place(LoxyCanvasLayout.AOD, led.id, 2, 6, 2, 2);
                 }
-            }
-            String[] apps = {str(cr, LoxyKeys.LOCK_APP_1, ""), str(cr, LoxyKeys.LOCK_APP_2, "")};
-            for (int i = 0; i < apps.length; i++) {
-                if (apps[i].isEmpty()) continue;
-                LoxyCanvasLayout.Element s = l.add(LoxyCanvasLayout.LOCK,
-                        LoxyCanvasLayout.SHORTCUT);
-                if (s == null) continue;
-                s.props.put("action", "app").put("target", apps[i]);
-                l.place(LoxyCanvasLayout.LOCK, s.id, i == 0 ? 0 : LoxyCanvasLayout.COLS - 1,
-                        LoxyCanvasLayout.ROWS - 1, 1, 1);
             }
         } catch (JSONException | RuntimeException e) {
             Log.w(TAG, "Migration partly failed, keeping what was built", e);

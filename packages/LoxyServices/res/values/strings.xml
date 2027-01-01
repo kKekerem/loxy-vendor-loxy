@@ -9,7 +9,6 @@
     <string name="tier_high">Yüksek</string>
     <string name="tier_balanced">Dengeli</string>
     <string name="tier_performance">Performans</string>
-    <string name="starting_phone">Telefon başlatılıyor…</string>
     <!-- Notification access entry of the live capsule (Settings > Notification access). -->
     <string name="island_listener_label">Canlı kapsül</string>
     <!-- Signature permission that guards the activity log provider. -->
@@ -18,40 +17,146 @@
     <string name="shortcuts_permission">Kestirmeleri çalıştırma</string>
     <string name="face2d_title">Yüz tanıma (kamera)</string>
     <string name="face2d_summary">Ön kamerayla yüzünü tanıyınca kilidi açar</string>
-    <!-- Loxy Güncelleme (madde 235) -->
-    <string name="guncelleme_baslik">Yazılım güncelleme</string>
-    <string name="guncelleme_hazir_baslik">Hazır güncellemeler</string>
-    <string name="guncelleme_denetle">Denetle</string>
-    <string name="guncelleme_hepsini">Tümünü güncelle</string>
-    <string name="guncelleme_ayarlar">Ayarlar</string>
-    <string name="guncelleme_otomatik_denetle">Kendiliğinden denetle</string>
-    <string name="guncelleme_otomatik_denetle_ozet">Günde iki kez Loxy güncelleme sunucusuna bakar</string>
-    <string name="guncelleme_otomatik_uygulama">Uygulamaları ve özellikleri kendiliğinden güncelle</string>
-    <string name="guncelleme_otomatik_uygulama_ozet">Sistem paketleri ve yeni uygulamalar her zaman sana sorulur</string>
-    <string name="guncelleme_yalniz_wifi">Yalnız Wi‑Fi\'de indir</string>
-    <string name="guncelleme_denetleniyor">Denetleniyor…</string>
-    <string name="guncelleme_hazir">%1$d güncelleme hazır</string>
-    <string name="guncelleme_guncel">Her şey güncel</string>
-    <string name="guncelleme_son_denetim">Son denetim: %1$s</string>
-    <string name="guncelleme_hic">henüz yok</string>
-    <string name="guncelleme_tur_sistem">Sistem</string>
-    <string name="guncelleme_tur_ozellik">Özellik</string>
-    <string name="guncelleme_tur_uygulama">Uygulama</string>
-    <string name="guncelleme_kur">Kur</string>
+    <!-- Yazılım güncellemesi (madde 235, 406, 416): the first page, its rows and how each stands. -->
+    <string name="guncelleme_baslik">Yazılım güncellemesi</string>
+    <string name="guncelleme_indir_kur">İndir ve kur</string>
+    <string name="guncelleme_indir_kur_alt">Yeni sürüm var mı diye bakar</string>
+    <string name="guncelleme_satir_var">%1$s seni bekliyor</string>
+    <string name="guncelleme_satir_iniyor">%%%1$d indi</string>
+    <string name="guncelleme_kendi_indir">Kendiliğinden indir</string>
+    <string name="guncelleme_kendi_indir_alt">Wi‑Fi\'dayken ve telefon şarjdayken</string>
+    <string name="guncelleme_son">Son güncelleme</string>
+    <string name="guncelleme_zaman">Kurma zamanı</string>
+    <string name="guncelleme_uygulamalar">Uygulamalar ve özellikler</string>
+    <string name="guncelleme_uygulamalar_guncel">Hepsi güncel</string>
+    <plurals name="guncelleme_uygulama_bekler">
+        <item quantity="one">%1$d güncelleme var</item>
+        <item quantity="other">%1$d güncelleme var</item>
+    </plurals>
+    <string name="guncelleme_sunucu">Güncelleme sunucusu</string>
+    <string name="guncelleme_sunucu_loxy">Loxy</string>
+    <!-- Dates and times. -->
+    <string name="guncelleme_tarih_saat">%1$s, %2$s</string>
+    <string name="guncelleme_bugun">Bugün %1$s</string>
+    <string name="guncelleme_yarin">Yarın %1$s</string>
+    <string name="guncelleme_dun">Dün %1$s</string>
+    <!-- İndir ve kur: looking. -->
+    <string name="guncelleme_bakiliyor">Yeni sürüme bakılıyor</string>
+    <string name="guncelleme_bakiliyor_alt">Birkaç saniye sürer</string>
+    <string name="guncelleme_guncel">Telefonun güncel</string>
+    <string name="guncelleme_son_bakis">Son bakış: %1$s</string>
+    <string name="guncelleme_surum">Sürüm</string>
+    <string name="guncelleme_android">Android sürümü</string>
+    <string name="guncelleme_yama">Güvenlik yaması</string>
+    <string name="guncelleme_yeniden_bak">Yeniden bak</string>
+    <!-- A new version. -->
+    <string name="guncelleme_yeni">Yeni sürüm</string>
+    <string name="guncelleme_tarihli">Hazırlandığı gün: %1$s</string>
+    <string name="guncelleme_boyut">Boyut</string>
+    <string name="guncelleme_neler_yeni">Neler yeni</string>
+    <string name="guncelleme_hepsini_oku">Hepsini oku</string>
+    <string name="guncelleme_veriler">Verilerin silinmez. İndirme bitince ne zaman kurulacağını sen seçersin.</string>
+    <string name="guncelleme_indir">İndir</string>
+    <string name="guncelleme_surdur">Kaldığı yerden sürdür</string>
+    <string name="guncelleme_mobil_baslik">Mobil veriyle indirilsin mi?</string>
+    <string name="guncelleme_mobil_metin">%1$s internet kullanılır.</string>
+    <string name="guncelleme_mobil_bekle">Wi‑Fi\'yi bekle</string>
+    <!-- Coming down. -->
+    <string name="guncelleme_duraklat">Duraklat</string>
+    <string name="guncelleme_inen">%1$s / %2$s</string>
+    <string name="guncelleme_kalan_dk">%1$d dakika kaldı</string>
+    <string name="guncelleme_kalan_az">bitmek üzere</string>
+    <string name="guncelleme_baglanti">Bağlantı</string>
+    <string name="guncelleme_wifi">Wi‑Fi</string>
+    <string name="guncelleme_mobil">Mobil veri</string>
+    <string name="guncelleme_cikabilirsin">Bu sayfadan çıkabilirsin</string>
+    <string name="guncelleme_cikabilirsin_alt">İndirme arka planda sürer</string>
+    <string name="guncelleme_denetleniyor">İnen dosya denetleniyor</string>
+    <string name="guncelleme_denetleniyor_alt">Loxy\'nin imzaladığı listeyle karşılaştırılıyor</string>
+    <!-- Ready: when it goes in. -->
+    <string name="guncelleme_hazir">Kurmaya hazır</string>
+    <string name="guncelleme_hazir_alt">Telefon kapanıp kendini günceller, sonra açılır. Bu sırada kullanamazsın, alarmlar da çalmaz.</string>
+    <string name="guncelleme_ne_zaman">Ne zaman kurulsun</string>
+    <string name="guncelleme_bu_gece">Bu gece</string>
+    <string name="guncelleme_gece_arasi">%1$s ile %2$s arası, şarja takılıysa</string>
+    <string name="guncelleme_simdi">Şimdi</string>
+    <string name="guncelleme_kendim">Kendim seçeyim</string>
+    <string name="guncelleme_bu_gece_kur">Bu gece kur</string>
+    <string name="guncelleme_simdi_kur">Şimdi kur</string>
+    <string name="guncelleme_bu_saatte_kur">Bu saatte kur</string>
+    <string name="guncelleme_pil_az" formatted="false">Pil en az %30 dolu ya da telefon şarjda olmalı.</string>
+    <string name="guncelleme_pil_baslik">Önce telefonu şarja tak</string>
+    <string name="guncelleme_sor_baslik">Şimdi kurulsun mu?</string>
+    <string name="guncelleme_sor_metin">Telefon hemen kapanır ve güncellenince açılır. Açık kalan işlerini önce kaydet.</string>
+    <string name="guncelleme_sonra">Sonra</string>
+    <string name="guncelleme_tamam">Tamam</string>
+    <string name="guncelleme_planli_gece">Bu gece kurulacak</string>
+    <string name="guncelleme_planli_saat">%1$s kurulacak</string>
+    <string name="guncelleme_planli_alt">O sırada telefonu kullanıyorsan bırakmanı bekler</string>
+    <string name="guncelleme_kilit_notu">Kurulduktan sonra kilidini bir kez açana kadar mesajların ve bildirimlerin gelmez.</string>
+    <string name="guncelleme_vazgec">Vazgeç</string>
+    <!-- Going in, and how it ended. -->
+    <string name="guncelleme_hazirlaniyor">Kurulmaya hazırlanıyor</string>
+    <string name="guncelleme_hazirlaniyor_alt">Birazdan telefon kapanıp kurmaya başlar</string>
+    <string name="guncelleme_guncellendi">Telefonun güncellendi</string>
+    <string name="guncelleme_olmadi">Güncelleme kurulamadı</string>
+    <string name="guncelleme_olmadi_alt">Telefonun eski sürümüyle çalışıyor, verilerin yerinde</string>
+    <string name="guncelleme_neden">Neden</string>
+    <string name="guncelleme_olmadi_eski">Kurulum yarıda kesildi</string>
+    <string name="guncelleme_olmadi_bozuk">İndirilen dosya bozuk çıktı</string>
+    <string name="guncelleme_yeniden_dene">Yeniden dene</string>
+    <!-- Son güncelleme. -->
+    <string name="guncelleme_neler_yeniydi">Neler yeniydi</string>
+    <string name="guncelleme_oncekiler">Öncekiler</string>
+    <string name="guncelleme_bilgisayardan">Bilgisayardan kuruldu</string>
+    <!-- Kurma zamanı. -->
+    <string name="guncelleme_zaman_soru">Yeni sürüm indikten sonra ne olsun?</string>
+    <string name="guncelleme_zaman_sor">Bana sorsun</string>
+    <string name="guncelleme_zaman_gece">Gece kursun</string>
+    <string name="guncelleme_baslangic">Başlangıç</string>
+    <string name="guncelleme_bitis">Bitiş</string>
+    <!-- Apps and features. -->
+    <string name="guncelleme_uygulamalar_bos">Yeni bir şey gelince burada görünür</string>
+    <string name="guncelleme_hepsini">Hepsini güncelle</string>
+    <string name="guncelleme_guncelle">Güncelle</string>
     <string name="guncelleme_iniyor">İniyor</string>
-    <string name="guncelleme_dogrulaniyor">Doğrulanıyor</string>
     <string name="guncelleme_kuruluyor">Kuruluyor</string>
-    <string name="guncelleme_kuruldu">Kuruldu</string>
-    <string name="guncelleme_yeniden_baslat">Yeniden başlatılıyor</string>
+    <string name="guncelleme_kuruldu">Güncellendi</string>
+    <string name="guncelleme_once_sor">Kurmadan önce sor</string>
+    <string name="guncelleme_once_sor_alt">Kapalıyken uygulamalar sormadan güncellenir</string>
+    <!-- Notifications. -->
     <string name="guncelleme_bildirim_kanal">Yazılım güncellemeleri</string>
-    <string name="guncelleme_bildirim_baslik">Güncellemeler hazır</string>
-    <string name="guncelleme_bildirim_metin">%1$d güncelleme kurulmayı bekliyor</string>
-    <string name="guncelleme_imza_hatali">Sunucudaki liste doğrulanamadı; hiçbir şey kurulmadı</string>
-    <string name="guncelleme_eski_liste">Sunucudaki liste daha önce görülenden eski; yok sayıldı</string>
-    <string name="guncelleme_ulasilamadi">Güncelleme sunucusuna ulaşılamadı</string>
+    <string name="guncelleme_bildirim_var">Yeni sürüm hazır</string>
+    <string name="guncelleme_bildirim_var_alt">%1$s, %2$s</string>
+    <string name="guncelleme_bildirim_hazir">Güncelleme kurmaya hazır</string>
+    <string name="guncelleme_bildirim_hazir_alt">Ne zaman kurulacağını seç</string>
+    <string name="guncelleme_bildirim_gece_alt">Telefonu gece şarja takılı bırak</string>
+    <string name="guncelleme_bildirim_iniyor">Güncelleme iniyor</string>
+    <plurals name="guncelleme_bildirim_uygulama">
+        <item quantity="one">%1$d uygulama güncellenebilir</item>
+        <item quantity="other">%1$d uygulama güncellenebilir</item>
+    </plurals>
+    <!-- Why something did not work. -->
+    <string name="guncelleme_ulasilamadi">Sunucuya ulaşılamadı</string>
+    <string name="guncelleme_ulasilamadi_alt">İnternet bağlantını ve seçili sunucuyu kontrol et</string>
+    <string name="guncelleme_guvenilmedi">Bu listeye güvenilmedi</string>
+    <string name="guncelleme_imza_hatali">Sunucudaki liste Loxy\'nin imzasını taşımıyor. Hiçbir şey kurulmadı.</string>
+    <string name="guncelleme_eski_liste">Sunucudaki liste daha önce görülenden eski. Yok sayıldı.</string>
+    <string name="guncelleme_koptu">Bağlantı koptu, kaldığı yerden sürer</string>
     <string name="guncelleme_kurulamadi">Kurulamadı: %1$s</string>
-    <string name="guncelleme_yer_yok">Yeterli boş yer yok</string>
-    <string name="guncelleme_dosya_bozuk">İnen dosya listedekiyle aynı değil; silindi</string>
-    <string name="guncelleme_bolum_yasak">Bu sistem paketi izin verilmeyen bir bölüme yazıyor; kurulmadı</string>
-    <string name="guncelleme_sistem_kapali">Sistem paketleri bu cihazda şimdilik bilgisayarla yazılıyor (açılış bölümü çift açılışla paylaşılıyor)</string>
+    <string name="guncelleme_yer_yok">Yer yetmiyor, %1$s daha gerekiyor</string>
+    <string name="guncelleme_dosya_bozuk">İndirilen dosya bozuk çıktı, silindi</string>
+    <string name="guncelleme_bolum_yasak">Paket izinsiz bir bölüme yazmak istiyor</string>
+    <string name="guncelleme_sistem_kapali">Telefonu önce bir kez bilgisayara bağlaman gerekiyor</string>
+    <!-- Güncelleme sunucusu. -->
+    <string name="guncelleme_sunucu_not">Yeni sürümler buradan gelir. Loxy imzası olmayan bir sürüm nereden gelirse gelsin kurulmaz.</string>
+    <string name="guncelleme_sunucu_onerilen">Önerilen</string>
+    <string name="guncelleme_sunucu_senin">Değiştirmek ya da silmek için basılı tut</string>
+    <string name="guncelleme_sunucu_ekle">Kendi sunucunu ekle</string>
+    <string name="guncelleme_sunucu_degistir">Sunucu adresi</string>
+    <string name="guncelleme_sunucu_adres">Adres</string>
+    <string name="guncelleme_sunucu_bos">Adres boş olamaz</string>
+    <string name="guncelleme_sunucu_yanlis">Bu bir https adresi ya da ev ağındaki bir bilgisayar değil</string>
+    <string name="guncelleme_sunucu_kullan">Kullan</string>
+    <string name="guncelleme_sunucu_sil">Sil</string>
 </resources>

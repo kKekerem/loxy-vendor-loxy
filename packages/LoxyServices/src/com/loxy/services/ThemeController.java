@@ -166,23 +166,65 @@ final class ThemeController {
         }
     }
 
-    /** Swap the Loxy wallpaper pair to its dark / light version (home + lock). */
+    /**
+     * Turns the Loxy wallpaper pairs to their dark / light picture. Each screen has its own: only one that still shows the
+     * picture set for it is turned, so a photo or a live wallpaper chosen later stays (item 369). A pair that was not set
+     * yet (first start, a shortcut, a theme) goes to both screens.
+     */
     private void applyWallpaperVariant(boolean dark) {
-        String pair = LoxyKeys.getString(mResolver, WALL_PAIR, DEFAULT_PAIR);
-        if (pair.isEmpty()) return;
-        String variant = pair + (dark ? "_dark" : "_light");
-        if (variant.equals(Settings.Secure.getString(mResolver, WALL_APPLIED))) return;
-        java.io.File f = resolveWallpaperFile(variant);
-        if (f == null || !f.canRead()) return;
         WallpaperManager wm = WallpaperManager.getInstance(mContext);
+        String half = dark ? "_dark" : "_light";
+        String pair = LoxyKeys.getString(mResolver, WALL_PAIR, DEFAULT_PAIR);
+        String applied = Settings.Secure.getString(mResolver, WALL_APPLIED);
+        boolean asked = !pair.isEmpty() && (applied == null || !applied.startsWith(pair + "_"));
+        boolean lockOwn = !asked && lockIsItsOwn(wm);
+        if (asked || (!pair.isEmpty() && !applied.equals(pair + half)
+                && wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM) == Settings.Secure.getInt(mResolver, WALL_ID, -1))) {
+            int which = WallpaperManager.FLAG_SYSTEM | (lockOwn ? 0 : WallpaperManager.FLAG_LOCK);
+            int id = setWallpaper(wm, pair + half, which);
+            if (id > 0) {
+                Settings.Secure.putInt(mResolver, WALL_ID, id);
+                Settings.Secure.putString(mResolver, WALL_APPLIED, pair + half);
+                if (!lockOwn) rememberLock(id, pair + half);
+            }
+        }
+        if (!lockOwn) return;
+        String lock = Settings.Secure.getString(mResolver, DepthMaskController.LOCK_WALL_NAME);
+        String other = dark ? "_light" : "_dark";
+        if (lock != null && lock.startsWith("pair") && lock.endsWith(other) && wm.getWallpaperId(WallpaperManager.FLAG_LOCK)
+                == Settings.Secure.getInt(mResolver, DepthMaskController.LOCK_WALL_ID, -1)) {
+            String turned = lock.substring(0, lock.length() - other.length()) + half;
+            int id = setWallpaper(wm, turned, WallpaperManager.FLAG_LOCK);
+            if (id > 0) rememberLock(id, turned);
+        }
+    }
+
+    /** False when the lock screen shows the home screen's picture. */
+    private boolean lockIsItsOwn(WallpaperManager wm) {
+        if (wm.getWallpaperInfo(WallpaperManager.FLAG_LOCK) != null) return true;
+        try (android.os.ParcelFileDescriptor f = wm.getWallpaperFile(WallpaperManager.FLAG_LOCK)) {
+            return f != null;
+        } catch (java.io.IOException e) {
+            return true;
+        }
+    }
+
+    private void rememberLock(int id, String variant) {
+        Settings.Secure.putInt(mResolver, DepthMaskController.LOCK_WALL_ID, id);
+        Settings.Secure.putString(mResolver, DepthMaskController.LOCK_WALL_NAME, variant);
+    }
+
+    /** The new wallpaper's id, 0 when it could not be set. */
+    private int setWallpaper(WallpaperManager wm, String variant, int which) {
+        java.io.File f = resolveWallpaperFile(variant);
+        if (f == null || !f.canRead()) return 0;
         try (java.io.InputStream in = new java.io.FileInputStream(f)) {
-            int id = wm.setStream(in, null, true,
-                    WallpaperManager.FLAG_SYSTEM | WallpaperManager.FLAG_LOCK);
-            Settings.Secure.putInt(mResolver, WALL_ID, id);
-            Settings.Secure.putString(mResolver, WALL_APPLIED, variant);
-            Log.i(LoxyApp.TAG, "Applied theme wallpaper variant=" + variant + " id=" + id);
+            int id = wm.setStream(in, null, true, which);
+            Log.i(LoxyApp.TAG, "Wallpaper " + variant + " on screens " + which + ", id " + id);
+            return id;
         } catch (Throwable e) {
-            Log.w(LoxyApp.TAG, "Unable to apply wallpaper " + variant, e);
+            Log.w(LoxyApp.TAG, "Unable to set the wallpaper " + variant, e);
+            return 0;
         }
     }
 

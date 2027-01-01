@@ -8,7 +8,6 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
@@ -42,6 +41,9 @@ public class LoxySliderView extends View {
         default void onStopTracking(LoxySliderView slider) { }
     }
 
+    /** How much larger the rail looks through the held thumb (the glass file). */
+    private static final String LENS = "parca.tutamak.buyut_kaydirici";
+
     private final float mDensity;
     private final LoxySpringValue mPos;
     private final LoxySpringValue mPress;
@@ -50,8 +52,10 @@ public class LoxySliderView extends View {
     private final Paint mThumb = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mRect = new RectF();
     private final RectF mTrack = new RectF();
-    private final Path mPath = new Path();
-    private final LoxyGlass.GlassDrawable mLens;
+    private final RectF mThumbBox = new RectF();
+    private final LoxyLens mLens = new LoxyLens(this::rail);
+    /** Where the thumb is this frame, for the rail under the glass. */
+    private float mX;
     private LoxyGlass.Style mStyle;
     private OnChangeListener mListener;
     private Drawable mStartIcon;
@@ -76,9 +80,6 @@ public class LoxySliderView extends View {
         mTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         mStyle = LoxyGlass.style(context, LoxyGlass.LIQUID);
         mAccent = LoxyDesign.accent(context);
-        mLens = new LoxyGlass.GlassDrawable(LoxyGlass.style(context, LoxyGlass.CLEAR), mDensity);
-        mLens.setCapsule();
-        mLens.setCallback(this);
         mPos = new LoxySpringValue(0f, LoxySprings.BASELINE, (v, vel, settled) -> invalidate());
         mPress = new LoxySpringValue(0f, new float[] {700f, 0.72f}, (v, vel, settled) -> invalidate());
         mThumb.setShadowLayer(4f * mDensity, 0f, 1.5f * mDensity, 0x33000000);
@@ -199,63 +200,57 @@ public class LoxySliderView extends View {
             mEndIcon.draw(c);
         }
 
-        // track: 6 dp at rest, 9 dp while held
+        // rail: 6 dp at rest, 9 dp while held (a colour rail at least 10 dp)
         float th = (6f + 3f * press) * mDensity;
-        float tl = left - thumbRestW() / 2f + 2f * mDensity;
-        float tr = right + thumbRestW() / 2f - 2f * mDensity;
-        mTrack.set(tl, cy - th / 2f, tr, cy + th / 2f);
-        if (mTrackColors != null && mTrackColors.length > 1) {
-            // colour picker track: a thicker gradient capsule, no separate fill
-            float gh = Math.max(th, 10f * mDensity);
-            mTrack.set(tl, cy - gh / 2f, tr, cy + gh / 2f);
-            if (mTrackShader == null || mShaderLeft != tl || mShaderRight != tr) {
-                mTrackShader = new android.graphics.LinearGradient(tl, 0f, tr, 0f, mTrackColors, null,
-                        android.graphics.Shader.TileMode.CLAMP);
-                mShaderLeft = tl;
-                mShaderRight = tr;
-            }
-            mWell.setShader(mTrackShader);
-            LoxySquircle.draw(c, mTrack, gh / 2f, mWell);
-            mWell.setShader(null);
-        } else {
-            mWell.setColor(LoxyColors.ramp(mStyle.dark).fill);
-            LoxySquircle.draw(c, mTrack, th / 2f, mWell);
-            mFill.setColor(mAccent);
-            mRect.set(tl, mTrack.top, Math.max(tl + th, x), mTrack.bottom);
-            LoxySquircle.draw(c, mRect, th / 2f, mFill);
-            if (mSteps > 0) {
-                // reference: small tick dots under the track, one per step
-                mWell.setColor(LoxyColors.ramp(mStyle.dark).labelTertiary);
-                float dy = cy + 3f * mDensity + 9f * mDensity;
-                for (int i = 0; i <= mSteps; i++) {
-                    float dx = left + (right - left) * i / (float) mSteps;
-                    c.drawCircle(dx, dy, 1.5f * mDensity, mWell);
-                }
-            }
-        }
+        if (mTrackColors != null && mTrackColors.length > 1) th = Math.max(th, 10f * mDensity);
+        mTrack.set(left - thumbRestW() / 2f + 2f * mDensity, cy - th / 2f, right + thumbRestW() / 2f - 2f * mDensity,
+                cy + th / 2f);
+        mX = x;
 
-        // thumb: white capsule -> liquid lens while held
+        // thumb: a white capsule that turns into the system's glass while held
         float tw = thumbRestW() + 16f * mDensity * press;
         float thh = (24f + 8f * press) * mDensity;
-        mRect.set(x - tw / 2f, cy - thh / 2f, x + tw / 2f, cy + thh / 2f);
-        float solid = 1f - Math.min(1f, press);
+        mThumbBox.set(x - tw / 2f, cy - thh / 2f, x + tw / 2f, cy + thh / 2f);
+        float solid = mLens.draw(c, getContext(), mThumbBox, thh / 2f, Math.min(1f, press), LENS);
         if (solid > 0.01f) {
             mThumb.setColor(Color.WHITE);
             mThumb.setAlpha(Math.round(255 * solid));
-            LoxySquircle.draw(c, mRect, thh / 2f, mThumb);
-        }
-        if (press > 0.01f) {
-            mLens.setBounds(Math.round(mRect.left), Math.round(mRect.top), Math.round(mRect.right),
-                    Math.round(mRect.bottom));
-            mLens.setAlpha(Math.round(255 * Math.min(1f, press)));
-            mLens.setPressed(Math.min(1f, press));
-            mLens.draw(c);
+            LoxyEdge.body(c, mThumbBox, thh / 2f, mThumb, mDensity);
         }
     }
 
-    @Override
-    protected boolean verifyDrawable(Drawable who) {
-        return who == mLens || super.verifyDrawable(who);
+    /** Everything that lies under the thumb: the rail with its line, the part up to the thumb, the step dots. */
+    private void rail(Canvas c) {
+        float r = mTrack.height() / 2f;
+        if (mTrackColors != null && mTrackColors.length > 1) {
+            if (mTrackShader == null || mShaderLeft != mTrack.left || mShaderRight != mTrack.right) {
+                mTrackShader = new android.graphics.LinearGradient(mTrack.left, 0f, mTrack.right, 0f, mTrackColors,
+                        null, android.graphics.Shader.TileMode.CLAMP);
+                mShaderLeft = mTrack.left;
+                mShaderRight = mTrack.right;
+            }
+            mWell.setShader(mTrackShader);
+            mWell.setAlpha(255);
+            LoxySquircle.draw(c, mTrack, r, mWell);
+            mWell.setShader(null);
+            LoxyEdge.draw(c, mTrack, r, Color.WHITE, 0.35f, mDensity);
+            return;
+        }
+        mWell.setColor(LoxyColors.ramp(mStyle.dark).fill);
+        LoxyEdge.body(c, mTrack, r, mWell, mDensity);
+        mFill.setColor(mAccent);
+        mRect.set(mTrack.left, mTrack.top, Math.max(mTrack.left + mTrack.height(), mX), mTrack.bottom);
+        LoxyEdge.body(c, mRect, r, mFill, mDensity);
+        if (mSteps > 0) {
+            // small dots under the rail, one per step
+            mWell.setColor(LoxyColors.ramp(mStyle.dark).labelTertiary);
+            float from = trackLeft();
+            float to = trackRight();
+            float dy = mTrack.centerY() + 12f * mDensity;
+            for (int i = 0; i <= mSteps; i++) {
+                c.drawCircle(from + (to - from) * i / (float) mSteps, dy, 1.5f * mDensity, mWell);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ touch

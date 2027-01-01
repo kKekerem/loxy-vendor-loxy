@@ -20,8 +20,6 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
 import android.util.Size;
-import android.util.TypedValue;
-import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.Surface;
 import android.view.TextureView;
@@ -33,9 +31,9 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.google.android.material.button.MaterialButton;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxySpringValue;
+import com.loxy.parca.ParcaYazi;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -77,8 +75,6 @@ public class FaceEnrollActivity extends Activity implements TextureView.SurfaceT
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
-        Context m3 = new ContextThemeWrapper(this,
-                com.google.android.material.R.style.Theme_Material3_DynamicColors_Dark);
         float d = getResources().getDisplayMetrics().density;
 
         LinearLayout col = new LinearLayout(this);
@@ -88,10 +84,10 @@ public class FaceEnrollActivity extends Activity implements TextureView.SurfaceT
         int pad = Math.round(24 * d);
         col.setPadding(pad, Math.round(56 * d), pad, pad);
 
-        TextView title = text("Yüzünü tanıt", 28, 600, Color.WHITE);
+        TextView title = text("Yüzünü tanıt", ParcaYazi.Stil.BUYUK_BASLIK, Color.WHITE);
         col.addView(title);
         TextView sub = text("Telefonu yüz hizanda tut ve başını yavaşça sağa, sola, yukarı, aşağı "
-                + "çevir. Yalnızca yüzünün sayısal özeti saklanır, fotoğrafı değil.", 14, 400,
+                + "çevir. Yalnızca yüzünün sayısal özeti saklanır, fotoğrafı değil.", ParcaYazi.Stil.ALT_BASLIK,
                 LoxyDesign.withAlpha(Color.WHITE, 0.7f));
         sub.setPadding(0, Math.round(8 * d), 0, Math.round(28 * d));
         col.addView(sub);
@@ -116,12 +112,12 @@ public class FaceEnrollActivity extends Activity implements TextureView.SurfaceT
         stage.addView(mRing, new FrameLayout.LayoutParams(side, side, Gravity.CENTER));
         col.addView(stage, new LinearLayout.LayoutParams(side, side));
 
-        mHint = text("Yüzünü çemberin içine getir", 17, 500, Color.WHITE);
+        mHint = text("Yüzünü çemberin içine getir", ParcaYazi.Stil.GOVDE_KALIN, Color.WHITE);
         mHint.setPadding(0, Math.round(28 * d), 0, Math.round(28 * d));
         col.addView(mHint);
 
         // item 263: THE system button (glass capsule over the camera)
-        mButton = new com.android.internal.loxy.LoxyButton(m3);
+        mButton = new com.android.internal.loxy.LoxyButton(this);
         mButton.setTextColor(Color.WHITE);
         mButton.setText("Vazgeç");
         mButton.setOnClickListener(v -> finish());
@@ -147,12 +143,9 @@ public class FaceEnrollActivity extends Activity implements TextureView.SurfaceT
         });
     }
 
-    private TextView text(CharSequence s, float sp, int weight, int color) {
-        TextView t = new TextView(this);
+    private TextView text(CharSequence s, ParcaYazi.Stil style, int color) {
+        TextView t = ParcaYazi.uygula(new TextView(this), style);
         t.setText(s);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        t.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, weight,
-                false));
         t.setTextColor(color);
         t.setGravity(Gravity.CENTER);
         return t;

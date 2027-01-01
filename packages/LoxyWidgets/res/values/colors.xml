@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widgets' colours: the dark side of the one palette (LoxyColors: CELL_DARK, RAISED_DARK, labelSecondary). A widget's
+     layout is read by the home app, so it can't ask LoxyColors itself. -->
+<resources>
+    <color name="widget_ground">#E60D0D0F</color>
+    <color name="widget_tile">#FF242427</color>
+    <color name="widget_split">#FF000000</color>
+    <color name="widget_text">#FFFFFFFF</color>
+    <color name="widget_text_second">#99EBEBF5</color>
+</resources>

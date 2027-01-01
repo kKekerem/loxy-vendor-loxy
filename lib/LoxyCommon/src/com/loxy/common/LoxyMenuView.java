@@ -259,9 +259,9 @@ public class LoxyMenuView extends FrameLayout {
             mGlass.setCallback(this);
             setBackground(null);
             float fs = getResources().getConfiguration().fontScale;
-            mTitle.setTextSize(17f * mDensity * fs);
-            mSub.setTextSize(13f * mDensity * fs);
-            mHead.setTextSize(13f * mDensity * fs);
+            mTitle.setTextSize(LoxyDesign.TYPE_ROW * mDensity * fs);
+            mSub.setTextSize(LoxyDesign.TYPE_ROW_SUMMARY * mDensity * fs);
+            mHead.setTextSize(LoxyDesign.TYPE_GROUP_HEADER * mDensity * fs);
             mTitle.setTypeface(Typeface.create(Typeface.DEFAULT, 400, false));
             mHotAlpha = new LoxySpringValue(0f, LoxyMotion.SNAPPY, (v, vel, s) -> invalidate());
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -280,7 +280,7 @@ public class LoxyMenuView extends FrameLayout {
                 Item it = mItems.get(i);
                 if (it.groupStart && i > 0) y += 8f * mDensity;
                 mTops[i] = y;
-                mHeights[i] = (TextUtils.isEmpty(it.subtitle) ? 44f : 58f) * mDensity;
+                mHeights[i] = (TextUtils.isEmpty(it.subtitle) ? LoxyDesign.BUTTON_HEIGHT : LoxyDesign.ROW_TWO_LINE) * mDensity;
                 y += mHeights[i];
             }
             setMeasuredDimension(w, Math.round(y));
@@ -301,18 +301,12 @@ public class LoxyMenuView extends FrameLayout {
                 Item it = mItems.get(i);
                 float top = mTops[i];
                 float hgt = mHeights[i];
-                if (it.groupStart && i > 0) {
-                    mLine.setColor(mStyle.dark ? 0x40000000 : 0x14000000);
-                    c.drawRect(0f, top - 8f * mDensity, w, top, mLine);
-                } else if (i > 0) {
-                    mLine.setColor(mStyle.separator());
-                    c.drawRect(pad, top, w, top + Math.max(1f, 0.5f * mDensity), mLine);
-                }
                 if (i == mHot && it.enabled) {
                     mHi.setColor(mStyle.dark ? 0x26FFFFFF : 0x1A000000);
                     mHi.setAlpha(Math.round(mHi.getAlpha() * Math.min(1f, mHotAlpha.value())));
-                    mRow.set(0f, top, w, top + hgt);
-                    c.drawRect(mRow, mHi);
+                    float in = 5f * mDensity;
+                    mRow.set(in, top + in, w - in, top + hgt - in);
+                    c.drawRoundRect(mRow, 21f * mDensity, 21f * mDensity, mHi);
                 }
                 int color = it.destructive ? RED : mStyle.labelPrimary();
                 float alpha = it.enabled ? 1f : 0.35f;
@@ -328,14 +322,14 @@ public class LoxyMenuView extends FrameLayout {
                 if (TextUtils.isEmpty(it.subtitle)) {
                     c.drawText(t, 0, t.length(), textLeft, top + hgt / 2f - (fm.ascent + fm.descent) / 2f, mTitle);
                 } else {
-                    c.drawText(t, 0, t.length(), textLeft, top + 24f * mDensity, mTitle);
+                    c.drawText(t, 0, t.length(), textLeft, top + 31f * mDensity, mTitle);
                     mSub.setColor(mStyle.labelSecondary());
                     mSub.setAlpha(Math.round(mSub.getAlpha() * alpha));
                     CharSequence s = TextUtils.ellipsize(it.subtitle, mSub, maxText, TextUtils.TruncateAt.END);
-                    c.drawText(s, 0, s.length(), textLeft, top + 44f * mDensity, mSub);
+                    c.drawText(s, 0, s.length(), textLeft, top + 53f * mDensity, mSub);
                 }
                 if (it.icon != null) {
-                    int s = Math.round(20f * mDensity);
+                    int s = Math.round(LoxyDesign.ICON_BUTTON * mDensity);
                     int r = Math.round(w - pad);
                     int cy = Math.round(top + hgt / 2f);
                     it.icon.setBounds(r - s, cy - s / 2, r, cy + s / 2);

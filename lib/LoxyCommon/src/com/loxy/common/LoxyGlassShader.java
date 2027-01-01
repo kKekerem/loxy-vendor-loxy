@@ -21,22 +21,21 @@ import java.util.Locale;
 /**
  * Loxy glass renderer shared by the launcher icons and the Settings previews
  * (LOXY_SIMGE_VE_ANIMASYON_SARTNAMESI.md §1). It follows the Icon Composer layer model:
- * a background layer, a foreground layer (or a monochrome glyph) with an optional layer shadow,
- * and a glass coat on the icon shape: refraction, RGB dispersion, top and bottom edge light and
- * the specular placement. Everything is computed in "content space": the square
- * [0, size] x [0, size] that the icon shape fills.
+ * a background layer, a foreground layer (or a monochrome glyph) and a glass coat on the icon shape
+ * that bends the layers at the edge (refraction, RGB dispersion). The edge itself is the hairline
+ * every part of the system has ({@link LoxyEdge}): no rim light, no shadow between the layers
+ * (item 419). Everything is computed in "content space": the square [0, size] x [0, size] that the
+ * icon shape fills.
  *
  * <p>Three parts:
  * <ul>
- *   <li>{@link Params}: the loxy_icon_* values with their ranges and defaults, already scaled
- *       by the system glass intensity (loxy_glass_liquid).</li>
+ *   <li>{@link Params}: the loxy_icon_* values with their ranges and defaults. What the coat is made of
+ *       stands in the glass file ({@link LoxyCam}, [parca.simge_kaplama]).</li>
  *   <li>{@link Program}: the AGSL {@link RuntimeShader} (API 33+) with a rounded shape SDF
  *       (analytic squircle |x|^n + |y|^n, circle, rounded square, or a distance field texture
  *       of any other shape, see {@link #sdfTexture}).</li>
- *   <li>Canvas fallback ({@link #drawRimFallback}) when RuntimeShader is unavailable or the
- *       quality tier is 2 or more, and the CPU dual-pass Kawase blur ({@link #kawaseBlur}) used
- *       for the shared wallpaper texture of the clear modes (the constitution forbids Gaussian
- *       blurs).</li>
+ *   <li>The CPU dual-pass Kawase blur ({@link #kawaseBlur}) used for shared wallpaper textures (the
+ *       constitution forbids Gaussian blurs).</li>
  * </ul>
  * Motion is not part of this class: the callers animate the uniforms with springs.
  */
@@ -55,29 +54,60 @@ public final class LoxyGlassShader {
     public static final String MODE_TRIO = "trio";
     /** White glyph on a flat accent plate, like Pixel's themed icons (no glass coat). */
     public static final String MODE_PIXEL = "pixel";
+    /** Item 366: the app's own icon in the shades of one colour ({@link LoxyIconTones}). */
+    public static final String MODE_TONES = "tones";
     /**
      * Item 140 (16 Dec): like iOS "Automatic": {@link #MODE_DEFAULT} in the light theme, {@link #MODE_DARK} in the
      * dark theme. The renderers resolve it with the current theme (the theme is part of the icon cache key).
      */
     public static final String MODE_AUTO = "auto";
+    /**
+     * Item 404.5: like iOS "Clear": the glyph on the system's glass. Drawn as {@link #MODE_CLEAR_LIGHT} or
+     * {@link #MODE_CLEAR_DARK}, whichever {@link LoxyKeys#ICON_LIGHT} and the theme say ({@link #settled}); those two are
+     * also what older settings hold.
+     */
+    public static final String MODE_CLEAR = "clear";
     public static final String[] MODES = {
-            MODE_DEFAULT, MODE_DARK, MODE_CLEAR_LIGHT, MODE_CLEAR_DARK, MODE_TINTED, MODE_DUO,
-            MODE_TRIO, MODE_PIXEL, MODE_AUTO,
+            MODE_DEFAULT, MODE_DARK, MODE_CLEAR, MODE_CLEAR_LIGHT, MODE_CLEAR_DARK, MODE_TINTED, MODE_DUO,
+            MODE_TRIO, MODE_PIXEL, MODE_AUTO, MODE_TONES,
     };
 
-    public static final String SPECULAR_OFF = "off";
-    public static final String SPECULAR_AUTO = "auto";
-    public static final String SPECULAR_INSIDE = "inside";
-    public static final String SPECULAR_OUTSIDE = "outside";
+    /** Values of {@link LoxyKeys#ICON_LIGHT}: whether clear and one-colour icons are light or dark ones. */
+    public static final String LIGHT_AUTO = "auto";
+    public static final String LIGHT_LIGHT = "light";
+    public static final String LIGHT_DARK = "dark";
 
-    public static final String SHADOW_NONE = "none";
-    public static final String SHADOW_NEUTRAL = "neutral";
-    public static final String SHADOW_CHROMATIC = "chromatic";
+    /** Whether icons that can be either are the dark ones: chosen, or as the theme ({@code night}) is. */
+    public static boolean dark(String light, boolean night) {
+        return LIGHT_DARK.equals(light) || !LIGHT_LIGHT.equals(light) && night;
+    }
 
-    /** Resolved specular placement passed to the shader. */
-    public static final int PLACE_OFF = 0;
-    public static final int PLACE_INSIDE = 1;
-    public static final int PLACE_OUTSIDE = 2;
+    /** The mode as it is drawn now: "auto" and "clear" stand for one of two others. */
+    public static String settled(String mode, String light, boolean night) {
+        if (MODE_AUTO.equals(mode)) return night ? MODE_DARK : MODE_DEFAULT;
+        if (MODE_CLEAR.equals(mode)) return dark(light, night) ? MODE_CLEAR_DARK : MODE_CLEAR_LIGHT;
+        return mode;
+    }
+
+    /** Whether the plates of [mode] are the system's glass. */
+    public static boolean isClear(String mode) {
+        return MODE_CLEAR.equals(mode) || MODE_CLEAR_LIGHT.equals(mode) || MODE_CLEAR_DARK.equals(mode);
+    }
+
+    /** How much of its tone (0..1) the glass of a clear icon has; {@code dark}: of the dark ones. */
+    public static float clearTone(LoxyCam cam, boolean dark) {
+        final String at = dark ? "parca.simge.koyu_" : "parca.simge.acik_";
+        final float most = cam.share(at + "en_cok");
+        return clamp01(most - (most - cam.share(at + "en_az")) * cam.share("parca.simge.saydamlik"));
+    }
+
+    /**
+     * How much of it the plain plate of a clear icon has where there is no glass to lie on (the drawer, an open folder):
+     * {@code white}: a light one under a white sign.
+     */
+    public static float clearVeil(LoxyCam cam, boolean dark, boolean white) {
+        return clamp01(cam.share(dark ? "parca.simge.duz_koyu" : white ? "parca.simge.duz_acik" : "parca.simge.duz_koyu_isaret"));
+    }
 
     /** Shape kinds of {@link Program#setShape}. */
     public static final int SHAPE_SQUIRCLE = 0;
@@ -88,8 +118,8 @@ public final class LoxyGlassShader {
     /** Superellipse exponent of the Loxy G2 icon squircle. */
     public static final float SQUIRCLE_N = LoxySquircle.N_ICON;
 
-    /** Default of loxy_glass_liquid; the intensity multiplier is 1 at this value. */
-    public static final int LIQUID_DEFAULT = 70;
+    /** The coat's own section in the glass file. */
+    private static final String COAT = "simge_kaplama";
 
     /** A transparent shader for the unused inputs. */
     private static final Shader EMPTY = new LinearGradient(0f, 0f, 1f, 1f,
@@ -102,29 +132,18 @@ public final class LoxyGlassShader {
 
     // ------------------------------------------------------------------ parameters
 
-    /**
-     * The glass parameters of §1.3. Fractions are 0..1 (refraction -1..1); the glass intensity
-     * (loxy_glass_liquid) is already applied to the light, refraction, dispersion and frost.
-     */
+    /** What the user chose for the icons. Fractions are 0..1. */
     public static final class Params {
         public String mode = MODE_DUO;
+        /** Clear and one-colour icons: light, dark or as the theme is. */
+        public String light = LIGHT_AUTO;
+        /** Tones: 0 deep .. 0.5 the colour itself .. 1 pale. */
+        public float shade = 0.50f;
+        /** Tones: 1 only the colour, less lets the icon's own colours through. */
+        public float strength = 1f;
         public boolean glass = false;
-        public String specular = SPECULAR_AUTO;
-        public float hlTop = 0.60f;
-        public float hlBottom = 0.35f;
-        public float edgeDef = 0.50f;
-        public float refraction = 0.30f;
-        public float refrHeight = 0.40f;
-        public float dispersion = 0.15f;
-        public float translucency = 0.40f;
-        public float frost = 0.30f;
-        public String shadow = SHADOW_NEUTRAL;
-        public float shadowAmt = 0.35f;
         public float depth = 0.40f;
-        public int lightAngle = 90;
         public float tilt = 0f;
-        /** Raw loxy_glass_liquid 0..100. */
-        public int liquid = LIQUID_DEFAULT;
         /** Loxy quality tier 0 (ultra) .. 3 (performance). */
         public int tier = 0;
 
@@ -143,31 +162,18 @@ public final class LoxyGlassShader {
                     default: p.mode = MODE_DUO; break;
                 }
             }
+            p.light = oneOf(str(cr, LoxyKeys.ICON_LIGHT, LIGHT_AUTO), LIGHT_AUTO, LIGHT_AUTO, LIGHT_LIGHT, LIGHT_DARK);
+            p.shade = intOf(cr, LoxyKeys.ICON_SHADE, 50, 0, 100) / 100f;
+            p.strength = intOf(cr, LoxyKeys.ICON_STRENGTH, 100, 0, 100) / 100f;
             p.glass = intOf(cr, LoxyKeys.ICON_GLASS, 0, 0, 1) != 0;
-            p.specular = oneOf(str(cr, LoxyKeys.ICON_SPECULAR, SPECULAR_AUTO), SPECULAR_AUTO,
-                    SPECULAR_OFF, SPECULAR_AUTO, SPECULAR_INSIDE, SPECULAR_OUTSIDE);
-            p.hlTop = intOf(cr, LoxyKeys.ICON_HL_TOP, 60, 0, 100) / 100f;
-            p.hlBottom = intOf(cr, LoxyKeys.ICON_HL_BOTTOM, 35, 0, 100) / 100f;
-            p.edgeDef = intOf(cr, LoxyKeys.ICON_EDGE_DEF, 50, 0, 100) / 100f;
-            p.refraction = intOf(cr, LoxyKeys.ICON_REFRACTION, 30, -100, 100) / 100f;
-            p.refrHeight = intOf(cr, LoxyKeys.ICON_REFR_HEIGHT, 40, 0, 100) / 100f;
-            p.dispersion = intOf(cr, LoxyKeys.ICON_DISPERSION, 15, 0, 100) / 100f;
-            p.translucency = intOf(cr, LoxyKeys.ICON_TRANSLUCENCY, 40, 0, 100) / 100f;
-            p.frost = intOf(cr, LoxyKeys.ICON_FROST, 30, 0, 100) / 100f;
-            p.shadow = oneOf(str(cr, LoxyKeys.ICON_SHADOW, SHADOW_NEUTRAL), SHADOW_NEUTRAL,
-                    SHADOW_NONE, SHADOW_NEUTRAL, SHADOW_CHROMATIC);
-            p.shadowAmt = intOf(cr, LoxyKeys.ICON_SHADOW_AMT, 35, 0, 100) / 100f;
             p.depth = intOf(cr, LoxyKeys.ICON_DEPTH, 40, 0, 100) / 100f;
-            p.lightAngle = ((intOf(cr, LoxyKeys.ICON_LIGHT_ANGLE, 90, -720, 720) % 360) + 360)
-                    % 360;
             p.tilt = intOf(cr, LoxyKeys.ICON_TILT, 0, 0, 100) / 100f;
-            p.liquid = intOf(cr, LoxyKeys.GLASS_LIQUID, LIQUID_DEFAULT, 0, 100);
             p.tier = intOf(cr, LoxyKeys.QUALITY_TIER, 0, 0, 3);
             return p;
         }
 
         public boolean isClearMode() {
-            return MODE_CLEAR_LIGHT.equals(mode) || MODE_CLEAR_DARK.equals(mode);
+            return isClear(mode);
         }
 
         public boolean usesGlyph() {
@@ -176,12 +182,12 @@ public final class LoxyGlassShader {
         }
 
         /**
-         * The colour modes (tinted, duo, trio, pixel) are flat plates with a glyph: no layer
-         * shadow, no coat, no rim light ("efekt yok", user decision 10 Nov).
+         * The colour modes (tinted, duo, trio, pixel) are flat plates with a glyph: no coat ("efekt
+         * yok", user decision 10 Nov).
          */
         public boolean flat() {
             return MODE_PIXEL.equals(mode) || MODE_TINTED.equals(mode) || MODE_DUO.equals(mode)
-                    || MODE_TRIO.equals(mode);
+                    || MODE_TRIO.equals(mode) || MODE_TONES.equals(mode);
         }
 
         /** True when the glass coat is drawn (always in the clear modes). */
@@ -194,62 +200,35 @@ public final class LoxyGlassShader {
             return tier >= 2;
         }
 
-        /** System glass intensity multiplier, 1 at the default 70. */
-        public float liquidScale() {
-            return Math.max(0f, Math.min(100, liquid)) / LIQUID_DEFAULT;
-        }
-
+        /**
+         * How far the icon answers the phone being tilted. A flat plate has no light that could
+         * move: counted as tilting, its icons were drawn live and every one of them, name and
+         * all, was drawn again in each frame of an opening app (item 356.8).
+         */
         public float tiltEffective() {
-            return lowTier() ? 0f : tilt;
-        }
-
-        /** Specular placement after "auto" (inside on a light base, outside on dark / glass). */
-        public int placement(boolean darkBase) {
-            if (!coatOn()) {
-                return PLACE_OFF;
-            }
-            switch (specular) {
-                case SPECULAR_OFF: return PLACE_OFF;
-                case SPECULAR_INSIDE: return PLACE_INSIDE;
-                case SPECULAR_OUTSIDE: return PLACE_OUTSIDE;
-                default: return (darkBase || isClearMode()) ? PLACE_OUTSIDE : PLACE_INSIDE;
-            }
-        }
-
-        /** Unit vector towards the light in screen space (y down), 90 = from above. */
-        public float[] lightVector(float extraRadians) {
-            double a = Math.toRadians(lightAngle) + extraRadians;
-            return new float[] {(float) Math.cos(a), (float) -Math.sin(a)};
+            return lowTier() || flat() ? 0f : tilt;
         }
 
         /** Stable text of every value; part of the launcher icon cache key. */
         public String hash() {
-            return String.format(Locale.ROOT,
-                    "%s|g%d|%s|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f|%s|%.2f|%.2f|%d|%.2f|%d|%d",
-                    mode, glass ? 1 : 0, specular, hlTop, hlBottom, edgeDef, refraction,
-                    refrHeight, dispersion, translucency, frost, shadow, shadowAmt, depth,
-                    lightAngle, tilt, liquid, tier);
+            // the filter knows no glass: only its own two values and the line make another icon
+            if (MODE_TONES.equals(mode)) {
+                return String.format(Locale.ROOT, "%s|%.2f|%.2f|%.2f|%s", mode, shade, strength, tilt,
+                        LoxyCam.now().state("cizgi."));
+            }
+            return String.format(Locale.ROOT, "%s|g%d|%.2f|%.2f|%d|%s", mode, glass ? 1 : 0, depth, tilt, tier,
+                    LoxyCam.now().state("cizgi.", "malzeme.", "cam.", "kucuk.", "parca.simge"));
         }
 
         public Params copy() {
             Params p = new Params();
             p.mode = mode;
+            p.light = light;
+            p.shade = shade;
+            p.strength = strength;
             p.glass = glass;
-            p.specular = specular;
-            p.hlTop = hlTop;
-            p.hlBottom = hlBottom;
-            p.edgeDef = edgeDef;
-            p.refraction = refraction;
-            p.refrHeight = refrHeight;
-            p.dispersion = dispersion;
-            p.translucency = translucency;
-            p.frost = frost;
-            p.shadow = shadow;
-            p.shadowAmt = shadowAmt;
             p.depth = depth;
-            p.lightAngle = lightAngle;
             p.tilt = tilt;
-            p.liquid = liquid;
             p.tier = tier;
             return p;
         }
@@ -291,17 +270,6 @@ public final class LoxyGlassShader {
 
     // ------------------------------------------------------------------ geometry helpers
 
-    /** Width (content px) of the refracting bevel along the shape edge (loxy_icon_refr_height). */
-    public static float bevelWidth(Params p, float size) {
-        return (0.03f + 0.27f * p.refrHeight) * size;
-    }
-
-    /** Shadow offset (content px) of the foreground layer: away from the light, grows with depth. */
-    public static float[] shadowOffset(Params p, float size, float[] light) {
-        float dist = (0.008f + 0.045f * p.depth) * size;
-        return new float[] {-light[0] * dist, -light[1] * dist};
-    }
-
     /** Scale of the foreground layer over the background (layer separation, loxy_icon_depth). */
     public static float foregroundScale(Params p) {
         return 1f + 0.045f * p.depth;
@@ -311,11 +279,10 @@ public final class LoxyGlassShader {
 
     /**
      * AGSL source. Coordinates are content space (the icon shape fills [0, uSize]). Children:
-     * uBg background layer, uFg foreground layer / coloured glyph, uShadowMask blurred
-     * foreground silhouette (alpha), uBackdrop blurred wallpaper (clear modes), uSdf distance
-     * field texture (generic shapes). All colours are premultiplied.
+     * uBg background layer, uFg foreground layer / coloured glyph, uBackdrop blurred wallpaper
+     * (clear modes), uSdf distance field texture (generic shapes). All colours are premultiplied.
      */
-    public static final String AGSL = ""
+    public static final String AGSL = LoxyGlassCode.COMMON
             + "uniform float2 uSize;\n"
             + "uniform float uPx;\n"
             // x kind, y squircle n / corner ratio, z sdf texture scale, w sdf range
@@ -323,21 +290,16 @@ public final class LoxyGlassShader {
             // x use backdrop, y tint amount, z foreground alpha, w unused
             + "uniform float4 uPlate;\n"
             + "uniform float4 uTint;\n"
-            // xy unit vector towards the light, z top light, w bottom light
-            + "uniform float4 uLight;\n"
-            // x edge definition, y placement (0 off, 1 inside, 2 outside), z bevel px, w coat
-            + "uniform float4 uEdge;\n"
-            // x refraction (-1..1), y unused, z dispersion, w unused
-            + "uniform float4 uRefr;\n"
-            // x on, y amount, zw offset px
-            + "uniform float4 uShadow;\n"
-            + "uniform float4 uShadowColor;\n"
+            // the edge's hairline (LoxyLine.CODE): width in output pixels, where it is lit, where it is not, its fall
+            + "uniform float4 uLine;\n"
+            // the coat's lens, as the glass has it: its rim and how far it bends (output pixels, 0 = no coat), its angle
+            + "uniform float4 uLens;\n"
+            + "uniform float uSplit;\n"
             // xy foreground offset px, z foreground scale, w unused
             + "uniform float4 uFgXform;\n"
             + "uniform shader uSdf;\n"
             + "uniform shader uBg;\n"
             + "uniform shader uFg;\n"
-            + "uniform shader uShadowMask;\n"
             + "uniform shader uBackdrop;\n"
             + "\n"
             + "float sdRoundBox(float2 q, float a, float r) {\n"
@@ -393,10 +355,6 @@ public final class LoxyGlassShader {
             + "    } else {\n"
             + "        base = float4(uBg.eval(q));\n"
             + "    }\n"
-            + "    if (uShadow.x > 0.5) {\n"
-            + "        float sa = float(uShadowMask.eval(q - uShadow.zw).a) * uShadow.y;\n"
-            + "        base.rgb = mix(base.rgb, uShadowColor.rgb * base.a, sa);\n"
-            + "    }\n"
             + "    float2 c = uSize * 0.5;\n"
             + "    float2 fq = (q - c - uFgXform.xy) / uFgXform.z + c;\n"
             + "    float4 f = float4(uFg.eval(fq)) * uPlate.z;\n"
@@ -407,47 +365,22 @@ public final class LoxyGlassShader {
             + "    float3 s = shapeSdf(p);\n"
             + "    float d = s.x;\n"
             + "    float2 n = s.yz;\n"
-            + "    float coat = uEdge.w;\n"
-            + "    float placement = uEdge.y * coat;\n"
-            + "    float bw = mix(0.10, 0.018, uEdge.x) * uSize.x;\n"
             + "    float cov = clamp(0.5 - d / uPx, 0.0, 1.0);\n"
-            + "    float reach = placement > 1.5 ? bw * 1.4 : 0.0;\n"
-            + "    if (cov <= 0.0 && d > reach) {\n"
+            + "    if (cov <= 0.0) {\n"
             + "        return half4(0.0);\n"
             + "    }\n"
-            + "    float4 col = float4(0.0);\n"
-            + "    if (cov > 0.0) {\n"
-            + "        float w = max(uEdge.z, 1.0);\n"
-            + "        float t = clamp(max(-d, 0.0) / w, 0.0, 1.0);\n"
-            + "        float slope = (1.0 - t) * coat;\n"
-            // Refraction: the bevel bends the layers towards the centre near the edge.
-            + "        float2 off = -n * (uRefr.x * slope * slope * w * 0.85);\n"
-            + "        float dpx = uRefr.z * slope * w * 0.22;\n"
-            + "        float4 cg = layer(p + off);\n"
-            + "        if (dpx > 0.05) {\n"
-            + "            float4 cr = layer(p + off - n * dpx);\n"
-            + "            float4 cb = layer(p + off + n * dpx);\n"
-            + "            col = float4(cr.r, cg.g, cb.b, cg.a);\n"
-            + "        } else {\n"
-            + "            col = cg;\n"
-            + "        }\n"
+            + "    float move = uLens.x > 0.0\n"
+            + "            ? bending(clamp(1.0 + d / (uLens.x * uPx), 0.0, 1.0), uLens.zw) * uLens.y * uPx : 0.0;\n"
+            + "    float2 off = -n * move;\n"
+            + "    float4 col = layer(p + off);\n"
+            + "    float2 sp = n * move * 0.2 * uSplit;\n"
+            + "    if (move * uSplit > 0.2 * uPx) {\n"
+            + "        col.r = layer(p + off - sp).r;\n"
+            + "        col.b = layer(p + off + sp).b;\n"
             + "    }\n"
-            + "    float h = 0.0;\n"
-            + "    if (placement > 0.5) {\n"
-            + "        float facing = dot(n, uLight.xy);\n"
-            + "        float ex = mix(1.2, 5.0, uEdge.x);\n"
-            + "        float lit = pow(max(facing, 0.0), ex) * uLight.z\n"
-            + "                + pow(max(-facing, 0.0), ex) * uLight.w;\n"
-            + "        float x = placement < 1.5 ? (-d - bw * 1.1) / (bw * 0.7)\n"
-            + "                : (d + bw * 0.25) / (bw * 0.55);\n"
-            + "        h = clamp(lit * exp(-x * x), 0.0, 1.0);\n"
-            + "    }\n"
-            + "    col.rgb = col.rgb + h * (1.0 - col.rgb);\n"
-            + "    col.a = col.a + h * (1.0 - col.a);\n"
-            + "    float4 outc = col * cov;\n"
-            + "    float halo = (1.0 - cov) * h * 0.85;\n"
-            + "    outc = outc + float4(halo, halo, halo, halo);\n"
-            + "    return half4(outc);\n"
+            + "    float band = clamp(uLine.x + d / uPx + 0.5, 0.0, 1.0);\n"
+            + "    float4 h = float4(hairline(n, uLine.y, uLine.z, uLine.w)) * band;\n"
+            + "    return half4((h + col * (1.0 - h.a)) * cov);\n"
             + "}\n";
 
     /**
@@ -457,22 +390,20 @@ public final class LoxyGlassShader {
     @TargetApi(Build.VERSION_CODES.TIRAMISU)
     public static final class Program {
         private final RuntimeShader mShader;
+        private float mPx = 1f;
 
         public Program() {
             mShader = new RuntimeShader(AGSL);
             mShader.setInputShader("uSdf", EMPTY);
             mShader.setInputShader("uBg", EMPTY);
             mShader.setInputShader("uFg", EMPTY);
-            mShader.setInputShader("uShadowMask", EMPTY);
             mShader.setInputShader("uBackdrop", EMPTY);
             mShader.setFloatUniform("uTint", 0f, 0f, 0f, 1f);
-            mShader.setFloatUniform("uShadowColor", 0f, 0f, 0f, 1f);
             mShader.setFloatUniform("uFgXform", 0f, 0f, 1f, 0f);
-            mShader.setFloatUniform("uShadow", 0f, 0f, 0f, 0f);
             mShader.setFloatUniform("uPlate", 0f, 0f, 1f, 0f);
-            mShader.setFloatUniform("uRefr", 0f, 0f, 0f, 0f);
-            mShader.setFloatUniform("uEdge", 0.5f, 0f, 1f, 0f);
-            mShader.setFloatUniform("uLight", 0f, -1f, 0f, 0f);
+            mShader.setFloatUniform("uLens", 0f, 0f, 0f, 1f);
+            mShader.setFloatUniform("uSplit", 0f);
+            mShader.setFloatUniform("uLine", 0f, 0f, 0f, 1f);
             mShader.setFloatUniform("uShape", SHAPE_SQUIRCLE, SQUIRCLE_N, 1f, 1f);
             mShader.setFloatUniform("uSize", 1f, 1f);
             mShader.setFloatUniform("uPx", 1f);
@@ -487,8 +418,9 @@ public final class LoxyGlassShader {
          * @param pxSize one output pixel in content units (anti aliasing width)
          */
         public void setSize(float size, float pxSize) {
+            mPx = Math.max(0.05f, pxSize);
             mShader.setFloatUniform("uSize", size, size);
-            mShader.setFloatUniform("uPx", Math.max(0.05f, pxSize));
+            mShader.setFloatUniform("uPx", mPx);
         }
 
         /** Analytic shape: {@link #SHAPE_SQUIRCLE} (param = n), circle, rounded square (ratio). */
@@ -506,10 +438,9 @@ public final class LoxyGlassShader {
             mShader.setInputShader("uSdf", sdf);
         }
 
-        public void setLayers(Shader bg, Shader fg, Shader shadowMask) {
+        public void setLayers(Shader bg, Shader fg) {
             mShader.setInputShader("uBg", bg != null ? bg : EMPTY);
             mShader.setInputShader("uFg", fg != null ? fg : EMPTY);
-            mShader.setInputShader("uShadowMask", shadowMask != null ? shadowMask : EMPTY);
         }
 
         /** Clear modes: the plate is the backdrop mixed with {@code tint} by {@code amount}. */
@@ -526,35 +457,26 @@ public final class LoxyGlassShader {
         }
 
         /**
-         * Glass coat and layer shadow from {@code p}.
+         * Glass coat and edge, after {@link #setSize}.
          *
          * @param size content size
-         * @param darkBase whether the base under the glass is dark (auto specular)
-         * @param shadowColor colour of the layer shadow (chromatic: the foreground average)
-         * @param lightShimmer extra light rotation (radians) from the tilt
-         * @param fgDx foreground parallax offset x (content px), on top of the depth offset
+         * @param ground the colour of the plate at its edge ({@link LoxyIconPlate#rim})
+         * @param unit output pixels of one dp
+         * @param fgDx foreground parallax offset x (content px)
          * @param fgDy foreground parallax offset y (content px)
          */
-        public void setGlass(Params p, float size, boolean darkBase, int shadowColor,
-                float lightShimmer, float fgDx, float fgDy) {
-            float m = p.liquidScale();
-            boolean low = p.lowTier();
-            float[] light = p.lightVector(lightShimmer);
-            int placement = p.placement(darkBase);
-            mShader.setFloatUniform("uLight", light[0], light[1],
-                    clamp01(p.hlTop * m), clamp01(p.hlBottom * m));
-            mShader.setFloatUniform("uEdge", clamp01(p.edgeDef), placement,
-                    bevelWidth(p, size), p.coatOn() ? 1f : 0f);
-            float refr = low ? 0f : Math.max(-1f, Math.min(1f, p.refraction * m));
-            float disp = low ? 0f : clamp01(p.dispersion * m);
-            mShader.setFloatUniform("uRefr", refr, 0f, disp, 0f);
-            boolean shadowOn = !SHADOW_NONE.equals(p.shadow) && p.shadowAmt > 0f;
-            float[] off = shadowOffset(p, size, light);
-            mShader.setFloatUniform("uShadow", shadowOn ? 1f : 0f,
-                    clamp01(p.shadowAmt * 0.9f), off[0] + fgDx, off[1] + fgDy);
-            int sc = SHADOW_CHROMATIC.equals(p.shadow) ? shadowColor : Color.BLACK;
-            mShader.setFloatUniform("uShadowColor", Color.red(sc) / 255f,
-                    Color.green(sc) / 255f, Color.blue(sc) / 255f, 1f);
+        public void setGlass(Params p, float size, int ground, float unit, float fgDx, float fgDy) {
+            float[] line = LoxyEdge.numbers(ground, unit);
+            mShader.setFloatUniform("uLine", line[0], line[1], line[2], line[3]);
+            if (p.coatOn() && !p.lowTier()) {
+                LoxyCam.Look l = LoxyCam.now().glass(COAT, LoxyCam.CLEAR).box(size / 2f / mPx, unit, false,
+                        LoxyCam.GROUND_NONE, 0, LoxyGlassHue.NEUTRAL);
+                mShader.setFloatUniform("uLens", l.rim, l.bend, l.sin, l.cot);
+                mShader.setFloatUniform("uSplit", l.split);
+            } else {
+                mShader.setFloatUniform("uLens", 0f, 0f, 0f, 1f);
+                mShader.setFloatUniform("uSplit", 0f);
+            }
             mShader.setFloatUniform("uFgXform", fgDx, fgDy, foregroundScale(p), 0f);
         }
     }
@@ -638,7 +560,7 @@ public final class LoxyGlassShader {
     }
 
     /** Felzenszwalb-Huttenlocher squared distance transform, rows then columns. */
-    private static void edt2d(float[] grid, int n) {
+    static void edt2d(float[] grid, int n) {
         float[] f = new float[n];
         float[] d = new float[n];
         int[] v = new int[n];
@@ -686,11 +608,6 @@ public final class LoxyGlassShader {
     }
 
     // ------------------------------------------------------------------ Kawase blur (CPU)
-
-    /** Dual Kawase iterations for loxy_icon_frost (0..1): 1 .. 5. */
-    public static int kawaseIterations(float frost) {
-        return 1 + Math.round(clamp01(frost) * 4f);
-    }
 
     /**
      * Dual-pass Kawase blur (dual filtering: down-sampling passes with a 5 tap kernel, then
@@ -807,55 +724,6 @@ public final class LoxyGlassShader {
             }
         }
         return dst;
-    }
-
-    // ------------------------------------------------------------------ Canvas fallback
-
-    private static final Paint sRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-    /**
-     * Canvas fallback of the glass coat (no RuntimeShader or quality tier 2+): the top and the
-     * bottom edge light as gradient strokes along the shape, placed inside or on the rim like
-     * the shader. No refraction, dispersion or tilt. Draw it over the already drawn layers.
-     *
-     * @param shape the icon shape in content space [0, size]
-     */
-    public static void drawRimFallback(Canvas canvas, Path shape, float size, Params p,
-            boolean darkBase) {
-        int placement = p.placement(darkBase);
-        if (placement == PLACE_OFF) {
-            return;
-        }
-        float m = p.liquidScale();
-        float top = clamp01(p.hlTop * m);
-        float bottom = clamp01(p.hlBottom * m);
-        if (top <= 0f && bottom <= 0f) {
-            return;
-        }
-        float[] light = p.lightVector(0f);
-        float c = size / 2f;
-        // Gradient across the shape along the light direction: lit edge -> unlit edge.
-        float x0 = c + light[0] * c;
-        float y0 = c + light[1] * c;
-        float x1 = c - light[0] * c;
-        float y1 = c - light[1] * c;
-        int topColor = Color.argb(Math.round(255 * top), 255, 255, 255);
-        int bottomColor = Color.argb(Math.round(255 * bottom * 0.8f), 255, 255, 255);
-        sRimPaint.setStyle(Paint.Style.STROKE);
-        sRimPaint.setShader(new LinearGradient(x0, y0, x1, y1,
-                new int[] {topColor, Color.TRANSPARENT, Color.TRANSPARENT, bottomColor},
-                new float[] {0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
-        float band = (0.06f - 0.045f * clamp01(p.edgeDef)) * size;
-        int save = canvas.save();
-        if (placement == PLACE_INSIDE) {
-            canvas.clipPath(shape);
-            sRimPaint.setStrokeWidth(band * 2f);
-        } else {
-            sRimPaint.setStrokeWidth(Math.max(1f, band * 0.9f));
-        }
-        canvas.drawPath(shape, sRimPaint);
-        canvas.restoreToCount(save);
-        sRimPaint.setShader(null);
     }
 
     private static float clamp01(float v) {

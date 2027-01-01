@@ -49,8 +49,6 @@ public class LoxyApp extends Application {
         Handler main = new Handler(Looper.getMainLooper());
         main.post(() -> {
             try {
-                // Keep original AOSP starting flow without custom freeze overlay
-                // new StartupOverlay(this, main).start();
                 new IslandController(this, main).start();
             } catch (Throwable e) {
                 Log.e(TAG, "Loxy UI services failed to start", e);
@@ -68,7 +66,7 @@ public class LoxyApp extends Application {
                 Log.e(TAG, "Back tap failed to start", e);
             }
             try {
-                // Lift to wake and double tap to wake (loxy_lift_to_wake, loxy_double_tap_wake).
+                // Lift to wake and double tap to wake (the system's own switches).
                 new WakeGestureController(this, main).start();
             } catch (Throwable e) {
                 Log.e(TAG, "Wake gestures failed to start", e);
@@ -92,6 +90,16 @@ public class LoxyApp extends Application {
         } catch (Throwable e) {
             Log.e(TAG, "Activity log failed to start", e);
         }
+        // Loxy Secure: root is taken back from an app that is removed (item 291).
+        mWorker.post(() -> new RootGrants(this, mWorker).start());
+        // ... and a phone that stays locked for long restarts (item 290).
+        mWorker.post(() -> new LockRestart(this, mWorker).start());
+        try {
+            // What the small pieces of the lock screen and the AOD say (item 399).
+            new LockFactsKeeper(this).start();
+        } catch (Throwable e) {
+            Log.e(TAG, "The lock screen's pieces stay empty", e);
+        }
         mWorker.post(() -> {
             // Live capsule activities (timers, navigation, screen recording).
             LiveActivityListener.ensureGranted(this);
@@ -113,6 +121,8 @@ public class LoxyApp extends Application {
                 new SoundThemeController(this, mWorker).start();
                 // Akıllı AOD: pocket screen off, AOD only in the hours the user looks at it.
                 new SmartAodController(this, mWorker).start();
+                // The one file all glass is made from (item 421), with the older glass settings brought into it.
+                new GlassFileKeeper(this, mWorker).start();
                 // Icon shape and font overlays (SystemUI skips them when the colours match).
                 new ThemeOverlayEnforcer(this, mWorker).start();
                 // Home screen version: Loxy or the 16 Dec Launcher3 backup (item 272).

@@ -1,0 +1,12 @@
+# Item 411.3: R8's rules for the Loxy apps. Only the libraries they carry shrink (Compose, Material, CameraX: 20 MB of each app
+# was code nobody calls); every class of ours stays as it is written.
+
+-keep class com.loxy.** { *; }
+
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
+
+# TensorFlow Lite's native half looks its Java half up by name.
+-keep class org.tensorflow.lite.** { *; }
+
+# CameraX finds its set-up through the manifest's words.
+-keep class androidx.camera.camera2.Camera2Config$DefaultProvider { *; }

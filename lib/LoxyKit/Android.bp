@@ -1,0 +1,25 @@
+// Loxy OS: the parts every one of Loxy's own Compose apps is built from (items 348.8, 349.2): card, row, round button,
+// the capsule to write in, the system's button and switch. One place, so that no app draws its own.
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+android_library {
+    name: "LoxyKit",
+    manifest: "AndroidManifest.xml",
+    srcs: ["src/**/*.kt"],
+    platform_apis: true,
+    static_libs: [
+        "LoxyCommon",
+        "LoxyParca",
+        "androidx.core_core-ktx",
+        "androidx.compose.animation_animation",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "kotlin-stdlib",
+    ],
+    kotlincflags: ["-Xjvm-default=all"],
+}

@@ -146,7 +146,7 @@ public class ParallaxWallpaperService extends WallpaperService {
         }
 
         private SharedPreferences prefs() {
-            return GalleryActivity.Prefs.get(ParallaxWallpaperService.this);
+            return Wallpapers.prefs(ParallaxWallpaperService.this);
         }
 
         @Override

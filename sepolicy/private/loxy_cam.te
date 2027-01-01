@@ -1,0 +1,10 @@
+# The one file all glass is made from (item 421), as the user wants it: /data/misc/loxy/cam.conf. Nothing in it is private.
+type loxy_cam_data_file, file_type, data_file_type, core_data_file_type;
+
+# Loxy UI and LoxyServices write it.
+allow system_app loxy_cam_data_file:dir create_dir_perms;
+allow system_app loxy_cam_data_file:file create_file_perms;
+
+# Whatever draws glass reads it: every app, the system's own windows, and what starts an app.
+allow { appdomain system_server zygote } loxy_cam_data_file:dir r_dir_perms;
+allow { appdomain system_server zygote } loxy_cam_data_file:file r_file_perms;

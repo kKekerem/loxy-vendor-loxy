@@ -2,25 +2,26 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-// Loxy Kamera: the system camera (photo / video) on CameraX, UI in Compose Material 3.
-// Replaces AOSP Camera2; also the lock screen camera (STILL_IMAGE_CAMERA_SECURE).
+// Loxy Kamera: the system camera (photo / video) on CameraX, its controls are the system's own (item 333).
+// Replaces AOSP Camera2; also the lock screen camera (STILL_IMAGE_CAMERA_SECURE) and the one other apps ask
+// for a picture or a video.
 android_app {
     name: "LoxyCamera",
+    defaults: ["loxy_shrunk_app_defaults"],
     srcs: ["src/**/*.kt"],
     resource_dirs: ["res"],
     static_libs: [
         "LoxyCommon",
+        "LoxyParca",
         "androidx.camera_camera-core",
         "androidx.camera_camera-camera2",
         "androidx.camera_camera-lifecycle",
         "androidx.camera_camera-video",
         "androidx.camera_camera-compose",
         "androidx.activity_activity-compose",
-        "androidx.compose.material3_material3",
         // Listed directly: Soong turns on the Compose compiler plugin only for modules that
         // have the runtime in their own static_libs.
         "androidx.compose.runtime_runtime",
-        "androidx.compose.material_material-icons-extended",
         "androidx.compose.ui_ui",
         "androidx.compose.foundation_foundation",
         "androidx.lifecycle_lifecycle-runtime-compose",
@@ -31,7 +32,4 @@ android_app {
     privileged: true,
     product_specific: true,
     overrides: ["Camera2"],
-    optimize: {
-        enabled: false,
-    },
 }

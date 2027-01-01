@@ -63,7 +63,7 @@ final class ParallaxLayers {
 
     /** The picture name a Loxy source shows in this theme (pairs have _dark / _light files). */
     static String loxyVariant(String name, boolean dark) {
-        for (String pair : GalleryActivity.PAIRS) {
+        for (String pair : Wallpapers.PAIRS) {
             if (pair.equals(name)) return name + (dark ? "_dark" : "_light");
         }
         return name;
@@ -86,7 +86,7 @@ final class ParallaxLayers {
                 String name = source != null && source.startsWith(LOXY)
                         ? source.substring(LOXY.length()) : DEFAULT_SOURCE.substring(LOXY.length());
                 String variant = loxyVariant(name, dark);
-                File f = GalleryActivity.resolveFile(variant);
+                File f = Wallpapers.file(variant);
                 picture = decodeFile(f, minW, minH);
                 File depth = new File(DEPTH_DIR + "loxy_depth_" + variant);
                 if (picture != null && depth.canRead()) {

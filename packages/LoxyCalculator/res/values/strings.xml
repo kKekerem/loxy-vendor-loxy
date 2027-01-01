@@ -1,7 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 Loxy OS
+  SPDX-License-Identifier: Apache-2.0
+-->
 <resources>
     <string name="app_name">Hesap Makinesi</string>
-    <string name="error">Hata</string>
-    <string name="clear">Temizle</string>
-    <string name="delete">Sil</string>
+    <string name="tanimsiz">Tanımsız</string>
+    <string name="kopyala">Kopyala</string>
+    <string name="yapistir">Yapıştır</string>
+    <string name="kapat">Kapat</string>
+    <string name="vazgec">Vazgeç</string>
+
+    <!-- History -->
+    <string name="gecmis">Geçmiş</string>
+    <string name="gecmisi_sil">Geçmişi sil</string>
+    <string name="gecmisi_sil_soru">Bütün geçmiş silinsin mi?</string>
+    <string name="gecmis_bos">Henüz işlem yok</string>
+    <string name="gecmis_bos_aciklama">Bulduğun sonuçlar burada durur.</string>
+    <string name="bugun">Bugün</string>
+    <string name="dun">Dün</string>
+
+    <!-- Keys; the short ones are printed on the key, the others are read by the screen reader -->
+    <string name="temizle">Temizle</string>
+    <string name="sil">Sil</string>
+    <string name="ayrac">Ayraç</string>
+    <string name="yuzde">Yüzde</string>
+    <string name="arti">Artı</string>
+    <string name="eksi">Eksi</string>
+    <string name="carpi">Çarpı</string>
+    <string name="bolu">Bölü</string>
+    <string name="esittir">Eşittir</string>
+    <string name="virgul">Virgül</string>
+    <string name="sinus">Sinüs</string>
+    <string name="kosinus">Kosinüs</string>
+    <string name="tanjant">Tanjant</string>
+    <string name="dogal_log">Doğal logaritma</string>
+    <string name="log">Logaritma</string>
+    <string name="karekok">Karekök</string>
+    <string name="kare">Karesi</string>
+    <string name="us">Üssü</string>
+    <string name="on_ussu">Onun kuvveti</string>
+    <string name="e_ussu">e üssü</string>
+    <string name="tersi">Bire bölümü</string>
+    <string name="pi">Pi sayısı</string>
+    <string name="e_sayisi">e sayısı</string>
+    <string name="faktoriyel">Faktöriyel</string>
+    <string name="derece">Açılar derece</string>
+    <string name="radyan">Açılar radyan</string>
+    <string name="derece_kisa">Der</string>
+    <string name="radyan_kisa">Rad</string>
 </resources>

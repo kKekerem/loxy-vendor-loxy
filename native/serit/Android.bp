@@ -1,0 +1,20 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Item 406.6: the capsule, the words and the percentage under the crystal. The update screen (native/kurtarma) and the boot
+// animation (frameworks/base/cmds/bootanimation) both draw with it.
+cc_library_static {
+    name: "libloxy_serit",
+    recovery_available: true,
+    host_supported: true,
+    srcs: ["loxy_serit.cpp"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2",
+    ],
+    shared_libs: ["libz"],
+    export_include_dirs: ["."],
+}

@@ -31,6 +31,8 @@ import com.loxy.shortcuts.contract.ShortcutsContract;
 
 import org.json.JSONObject;
 
+import com.loxy.common.LoxyThemes;
+
 /**
  * Executes one shortcut step against the real system services (the system uid holds every
  * permission these calls need). {@link #execute} returns how long the run waits before the next
@@ -89,7 +91,7 @@ final class ShortcutSteps {
                 openUrl(step.optString(ShortcutsContract.K_URL));
                 return 0;
             case ShortcutsContract.STEP_THEME:
-                if (!SavedThemes.applyByName(mResolver, step.optString(ShortcutsContract.K_NAME))) {
+                if (!LoxyThemes.applyByName(mResolver, step.optString(ShortcutsContract.K_NAME))) {
                     Log.w(TAG, "Saved theme not found: " + step.optString(ShortcutsContract.K_NAME));
                 }
                 return 0;

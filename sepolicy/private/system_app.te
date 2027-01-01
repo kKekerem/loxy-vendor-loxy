@@ -7,3 +7,12 @@ allow system_app bootanim_data_file:file create_file_perms;
 # Loxy 2D face unlock (LoxyServices, system_app): the front camera for enrollment and for the
 # trust agent on the lock screen.
 allow system_app cameraserver_service:service_manager find;
+
+# Software updates (LoxyServices, item 406): downloads the system package to /data/loxy_ota and, after the restart, reads
+# what recovery wrote about the installation.
+allow system_app ota_package_file:dir create_dir_perms;
+allow system_app ota_package_file:file create_file_perms;
+allow system_app cache_file:dir r_dir_perms;
+allow system_app cache_recovery_file:dir rw_dir_perms;
+allow system_app cache_recovery_file:file create_file_perms;
+allow system_app recovery_service:service_manager find;

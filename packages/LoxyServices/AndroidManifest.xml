@@ -36,6 +36,9 @@
     <uses-permission android:name="android.permission.SET_WALLPAPER_DIM_AMOUNT" />
     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Item 399: the event and the step piece of the lock screen; read only while one of them is on it. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -70,6 +73,8 @@
     <uses-permission android:name="android.permission.MANAGE_ACTIVITY_TASKS" />
     <uses-permission android:name="android.permission.UPDATE_DEVICE_STATS" />
     <uses-permission android:name="android.permission.NETWORK_SETTINGS" />
+    <!-- Item 389: internet sharing on the island, with its end button. -->
+    <uses-permission android:name="android.permission.TETHER_PRIVILEGED" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- 2D face unlock (face/): the front camera, and being a trust agent. -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -79,9 +84,13 @@
     <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REBOOT" />
     <uses-permission android:name="android.permission.RECOVERY" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- plain http is asked only of a computer in the user's own network (GuncellemeSunucusu.duzelt); what comes from it is
+         taken only with Loxy's signature -->
     <application
         android:name=".LoxyApp"
+        android:usesCleartextTraffic="true"
         android:label="@string/app_name"
         android:persistent="true"
         android:directBootAware="true"
@@ -144,6 +153,15 @@
             android:readPermission="com.loxy.permission.LAYOUT"
             android:writePermission="com.loxy.permission.LAYOUT" />
 
+        <!-- Item 399: what the small pieces of the lock screen and the AOD say (weather, steps, the next event ...). -->
+        <provider
+            android:name=".FactsProvider"
+            android:authorities="com.loxy.services.facts"
+            android:exported="true"
+            android:directBootAware="true"
+            android:readPermission="com.loxy.permission.LAYOUT"
+            android:writePermission="com.loxy.permission.LAYOUT" />
+
         <provider
             android:name=".ActivityLogProvider"
             android:authorities="com.loxy.services.log"
@@ -201,17 +219,37 @@
                 android:name="android.service.trust.trustagent"
                 android:resource="@xml/face_trust_agent" />
         </service>
-        <!-- Settings → Sistem → Sistem güncellemesi (tek yer: sistem, özellik, uygulama güncellemeleri) -->
+        <!-- Settings → Yazılım güncellemesi (tek yer: sistem, özellik, uygulama güncellemeleri) -->
         <activity
             android:name=".guncelleme.GuncellemeEkrani"
             android:exported="true"
             android:label="@string/guncelleme_baslik"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.LoxyPage">
             <intent-filter android:priority="1">
                 <action android:name="android.settings.SYSTEM_UPDATE_SETTINGS" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".guncelleme.GuncellemeAkisi"
+            android:exported="false"
+            android:label="@string/guncelleme_indir_kur"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.LoxyPage" />
+        <activity
+            android:name=".guncelleme.GuncellemeUygulamalari"
+            android:exported="false"
+            android:label="@string/guncelleme_uygulamalar"
+            android:theme="@style/Theme.LoxyPage" />
+        <activity
+            android:name=".guncelleme.GuncellemeAltEkrani"
+            android:exported="false"
+            android:label="@string/guncelleme_baslik"
+            android:theme="@style/Theme.LoxyPage" />
+        <receiver
+            android:name=".guncelleme.GuncellemeSaati"
+            android:exported="false" />
         <service
             android:name=".guncelleme.GuncellemeIsi"
             android:exported="false"

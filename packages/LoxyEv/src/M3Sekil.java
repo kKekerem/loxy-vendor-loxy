@@ -47,7 +47,7 @@ public final class M3Sekil {
                 LoxySquircle.addRect(p, r, Math.min(w, h) * 0.22f, LoxySquircle.N_CARD);
                 return;
             case KAPSUL:
-                p.addRoundRect(r, Math.min(w, h) / 2f, Math.min(w, h) / 2f, Path.Direction.CW);
+                p.addRoundRect(r, Math.min(w, h) / 2f, Math.min(w, h) / 2f, Path.Direction.CW); // parca: seçilen simge şekli
                 return;
             case OVAL:
                 p.addOval(r, Path.Direction.CW);

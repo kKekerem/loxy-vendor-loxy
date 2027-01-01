@@ -1,0 +1,5 @@
+Delta Icons 2.20.0 (FOSS build), the default Loxy OS icon pack.
+Source: https://github.com/Delta-Icons/android/releases/download/v2.20.0/delta-foss-v2.20.0.apk
+SHA-256: d068ff4876ef9c5ee789d2c3ca7b79756e9c73cf9e1b9e66b44e2c8c1eb776a7 (matches the GitHub release digest)
+License: app code GPL-3.0, icons CC BY-SA 4.0 (see the upstream repository).
+Kept with its own signature. Launcher3 hides icon packs from the app drawer.

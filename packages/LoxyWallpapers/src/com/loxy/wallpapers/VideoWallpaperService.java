@@ -22,8 +22,8 @@ public class VideoWallpaperService extends WallpaperService {
         @Override
         public void onSurfaceCreated(SurfaceHolder holder) {
             super.onSurfaceCreated(holder);
-            String uri = GalleryActivity.Prefs.get(VideoWallpaperService.this)
-                    .getString(GalleryActivity.Prefs.VIDEO, null);
+            String uri = Wallpapers.prefs(VideoWallpaperService.this)
+                    .getString(Wallpapers.VIDEO, null);
             if (uri == null) return;
             try {
                 mPlayer = new MediaPlayer();

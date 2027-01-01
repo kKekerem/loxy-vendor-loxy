@@ -4,15 +4,16 @@
  */
 package com.loxy.services.guncelleme;
 
-import android.os.SystemProperties;
 import android.util.Base64;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
-import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
@@ -29,16 +30,18 @@ import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManagerFactory;
 
 /**
- * The Loxy update server (one place for system, feature and app updates): its address, its TLS certificate (the ONLY
- * trust anchor for these connections: a self-signed certificate pinned here, no certificate authority involved) and
- * the public half of the update signing key. The signing key itself never leaves the build machine; the server only
- * holds files, so a compromised server cannot hand out anything a device would accept.
+ * Where updates come from (one place for system, feature and app updates). Loxy's own server is the default: its address,
+ * its TLS certificate (the ONLY trust anchor for that address: a self-signed certificate pinned here, no certificate
+ * authority involved) and the public half of the update signing key. The user can choose another server (item 373). It is
+ * only another place the same files lie in: whatever a server hands out is taken only with Loxy's signature, and the
+ * signing key never leaves the build machine. So a foreign or a compromised server cannot install anything. Another
+ * server is asked over https with the certificates the system trusts; only one in the user's own network may be plain http.
  */
 final class GuncellemeSunucusu {
 
     private GuncellemeSunucusu() {}
 
-    static final String VARSAYILAN_ADRES = "https://92.6.19.125";
+    static final String VARSAYILAN_ADRES = "https://sunucu.invalid";
     static final String KANAL = "kararli";
 
     /** The server's TLS certificate (EC P-256, valid until 2046). */
@@ -58,11 +61,31 @@ final class GuncellemeSunucusu {
     private static final String IMZA_ANAHTARI =
             "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE0aVL6TusF0T7NoDqkBLjdXKkwL1yuHD1ohlB/BEYwhc3mQR4oJBcOTIUvv/sXRLsD4qdDJAVypb/w5xGPo0CIg==";
 
-    /** The address; persist.loxy.guncelleme.adres overrides it (a test server), https only. */
-    static String adres() {
-        String a = SystemProperties.get("persist.loxy.guncelleme.adres", "");
-        if (a.isEmpty() || !a.startsWith("https://")) a = VARSAYILAN_ADRES;
-        return a.endsWith("/") ? a.substring(0, a.length() - 1) : a;
+    /** [yazilan] as an address that can be asked ("https://ad[:kapi]"), null when it is none. */
+    static String duzelt(String yazilan) {
+        String a = yazilan.trim();
+        if (a.isEmpty()) return null;
+        if (!a.contains("://")) a = (evAgi(a.split("[:/]", 2)[0]) ? "http://" : "https://") + a;
+        while (a.endsWith("/")) a = a.substring(0, a.length() - 1);
+        URI u;
+        try {
+            u = new URI(a);
+        } catch (URISyntaxException e) {
+            return null;
+        }
+        String ad = u.getHost();
+        if (ad == null || ad.isEmpty() || u.getUserInfo() != null || u.getQuery() != null || u.getFragment() != null) return null;
+        if ("https".equals(u.getScheme()) || ("http".equals(u.getScheme()) && evAgi(ad))) return a;
+        return null;
+    }
+
+    /** Whether [ad] is an address inside a home network (RFC 1918): a computer of the user's own, never the open internet. */
+    private static boolean evAgi(String ad) {
+        if (!ad.matches("\\d{1,3}(\\.\\d{1,3}){3}")) return false;
+        String[] p = ad.split("\\.");
+        int a = Integer.parseInt(p[0]);
+        int b = Integer.parseInt(p[1]);
+        return a == 10 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168);
     }
 
     private static SSLSocketFactory sFabrika;
@@ -85,15 +108,15 @@ final class GuncellemeSunucusu {
     }
 
     /**
-     * A connection to [yol] under the server (from byte [baslangic] on, to resume a download). No device identifier
+     * A connection to [yol] under [sunucu] (from byte [baslangic] on, to resume a download). No device identifier
      * of any kind is sent: the request says only which file it wants.
      */
-    static HttpsURLConnection ac(String yol, long baslangic) throws IOException, GeneralSecurityException {
+    static HttpURLConnection ac(String sunucu, String yol, long baslangic) throws IOException, GeneralSecurityException {
         if (yol.contains("..") || yol.startsWith("/")) throw new IOException("geçersiz yol");
-        URLConnection uc = new URL(adres() + "/" + yol).openConnection();
-        if (!(uc instanceof HttpsURLConnection)) throw new IOException("yalnız https");
-        HttpsURLConnection h = (HttpsURLConnection) uc;
-        h.setSSLSocketFactory(fabrika());
+        String adres = duzelt(sunucu);
+        if (adres == null) throw new IOException("geçersiz adres");
+        HttpURLConnection h = (HttpURLConnection) new URL(adres + "/" + yol).openConnection();
+        if (adres.equals(VARSAYILAN_ADRES)) ((HttpsURLConnection) h).setSSLSocketFactory(fabrika());
         h.setConnectTimeout(15000);
         h.setReadTimeout(30000);
         h.setInstanceFollowRedirects(false);
@@ -104,8 +127,8 @@ final class GuncellemeSunucusu {
     }
 
     /** A small file in full (the channel's list and its signature), at most [enFazla] bytes. */
-    static byte[] oku(String yol, int enFazla) throws IOException, GeneralSecurityException {
-        HttpsURLConnection h = ac(yol, 0);
+    static byte[] oku(String sunucu, String yol, int enFazla) throws IOException, GeneralSecurityException {
+        HttpURLConnection h = ac(sunucu, yol, 0);
         try {
             int kod = h.getResponseCode();
             if (kod != 200) throw new IOException("sunucu " + kod);

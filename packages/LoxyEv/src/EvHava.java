@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 import android.location.Location;
 import android.location.LocationManager;
 
+import com.loxy.common.LoxyColors;
 import com.loxy.parca.ParcaSembol;
 
 import org.json.JSONArray;
@@ -378,13 +379,13 @@ public final class EvHava extends EvVeri.EvKaynak {
     /** The colour the symbol is tinted with (sun amber, moon pale, rain blue...). */
     public static int sembolRengi(int k, boolean gunduz) {
         switch (k) {
-            case 0: case 1: return gunduz ? 0xFFFFC53D : 0xFFE6E8F0;
-            case 2: return gunduz ? 0xFFFFD36B : 0xFFDDE2EE;
+            case 0: case 1: return gunduz ? LoxyColors.YELLOW[1] : 0xFFFFFFFF;
+            case 2: return gunduz ? LoxyColors.YELLOW[1] : 0xFFFFFFFF;
             case 61: case 63: case 65: case 66: case 67: case 80: case 81: case 82:
-            case 51: case 53: case 55: case 56: case 57: return 0xFF8EC5FF;
+            case 51: case 53: case 55: case 56: case 57: return LoxyColors.CYAN[1];
             case 71: case 73: case 75: case 77: case 85: case 86: return 0xFFFFFFFF;
-            case 95: case 96: case 99: return 0xFFFFD60A;
-            default: return 0xFFE5E7EB;
+            case 95: case 96: case 99: return LoxyColors.YELLOW[1];
+            default: return 0xFFFFFFFF;
         }
     }
 
@@ -392,10 +393,10 @@ public final class EvHava extends EvVeri.EvKaynak {
     public static int[] gokyuzu(int k, boolean gunduz) {
         boolean kapali = k >= 3;
         boolean yagis = k >= 51;
-        if (!gunduz) return kapali ? new int[] {0xFF1C2333, 0xFF2D3648} : new int[] {0xFF0B1530, 0xFF24345E};
-        if (yagis) return new int[] {0xFF4E5D74, 0xFF6F7F96};
-        if (kapali) return new int[] {0xFF6B7D95, 0xFF95A4B8};
-        return new int[] {0xFF2E7CF6, 0xFF6BB2FF};
+        if (!gunduz) return kapali ? new int[] {0xFF1C2333, 0xFF2D3648} : new int[] {0xFF0B1530, 0xFF24345E}; // parca: göğün kendi rengi
+        if (yagis) return new int[] {0xFF4E5D74, 0xFF6F7F96}; // parca: göğün kendi rengi
+        if (kapali) return new int[] {0xFF6B7D95, 0xFF95A4B8}; // parca: göğün kendi rengi
+        return new int[] {0xFF2E7CF6, 0xFF6BB2FF}; // parca: göğün kendi rengi
     }
 
     /** "Pzt", "Sal"... for Calendar.DAY_OF_WEEK [g]. */

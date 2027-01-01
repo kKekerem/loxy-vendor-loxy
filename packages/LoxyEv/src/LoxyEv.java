@@ -27,7 +27,6 @@ import android.view.ViewOutlineProvider;
 
 import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxyHaptics;
-import com.loxy.common.LoxyLiquidGlass;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySquircle;
 import com.loxy.parca.ParcaCamYuzey;
@@ -37,7 +36,6 @@ import com.loxy.parca.ParcaSembol;
 import com.loxy.parca.ParcaUygulamaSimgesi;
 import com.loxy.parca.ParcaYay;
 import com.loxy.parca.ParcaYazi;
-import com.loxy.parca.ParcaZemin;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -55,7 +53,7 @@ import java.util.Map;
  * press the wallpaper: edit mode (icons wiggle, drag to reorder, "−" to remove, "Düzenle" › add widget / customise).
  * Pull down: search. Every motion uses the springs from {@link EvAyarlari}.
  */
-public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
+public class LoxyEv extends FrameLayout {
 
     public interface Dinleyici {
         void ac(EvModeli.Uygulama u, RectF kaynak);
@@ -82,7 +80,6 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
     private EvModeli mM;
     private final Bitmap mDuvar;
     private final Matrix mDuvarM = new Matrix();
-    private ParcaZemin mZemin;
     private final boolean mOnizleme;
     private Dinleyici mDinleyici;
     private final EvWidgetCizici mW;
@@ -689,12 +686,6 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
     // ------------------------------------------------------------------ drawing
 
     @Override
-    public ParcaZemin parcaZemini() {
-        if (mZemin == null) mZemin = ParcaZemin.resim(mDuvar, this);
-        return mZemin;
-    }
-
-    @Override
     protected void onDraw(Canvas c) {
         // the home recedes while an app opens over it (opening style "Derinlik" recedes more)
         float ac = mOnizleme && mAcilan != null ? mAc.value() : 0f;
@@ -1083,7 +1074,7 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
         float cy = ust + boy / 2f;
         float k = Math.max(0f, t);
         mRozetR.set(cx - en / 2f * k, cy - boy / 2f * k, cx + en / 2f * k, cy + boy / 2f * k);
-        mP.setColor(0xFFFF3B30);
+        mP.setColor(LoxyColors.RED[1]);
         mP.setAlpha(Math.round(255 * a * Math.min(1f, t)));
         surekli(c, mRozetR.left, mRozetR.top, mRozetR.right, mRozetR.bottom, boy / 2f * k);
         mRozetYazi.setColor(0xFFFFFFFF);
@@ -1207,7 +1198,7 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
         if (dz > 0.05f && mTasinan != o) {
             float bx = mR.left + 2 * u;
             float by = mR.top + 2 * u;
-            mP.setColor(0xFF7C7C80);
+            mP.setColor(LoxyColors.GRAY[1]);
             mP.setAlpha(Math.round(235 * dz * a));
             c.drawCircle(bx, by, 10.5f * u * dz, mP);
             sembol(c, mEksiS, bx, by, 11 * u * dz, 0xFFFFFFFF, dz * a);
@@ -1217,7 +1208,7 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
     private void etiket(Canvas c, String ad, RectF r, float a) {
         if (!mA.etiketler || mA.buyukSimge) return;
         ParcaYazi.uygula(mEtiket, ParcaYazi.Stil.ACIKLAMA2, d);
-        mEtiket.setTextSize(11.5f * u);
+        mEtiket.setTextSize(ParcaYazi.Stil.ACIKLAMA1.sp * u);
         mEtiket.setColor(0xFFFFFFFF);
         mEtiket.setAlpha(Math.round(255 * a));
         mEtiket.setShadowLayer(3 * u, 0, 0.5f * u, 0x59000000);
@@ -1403,7 +1394,7 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
         e.setHintTextColor(0x99FFFFFF);
         e.setTextColor(0xFFFFFFFF);
         e.setTypeface(ParcaYazi.yuz(400));
-        e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 17 * d);
+        e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ParcaYazi.Stil.GOVDE.sp * d);
         e.setGravity(Gravity.CENTER_VERTICAL);
         e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         e.setInputType(android.text.InputType.TYPE_CLASS_TEXT
@@ -1545,7 +1536,7 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
             y = aramaSatiri(c, sn, sol, sag, y, a);
         }
         if (!mAramaMotoru.kisiIzni() && q.length() >= 2 && y + 40 * u < getHeight()) {
-            yazi(c, "Kişilerde de aramak için dokun", sol, y + 18 * u, 13.5f * u, 600, 0xFF0A84FF, a,
+            yazi(c, "Kişilerde de aramak için dokun", sol, y + 18 * u, 13.5f * u, 600, LoxyColors.BLUE[1], a,
                     Paint.Align.LEFT);
             EvArama.Sonuc iz = new EvArama.Sonuc(EvArama.Tur.KISI);
             iz.baslik = null;
@@ -1568,16 +1559,14 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
             case HESAP:
                 yazi(c, sn.alt, sol + 4 * u, y + 26 * u, 14 * u, 500, 0x99FFFFFF, a, Paint.Align.LEFT);
                 yazi(c, sn.baslik, sol + 4 * u, y + 58 * u, 28 * u, 600, 0xFFFFFFFF, a, Paint.Align.LEFT);
-                yazi(c, "Kopyala", sag, y + 58 * u, 14 * u, 600, 0xFF0A84FF, a, Paint.Align.RIGHT);
+                yazi(c, "Kopyala", sag, y + 58 * u, 14 * u, 600, LoxyColors.BLUE[1], a, Paint.Align.RIGHT);
                 break;
             case KISI: {
                 float r = 18 * u;
                 float cx = sol + r;
-                mP.setShader(new android.graphics.LinearGradient(cx, cy - r, cx, cy + r, sn.renk,
-                        LoxyColors.mix(sn.renk, 0xFF000000, 0.35f), android.graphics.Shader.TileMode.CLAMP));
+                mP.setColor(sn.renk);
                 mP.setAlpha(Math.round(255 * a));
                 c.drawCircle(cx, cy, r, mP);
-                mP.setShader(null);
                 yazi(c, sn.harfler, cx, cy + 5.5f * u, 15 * u, 700, 0xFFFFFFFF, a, Paint.Align.CENTER);
                 yazi(c, sn.baslik, sol + 48 * u, sn.alt == null ? cy + 5.5f * u : cy - 2 * u, 16 * u, 600, 0xFFFFFFFF,
                         a, Paint.Align.LEFT);
@@ -1586,7 +1575,7 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
                 }
                 if (sn.ikinci != null) {
                     float bx = sag - 16 * u;
-                    mP.setColor(0xFF30D158);
+                    mP.setColor(LoxyColors.GREEN[1]);
                     mP.setAlpha(Math.round(255 * a));
                     c.drawCircle(bx, cy, 16 * u, mP);
                     sembol(c, mTelefonS, bx, cy, 16 * u, 0xFFFFFFFF, a);
@@ -1617,7 +1606,7 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
                 break;
             }
             case WEB:
-                sembol(c, mDunyaS, sol + 15 * u, cy, 20 * u, 0xFF0A84FF, a);
+                sembol(c, mDunyaS, sol + 15 * u, cy, 20 * u, LoxyColors.BLUE[1], a);
                 yazi(c, sn.baslik, sol + 44 * u, cy + 5.5f * u, 16 * u, 600, 0xFFFFFFFF, a, Paint.Align.LEFT);
                 break;
             default:
@@ -1833,24 +1822,18 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
                         surekli(c, x - 9 * u, y - 9 * u, x + 9 * u, y + 9 * u, 4.2f * u);
                     }
                     break;
-                case 2: { // a glass widget: clear, a fine light rim from the top left
+                case 2: { // a glass widget: clear, the one thin line every part has
                     mR2.set(cx - 22 * u, cy - 22 * u, cx + 22 * u, cy + 22 * u);
                     mYol.reset();
                     LoxySquircle.addRect(mYol, mR2, 11 * u, LoxySquircle.N_CARD);
                     mP.setAlpha(Math.round(40 * a));
                     c.drawPath(mYol, mP);
-                    Paint kenar = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    kenar.setStyle(Paint.Style.STROKE);
-                    kenar.setStrokeWidth(1.2f * u);
-                    kenar.setShader(new android.graphics.LinearGradient(mR2.left, mR2.top, mR2.right, mR2.bottom,
-                            0xCCFFFFFF, 0x1AFFFFFF, android.graphics.Shader.TileMode.CLAMP));
-                    kenar.setAlpha(Math.round(255 * a));
-                    c.drawPath(mYol, kenar);
+                    com.loxy.common.LoxyEdge.draw(c, mR2, 11 * u, 0xFF3A3A3C, a, getResources().getDisplayMetrics().density);
                     break;
                 }
                 default: { // a shaped widget (M3 cookie)
                     mR2.set(cx - 23 * u, cy - 23 * u, cx + 23 * u, cy + 23 * u);
-                    mP.setColor(0xFFE9DDFF);
+                    mP.setColor(LoxyColors.INDIGO[1]);
                     mP.setAlpha(Math.round(255 * a));
                     c.drawPath(M3Sekil.yol(M3Sekil.Tur.KURABIYE_9, mR2), mP);
                     break;
@@ -1946,7 +1929,7 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
                 s.draw(c);
                 s.setAlpha(255);
             } else {
-                mP.setColor(0xFF3A3A3C);
+                mP.setColor(LoxyColors.RAISED_DARK);
                 surekli(c, r.left + 24 * u, cy - ik / 2f, r.left + 24 * u + ik, cy + ik / 2f,
                         ik * com.loxy.parca.ParcaUygulamaSimgesi.KOSE);
             }
@@ -2176,7 +2159,7 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
             v.getHitRect(mVurus);
             float bx = mVurus.left + 6 * u;
             float by = mVurus.top + 6 * u;
-            mP.setColor(0xFF7C7C80);
+            mP.setColor(LoxyColors.GRAY[1]);
             mP.setAlpha(Math.round(235 * dz * v.getAlpha()));
             c.drawCircle(bx, by, 10.5f * u * dz, mP);
             sembol(c, mEksiS, bx, by, 11 * u * dz, 0xFFFFFFFF, dz * v.getAlpha());
@@ -2372,8 +2355,8 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
                 : "Widget ekle";
         yazi(c, baslik, r.centerX(), r.top + 46 * u, 17 * u, 600, 0xFFFFFFFF, a, Paint.Align.CENTER);
         if (mGaleriLoxy != null || mGaleriKaynak != null) {
-            sembol(c, mGeriOk, r.left + 28 * u, r.top + 40 * u, 14 * u, 0xFF0A84FF, a);
-            yazi(c, "Geri", r.left + 38 * u, r.top + 46 * u, 16 * u, 500, 0xFF0A84FF, a, Paint.Align.LEFT);
+            sembol(c, mGeriOk, r.left + 28 * u, r.top + 40 * u, 14 * u, LoxyColors.BLUE[1], a);
+            yazi(c, "Geri", r.left + 38 * u, r.top + 46 * u, 16 * u, 500, LoxyColors.BLUE[1], a, Paint.Align.LEFT);
         }
         float ust = r.top + GALERI_UST * u;
         galeriDuzenle(r);
@@ -2671,7 +2654,7 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
         float k = pencereKose(mR);
         mYol.reset();
         LoxySquircle.addRect(mYol, mR, k, LoxySquircle.N_CARD);
-        int dolgu = 0xFF1C1C1E;
+        int dolgu = LoxyColors.CELL_DARK;
         float opak = mA.acilis == EvAyarlari.Acilis.CAM ? Math.max(0f, (t - 0.35f) / 0.65f) : 1f;
         mP.setColor(dolgu);
         mP.setAlpha(Math.round(255 * opak));

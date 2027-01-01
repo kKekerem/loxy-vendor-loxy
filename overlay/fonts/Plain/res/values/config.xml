@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="config_bodyFontFamily" translatable="false">loxy-sans-plain</string>
+    <string name="config_bodyFontFamilyMedium" translatable="false">loxy-sans-plain-medium</string>
+    <string name="config_headlineFontFamily" translatable="false">loxy-sans-plain</string>
+    <string name="config_headlineFontFamilyMedium" translatable="false">loxy-sans-plain-medium</string>
+</resources>

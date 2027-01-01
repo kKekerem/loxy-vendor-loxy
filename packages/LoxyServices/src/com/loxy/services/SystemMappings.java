@@ -50,7 +50,7 @@ final class SystemMappings {
                 apply();
             }
         };
-        for (String k : new String[] {LoxyKeys.LOCK_NOTIF_MODE, LoxyKeys.HAPTIC_PROFILE,
+        for (String k : new String[] {LoxyKeys.HAPTIC_PROFILE,
                 LoxyKeys.HAPTIC_AUDIO}) {
             mResolver.registerContentObserver(LoxyKeys.uri(k), false, o, UserHandle.USER_ALL);
         }
@@ -65,10 +65,9 @@ final class SystemMappings {
     }
 
     private void apply() {
-        String notif = LoxyKeys.getString(mResolver, LoxyKeys.LOCK_NOTIF_MODE, "");
-        if (!notif.isEmpty()) {
-            Settings.Secure.putInt(mResolver, MINIMALISM, "compact".equals(notif) ? 1 : 0);
-        }
+        // item 285: SystemUI shows the four looks of the lock screen's notifications itself (LoxyLockNotifLook).
+        // Android's own "compact" is another rule on top of them (the newest one stays a card until it was seen).
+        Settings.Secure.putInt(mResolver, MINIMALISM, 0);
         String haptic = LoxyKeys.getString(mResolver, LoxyKeys.HAPTIC_PROFILE, "");
         switch (haptic) {
             case "mechanical":

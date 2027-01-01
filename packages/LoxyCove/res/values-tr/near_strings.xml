@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cove Nearby (289.1): files from phone to phone -->
+<resources>
+    <string name="near_channel_ask">Yakındaki telefonlardan gelenler</string>
+    <string name="near_channel_flow">Süren aktarım</string>
+    <string name="near_ask_text">Sana göndermek istiyor: %1$s</string>
+    <string name="near_ask_code">Kod %1$s</string>
+    <string name="near_yes">Al</string>
+    <string name="near_no">Reddet</string>
+    <string name="near_yes_remember">Al ve hatırla</string>
+    <string name="near_stop">Durdur</string>
+    <string name="near_open">Aç</string>
+    <string name="near_copy">Kopyala</string>
+    <string name="near_share">Paylaş</string>
+    <string name="near_received">%1$s geldi</string>
+    <string name="near_a_text">bir yazı</string>
+    <string name="near_some_came">%1$d tanesi geldi. %2$s</string>
+    <string name="near_nothing">Paylaşılacak bir şey yok</string>
+    <string name="near_pick">Kime gideceğine dokun</string>
+    <string name="near_step_connecting">Bağlanıyor</string>
+    <string name="near_step_asking">Bekleniyor</string>
+    <string name="near_step_sending">Gönderiliyor</string>
+    <string name="near_step_done">Gönderildi</string>
+    <string name="near_step_failed">Gönderilemedi</string>
+    <string name="near_remember">Bu telefonu hatırla</string>
+    <string name="near_remember_more">Öbür telefon da hatırlarsa bir daha kod sorulmaz</string>
+    <string name="near_same_code">Öbür telefonda da aynı sayı yazmalı</string>
+    <string name="near_may_close">Bu sayfayı kapatabilirsin</string>
+    <string name="near_tap_again">Yeniden denemek için dokun</string>
+    <string name="near_bt_off">Bluetooth kapalı</string>
+    <string name="near_bt_off_more">Telefonlar birbirini Bluetooth ile bulur</string>
+    <string name="near_bt_on">Aç</string>
+    <string name="near_looking">Yakındaki telefonlar aranıyor</string>
+    <string name="near_looking_more">Öbür telefonda Ayarlar > Cove sayfasında Herkes seçili olsun</string>
+    <string name="near_why_declined">Öbür telefon reddetti</string>
+    <string name="near_why_busy">Öbür telefon başka bir aktarımla meşgul</string>
+    <string name="near_why_cancelled">Öbür telefon aktarımı durdurdu</string>
+    <string name="near_why_full">Bu dosyalar için yeterli yer yok</string>
+    <string name="near_why_file">Dosyalardan biri okunamadı ya da kaydedilemedi</string>
+    <string name="near_why_timeout">Yanıt gelmedi</string>
+    <string name="near_why_no_way">Telefonlar Wi-Fi üzerinden birbirine ulaşamadı</string>
+    <string name="near_why_unknown">Öbür telefon yalnız tanıdığı cihazlardan alıyor</string>
+    <string name="near_why_broken">Bağlantı güvenli değildi, kapatıldı</string>
+    <string name="near_why_lost">Bağlantı koptu</string>
+    <string name="near_why_pc_away">Bilgisayara ulaşılamıyor. Bilgisayarda Cove açık olmalı</string>
+    <plurals name="near_photos">
+        <item quantity="one">%d fotoğraf</item>
+        <item quantity="other">%d fotoğraf</item>
+    </plurals>
+    <plurals name="near_videos">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d video</item>
+    </plurals>
+    <plurals name="near_files">
+        <item quantity="one">%d dosya</item>
+        <item quantity="other">%d dosya</item>
+    </plurals>
+</resources>

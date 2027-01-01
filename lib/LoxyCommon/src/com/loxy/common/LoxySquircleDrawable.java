@@ -15,19 +15,18 @@ import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 
 /**
- * Filled superellipse background with an optional 1px specular edge (used for
- * glass surfaces). Replaces GradientDrawable circular corners in Loxy UI.
- * Supports selective corners for One UI grouped cards.
+ * A solid object as a view's background: a superellipse with the thin lit line of {@link LoxyEdge} along its edge.
+ * With only some corners it is one row of a card: the line follows the card, not the row.
  */
 public class LoxySquircleDrawable extends Drawable {
     private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final float mUnit = android.content.res.Resources.getSystem().getDisplayMetrics().density;
     private final Path mPath = new Path();
     private final RectF mRect = new RectF();
     private float mRadius;
     private float mN = LoxySquircle.N_CARD;
     private int mCorners = LoxySquircle.CORNER_ALL;
-    private boolean mSpecular;
+    private boolean mLine = true;
 
     public LoxySquircleDrawable(int color, float radiusPx) {
         this(color, radiusPx, LoxySquircle.CORNER_ALL);
@@ -37,9 +36,6 @@ public class LoxySquircleDrawable extends Drawable {
         mFill.setColor(color);
         mRadius = radiusPx;
         mCorners = cornersMask;
-        mEdge.setStyle(Paint.Style.STROKE);
-        mEdge.setStrokeWidth(1.5f);
-        mEdge.setColor(0x33FFFFFF);
     }
 
     public LoxySquircleDrawable setExponent(float n) {
@@ -58,8 +54,9 @@ public class LoxySquircleDrawable extends Drawable {
         return mCorners;
     }
 
+    /** Whether the object shows its edge; on unless something else draws it (glass). */
     public LoxySquircleDrawable setSpecularEdge(boolean on) {
-        mSpecular = on;
+        mLine = on;
         invalidateSelf();
         return this;
     }
@@ -89,7 +86,10 @@ public class LoxySquircleDrawable extends Drawable {
     @Override
     public void draw(Canvas canvas) {
         canvas.drawPath(mPath, mFill);
-        if (mSpecular) canvas.drawPath(mPath, mEdge);
+        if (!mLine || mRect.isEmpty()) return;
+        LoxyEdge.row(canvas, mRect, mRadius, (mCorners & LoxySquircle.CORNER_TOP) != 0,
+                (mCorners & LoxySquircle.CORNER_BOTTOM) != 0, mFill.getColor() | 0xFF000000, mFill.getAlpha() / 255f,
+                mUnit);
     }
 
     @Override

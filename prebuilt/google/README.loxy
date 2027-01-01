@@ -1,0 +1,32 @@
+Google apps used as the Loxy OS system apps (user decision 23 Oct 2026: Pixel UI apps).
+Source: Google Play emulator system image system-images;android-37.0;google_apis_playstore;x86_64
+  https://dl.google.com/android/repository/sys-img/google_apis_playstore/x86_64-37.0_r08.zip
+  SHA-1 7ba53fe131fad2cfc3de2b88e32fde5c529fc9c7 (matches Google's repository index sys-img2-5.xml)
+Taken from /product of that image; every APK verifies with apksigner (Google Inc. certificates).
+  GoogleDialer.apk     product/priv-app/GoogleDialer            com.google.android.dialer
+  GoogleContacts.apk   product/app/GoogleContacts               com.google.android.contacts
+  GoogleMessages.apk   product/priv-app/PrebuiltBugle           com.google.android.apps.messaging
+  GoogleCalendar.apk   product/app/CalendarGooglePrebuilt       com.google.android.calendar
+  GooglePhotos.apk     product/app/Photos                       com.google.android.apps.photos
+  GoogleClock.apk      product/priv-app/PrebuiltDeskClockGoogle com.google.android.deskclock
+Native code: x86_64 only for Dialer, Messages and Photos (an arm64 device needs other builds).
+The com.google.android.dialer.support library comes from vendor/gapps (MindTheGapps).
+
+arm64 builds (begonia, 10 Nov 2026): prebuilt/google/arm64/, from /product of
+  system-images;android-37.0;google_apis_playstore;arm64-v8a
+  https://dl.google.com/android/repository/sys-img/google_apis_playstore/arm64-v8a-37.0_r08.zip
+  SHA-1 ac251e27178d78cffb0b7ee577d79643491a89a6 (matches Google's sys-img2-3.xml)
+  GoogleDialer.apk     priv-app/GoogleDialer            4b51947a2450104f5c162ecdadaf3abe01e78065
+  GoogleContacts.apk   app/GoogleContacts               9bc87d5cc48307cf12e7ef66f4548cface7747b3
+  GoogleMessages.apk   priv-app/PrebuiltBugle           c72cb67a15e2d9f3ea90628e3675d3a31ddcea4b
+  GoogleCalendar.apk   app/CalendarGooglePrebuilt       4874252401a14625c7e8c3e7773a4a409dc2e5a9
+  GooglePhotos.apk     app/Photos                       b378a4b08d1289338117d0fbd10666a16feca44b
+  GoogleClock.apk      priv-app/PrebuiltDeskClockGoogle c8e974979f3709dce6bddc3db10f696be06068e7
+  YouTube.apk          app/YouTube                      f36088d4323306b2a28747dedec452affd558e31
+The arm64 APKs are not in git (about 660 MB, .gitignore); they live in ~/aosp/vendor/loxy only.
+
+Chrome (11 Nov 2026, user: "Chrome ekle"), from /product of the same arm64-v8a-37.0_r08 image,
+decompressed from the stub + .apk.gz pair (not in git, like the other arm64 APKs):
+  Chrome.apk           app/Chrome/Chrome.apk.gz                     1b26edd65d902e8515444047b9c7239a762ffec5
+  TrichromeLibrary.apk app/TrichromeLibrary/TrichromeLibrary.apk.gz 3b66038f27dd866d003bed7e472de222d59f4028
+  com.android.chrome / com.google.android.trichromelibrary 145.0.7632.218, versionCode 763221832.

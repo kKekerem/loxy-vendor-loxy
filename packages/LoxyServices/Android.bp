@@ -4,6 +4,7 @@ package {
 
 android_app {
     name: "LoxyServices",
+    defaults: ["loxy_shrunk_app_defaults"],
     srcs: [
         "src/**/*.java",
         // Kestirmeler data / run contract, shared with com.loxy.shortcuts.
@@ -12,10 +13,12 @@ android_app {
     resource_dirs: ["res"],
     static_libs: [
         "LoxyCommon",
-        // Live capsule controls: Material 3 components (MaterialButton, Slider,
-        // LinearProgressIndicator, ShapeableImageView) and AOSP's brightness curve.
+        "LoxyParca",
+        // the island's body, shared with its choice page (item 317.17)
+        "LoxyDrawing",
+        // the app's own colour out of its icon (AppColors: Hct, Score)
         "com.google.android.material_material",
-        "androidx.dynamicanimation_dynamicanimation",
+        // AOSP's brightness curve for the island's slider
         "SettingsLibDisplayUtils",
         // Glass clock depth effect: MediaPipe DeepLab-v3 on the lock wallpaper.
         "tensorflowlite_java",
@@ -28,9 +31,6 @@ android_app {
     certificate: "platform",
     privileged: true,
     system_ext_specific: true,
-    optimize: {
-        enabled: false,
-    },
     required: [
         "privapp-permissions-loxy.xml",
         "default-permissions-loxy.xml",

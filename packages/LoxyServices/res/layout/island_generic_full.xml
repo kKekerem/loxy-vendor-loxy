@@ -5,11 +5,10 @@
 
   Expanded capsule for any app's live activity: app name, big title and text, the status
   (time, short text or progress ring), segmented ProgressStyle progress with its points, and
-  every notification action as a Material 3 button (overflow menu when they do not fit).
+  every notification action as a button.
   A tap outside the controls opens the app (its content intent).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -80,11 +79,10 @@
             android:gravity="center_vertical|end"
             android:orientation="horizontal">
 
-            <com.google.android.material.progressindicator.CircularProgressIndicator
+            <com.loxy.services.IslandRing
                 android:id="@+id/island_ring"
-                style="@style/Widget.LoxyIsland.Ring.Full"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:importantForAccessibility="no"
                 android:visibility="gone" />
 
@@ -119,7 +117,7 @@
         android:ellipsize="end"
         android:maxLines="4"
         android:textAppearance="@style/TextAppearance.LoxyIsland.Body"
-        android:textSize="14sp"
+        android:textSize="15sp"
         android:visibility="gone" />
 
     <com.loxy.services.IslandProgressView
@@ -129,21 +127,16 @@
         android:layout_marginTop="14dp"
         android:visibility="gone" />
 
-    <com.google.android.material.button.MaterialButtonGroup
+    <com.loxy.services.IslandActions
         android:id="@+id/island_actions"
-        style="@style/Widget.LoxyIsland.ButtonGroup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:gravity="end|center_vertical">
+        android:layout_marginTop="16dp">
 
-        <com.google.android.material.button.MaterialButton
+        <com.loxy.services.IslandButton
             android:id="@+id/island_open"
-            style="@style/Widget.LoxyIsland.Button.Tonal"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/island_open_app"
-            app:icon="@drawable/ic_island_open"
-            app:iconSize="18dp" />
-    </com.google.android.material.button.MaterialButtonGroup>
+            android:text="@string/island_open_app" />
+    </com.loxy.services.IslandActions>
 </LinearLayout>

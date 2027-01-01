@@ -2,178 +2,213 @@
  * Copyright (C) 2026 Loxy OS
  * SPDX-License-Identifier: Apache-2.0
  */
-
 package com.loxy.camera
 
-import android.graphics.RectF
+import android.app.Activity
+import android.content.Context
 import android.net.Uri
-import android.util.Size
-import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.WindowManager
 import androidx.camera.compose.CameraXViewfinder
+import androidx.camera.viewfinder.compose.MutableCoordinateTransformer
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FlashAuto
-import androidx.compose.material.icons.rounded.FlashOff
-import androidx.compose.material.icons.rounded.FlashOn
-import androidx.compose.material.icons.rounded.FlipCameraAndroid
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
-import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Size as GeoSize
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asAndroidPath
-import androidx.compose.ui.graphics.asComposePath
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.loxy.common.LoxySquircle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.util.lerp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.android.internal.loxy.LoxyButton
+import com.loxy.common.LoxyHaptics
+import com.loxy.common.LoxyColors
+import java.io.File
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
-/** Apple's camera yellow (the selected zoom / mode). */
-private val CameraYellow = Color(0xFFFFD60A)
+private val Yellow = Color(YELLOW)
+
+/** The empty place of the picture while no camera delivers one. */
+private val Ground = Color(LoxyColors.CELL_DARK)
+
+/** Round corners of the picture. */
+private val PICTURE_CORNER = 30.dp
+private val PictureShape = RoundedCornerShape(PICTURE_CORNER) // parca: görüntünün köşesi
 
 /**
- * Item 257 (16 Dec): the system glass of the "medya_kontrol" place (clear glass by default) behind a control, as
- * iOS 26's Camera puts its controls on Liquid Glass over the picture (LOXY_SIVI_CAM_YERLERI.md B1 #13). A capsule
- * (a circle when square); the glass refracts the live viewfinder under it.
+ * From the end of a photo down ([Controls]; the design the user chose on 23 Dec, item 353.2 A): the words of the modes,
+ * the row of the shutter and their gaps. The picture stands in black, only the zoom lies on it.
  */
+internal val OVER_MODES = 28.dp
+internal val MODES = 36.dp
+internal val OVER_SHUTTER = 29.dp
+internal val UNDER_SHUTTER = 51.dp
+private val BELOW = OVER_MODES + MODES + OVER_SHUTTER + SHUTTER + UNDER_SHUTTER
+
+/** From the status bar to a video: the row of the bare symbols. */
+internal val OVER_VIDEO = 61.dp
+
+/** A video reaches behind the shutter; all of the controls go up by this much so that none stands on its edge. */
+internal val RISE = 20.dp
+
 @Composable
-private fun GlassBack(modifier: Modifier) {
-    androidx.compose.ui.viewinterop.AndroidView(
-        factory = { ctx ->
-            android.view.View(ctx).apply {
-                importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                outlineProvider =
-                    object : android.view.ViewOutlineProvider() {
-                        override fun getOutline(v: android.view.View, o: android.graphics.Outline) {
-                            if (v.width < 1 || v.height < 1) {
-                                o.setRoundRect(0, 0, 1, 1, 0.5f)
-                                o.alpha = 0f
-                                return
-                            }
-                            o.setRoundRect(0, 0, v.width, v.height, minOf(v.width, v.height) / 2f)
-                        }
-                    }
-                setLoxyGlassPlace("medya_kontrol")
-            }
-        },
-        modifier = modifier,
+internal fun Words(
+    text: String,
+    modifier: Modifier = Modifier,
+    size: Int = 15,
+    weight: Int = 500,
+    color: Color = Color.White,
+) {
+    BasicText(
+        text,
+        modifier,
+        TextStyle(color = color, fontSize = size.sp, fontWeight = FontWeight(weight), textAlign = TextAlign.Center),
     )
 }
 
-/** Springs of the screen: everything that moves overshoots a little and settles (Loxy). */
-private val Bouncy = spring<Float>(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)
-
+/** A view of the system's in the screen that comes and goes on a spring ([Presence]). */
 @Composable
-fun LoxyCameraTheme(content: @Composable () -> Unit) {
-    // The camera is always dark; the colours are the system's (black, white, accent on Loxy).
-    MaterialTheme(colorScheme = dynamicDarkColorScheme(LocalContext.current), content = content)
+internal fun <T : View> Control(
+    there: Boolean,
+    make: (Context) -> T,
+    modifier: Modifier = Modifier,
+    update: (T) -> Unit,
+) {
+    AndroidView(
+        factory = { c -> make(c).also { it.setTag(R.id.presence, Presence(it, there)) } },
+        modifier = modifier,
+        update = {
+            (it.getTag(R.id.presence) as Presence).set(there)
+            update(it)
+        },
+    )
 }
 
-/** Loxy G2 squircle (constitution Madde 19) as a Compose shape. */
-class SquircleShape(private val radiusFraction: Float, private val n: Float) : Shape {
-    override fun createOutline(size: GeoSize, layoutDirection: LayoutDirection, density: Density) =
-        Outline.Generic(
-            LoxySquircle.rect(
-                    RectF(0f, 0f, size.width, size.height),
-                    size.minDimension * radiusFraction,
-                    n,
-                )
-                .asComposePath()
-        )
+/** The system's button with words. */
+@Composable
+internal fun Capsule(text: String, primary: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val click by rememberUpdatedState(onClick)
+    AndroidView(
+        factory = { c ->
+            LoxyButton(c)
+                .setKind(if (primary) LoxyButton.KIND_PRIMARY else LoxyButton.KIND_GLASS)
+                .apply { setOnClickListener { click() } }
+        },
+        modifier = modifier,
+        update = { it.text = text },
+    )
 }
-
-private val ThumbShape = SquircleShape(0.32f, LoxySquircle.N_ICON)
 
 @Composable
 fun CameraScreen(
     controller: CameraController,
-    secure: Boolean,
+    angle: () -> Float,
     hasPermissions: () -> Boolean,
     requestPermissions: () -> Unit,
     openMedia: (Uri) -> Unit,
+    use: (File) -> Unit,
+    cancel: () -> Unit,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     var granted by remember { mutableStateOf(hasPermissions()) }
     if (!granted) {
-        PermissionScreen(onRequest = {
+        PermissionScreen {
             requestPermissions()
             granted = hasPermissions()
-        })
+        }
         return
     }
     DisposableEffect(lifecycleOwner) {
         controller.start(lifecycleOwner)
         onDispose { controller.release() }
     }
+    // a photo is 3:4 and stands above the controls, a video is 9:16 and lies under them
+    val tall = animateFloatAsState(if (controller.mode == CaptureMode.VIDEO) 1f else 0f, spring(0.82f, 340f), label = "")
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        Viewfinder(controller, Modifier.align(Alignment.Center))
-        TopBar(controller, Modifier.align(Alignment.TopCenter))
-        BottomControls(controller, secure, openMedia, Modifier.align(Alignment.BottomCenter))
+        Picture(controller, angle, { tall.value })
+        TopBar(controller, angle(), cancel, Modifier.align(Alignment.TopCenter))
+        Controls(controller, angle(), { tall.value }, openMedia, Modifier.align(Alignment.BottomCenter))
+        controller.review?.let { Review(it, controller, use) }
+        // the touch that wakes the camera does nothing else (CameraActivity.onUserInteraction wakes it)
+        if (controller.asleep) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
+                    awaitEachGesture { awaitFirstDown().consume() }
+                }
+            ) {
+                Words(
+                    stringResource(R.string.asleep),
+                    Modifier.align(Alignment.Center),
+                    color = Color.White.copy(alpha = 0.7f),
+                )
+            }
+        }
+        if (controller.screenLight) ScreenLight()
     }
+}
+
+/** The front camera's flash: the whole screen white, as bright as it goes. */
+@Composable
+private fun ScreenLight() {
+    val window = (LocalContext.current as Activity).window
+    DisposableEffect(window) {
+        val before = window.attributes.screenBrightness
+        window.attributes =
+            window.attributes.apply { screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL }
+        onDispose { window.attributes = window.attributes.apply { screenBrightness = before } }
+    }
+    Box(Modifier.fillMaxSize().background(Color.White))
 }
 
 @Composable
@@ -183,274 +218,195 @@ private fun PermissionScreen(onRequest: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            stringResource(R.string.permission_title),
-            style = MaterialTheme.typography.headlineSmall,
-            color = Color.White,
-        )
+        Words(stringResource(R.string.permission_title), size = 24, weight = 600)
         Spacer(Modifier.height(12.dp))
-        Text(
-            stringResource(R.string.permission_text),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White.copy(alpha = 0.7f),
-        )
+        Words(stringResource(R.string.permission_text), color = Color.White.copy(alpha = 0.7f))
         Spacer(Modifier.height(24.dp))
-        // THE system button (item 263): a capsule of liquid glass with the accent inside, the Stüdyo press
-        val label = stringResource(R.string.permission_button)
-        val request by rememberUpdatedState(onRequest)
-        AndroidView(
-            factory = { ctx ->
-                com.android.internal.loxy.LoxyButton(ctx)
-                    .setKind(com.android.internal.loxy.LoxyButton.KIND_PRIMARY)
-                    .apply { setOnClickListener { request() } }
-            },
-            update = { it.text = label },
-        )
+        Capsule(stringResource(R.string.permission_button), true, Modifier, onRequest)
     }
 }
 
+/** What a finger on the picture is doing. */
+private enum class Doing { NOTHING, ZOOM, SWIPE, LIGHT, DONE }
+
 @Composable
-private fun Viewfinder(controller: CameraController, modifier: Modifier) {
+private fun Picture(controller: CameraController, angle: () -> Float, tall: () -> Float) {
     val request = controller.surfaceRequest
-    // A short dim on every shot (the shutter "blink").
+    val transformer = remember { MutableCoordinateTransformer() }
+    val density = LocalDensity.current
+    val top = WindowInsets.statusBars.getTop(density) + with(density) { OVER_VIDEO.roundToPx() }
+    val bottom = WindowInsets.navigationBars.getBottom(density) + with(density) { BELOW.roundToPx() }
+
+    // a short dim at the moment of the exposure
     val blink = remember { Animatable(0f) }
     LaunchedEffect(controller.shots) {
         if (controller.shots > 0) {
-            blink.snapTo(0.6f)
-            blink.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
+            blink.snapTo(0.8f)
+            blink.animateTo(0f, spring(1f, 260f))
         }
     }
-    val ratio = if (controller.mode == CaptureMode.PHOTO) 3f / 4f else 9f / 16f
-    val animatedRatio by animateFloatAsState(ratio, Bouncy, label = "ratio")
-    var size by remember { mutableStateOf(GeoSize.Zero) }
+    // between two cameras there is no picture: its place stays, dark, until the new one delivers
+    val cover =
+        animateFloatAsState(
+            if (controller.live) 0f else 1f,
+            if (controller.live) spring(1f, 170f) else spring(1f, 2400f),
+            label = "",
+        )
     Box(
-        modifier
-            .fillMaxWidth()
-            .aspectRatio(animatedRatio)
-            .clip(SquircleShape(0.06f, LoxySquircle.N_CARD))
-            .pointerInput(controller) {
-                size = GeoSize(this.size.width.toFloat(), this.size.height.toFloat())
-                detectTapGestures { o -> controller.focus(o.x, o.y, size.width, size.height) }
+        Modifier.layout { m, c ->
+                val w = c.maxWidth
+                val h = c.maxHeight
+                val photo = w * 4f / 3f
+                val video = minOf(w * 16f / 9f, h.toFloat())
+                val photoTop = (h - bottom - photo).coerceIn(0f, maxOf(0f, h - photo))
+                val videoTop = top.toFloat().coerceIn(0f, maxOf(0f, h - video))
+                val t = tall()
+                val p = m.measure(Constraints.fixed(w, lerp(photo, video, t).roundToInt()))
+                layout(w, h) { p.place(0, lerp(photoTop, videoTop, t).roundToInt()) }
             }
+            .clip(PictureShape)
+            .background(Ground)
+            .edge(Ground, PICTURE_CORNER)
             .pointerInput(controller) {
-                detectTransformGestures { _, _, zoom, _ -> controller.zoomTo(controller.zoom * zoom) }
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    val from = down.position
+                    var doing = Doing.NOTHING
+                    var moved = Offset.Zero
+                    var held = false
+                    val at = { lock: Boolean ->
+                        val s = with(transformer) { from.transform() }
+                        controller.focusAt(from.x, from.y, s.x, s.y, lock)
+                    }
+                    val until = down.uptimeMillis + viewConfiguration.longPressTimeoutMillis
+                    var now = down.uptimeMillis
+                    while (true) {
+                        val e =
+                            if (doing == Doing.NOTHING && !held)
+                                withTimeoutOrNull((until - now).coerceAtLeast(1L)) { awaitPointerEvent() }
+                            else awaitPointerEvent()
+                        if (e == null) {
+                            held = true
+                            at(true)
+                            continue
+                        }
+                        now = e.changes.first().uptimeMillis
+                        val fingers = e.changes.count { it.pressed }
+                        if (fingers == 0) {
+                            if (doing == Doing.NOTHING && !held) at(false)
+                            if (doing == Doing.SWIPE && abs(moved.x) > 48.dp.toPx()) {
+                                // the words of the modes go with the finger: "Video" stands left of "Fotoğraf"
+                                controller.choose(if (moved.x > 0) CaptureMode.VIDEO else CaptureMode.PHOTO)
+                            }
+                            break
+                        }
+                        if (fingers >= 2) doing = Doing.ZOOM
+                        if (doing == Doing.ZOOM) {
+                            if (fingers >= 2) controller.zoomTo(controller.zoom * e.calculateZoom())
+                            e.changes.forEach { it.consume() }
+                            continue
+                        }
+                        val step = e.changes.first().positionChange()
+                        moved += step
+                        if (doing == Doing.NOTHING && moved.getDistance() > viewConfiguration.touchSlop) {
+                            doing =
+                                when {
+                                    abs(moved.x) > abs(moved.y) -> Doing.SWIPE
+                                    controller.focus != null -> Doing.LIGHT
+                                    else -> Doing.DONE
+                                }
+                        }
+                        if (doing == Doing.LIGHT) controller.expose(-step.y / 130.dp.toPx())
+                        e.changes.forEach { it.consume() }
+                    }
+                }
             }
     ) {
         if (request != null) {
-            CameraXViewfinder(surfaceRequest = request, modifier = Modifier.fillMaxSize())
-        }
-        if (controller.error) {
-            Text(
-                stringResource(R.string.no_camera),
-                color = Color.White,
-                modifier = Modifier.align(Alignment.Center),
+            CameraXViewfinder(
+                surfaceRequest = request,
+                modifier = Modifier.fillMaxSize(),
+                coordinateTransformer = transformer,
             )
         }
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = cover.value }.background(Ground))
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = blink.value }.background(Color.Black))
-    }
-}
-
-@Composable
-private fun TopBar(controller: CameraController, modifier: Modifier) {
-    Row(
-        modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val (icon, label) =
-            when (controller.flash) {
-                FlashSetting.OFF -> Icons.Rounded.FlashOff to R.string.flash_off
-                FlashSetting.AUTO -> Icons.Rounded.FlashAuto to R.string.flash_auto
-                FlashSetting.ON -> Icons.Rounded.FlashOn to R.string.flash_on
-            }
-        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-            GlassBack(Modifier.matchParentSize())
-            IconButton(
-                onClick = { controller.cycleFlash() },
-                enabled = controller.mode == CaptureMode.PHOTO,
-            ) {
-                Icon(icon, contentDescription = stringResource(label), tint = Color.White)
-            }
+        if (controller.error) {
+            Words(stringResource(R.string.no_camera), Modifier.align(Alignment.Center))
         }
-        if (controller.recording) RecordingTimer()
-    }
-}
-
-@Composable
-private fun RecordingTimer() {
-    var seconds by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1000)
-            seconds++
-        }
-    }
-    Text(
-        "%02d:%02d".format(seconds / 60, seconds % 60),
-        color = Color.White,
-        fontWeight = FontWeight.Medium,
-        fontSize = 16.sp,
-        modifier =
-            Modifier.clip(SquircleShape(0.5f, LoxySquircle.N_TILE))
-                .background(MaterialTheme.colorScheme.error)
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-    )
-}
-
-@Composable
-private fun BottomControls(
-    controller: CameraController,
-    secure: Boolean,
-    openMedia: (Uri) -> Unit,
-    modifier: Modifier,
-) {
-    Column(
-        modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        ZoomChips(controller)
-        Spacer(Modifier.height(12.dp))
-        // the mode switch: one glass capsule, the chosen mode in the camera yellow
-        Box(contentAlignment = Alignment.Center) {
-            GlassBack(Modifier.matchParentSize())
-            Row(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
-                CaptureMode.entries.forEach { m ->
-                    val sel = controller.mode == m
-                    Text(
-                        stringResource(
-                            if (m == CaptureMode.PHOTO) R.string.mode_photo else R.string.mode_video
-                        ),
-                        color = if (sel) CameraYellow else Color.White,
-                        fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium,
-                        fontSize = 14.sp,
-                        modifier =
-                            Modifier.clip(SquircleShape(0.5f, LoxySquircle.N_TILE))
-                                .clickable(enabled = !controller.recording) { controller.switchMode(m) }
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(20.dp))
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 32.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        FocusFrame(controller)
+        val view = LocalView.current
+        LaunchedEffect(controller.countdown) { if (controller.countdown > 0) LoxyHaptics.tick(view) }
+        Control(
+            controller.countdown > 0,
+            { c -> CountdownNumber(c) },
+            Modifier.align(Alignment.Center).size(260.dp),
         ) {
-            Thumbnail(controller.lastCapture, enabled = !secure, openMedia = openMedia)
-            Shutter(controller)
-            Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
-                GlassBack(Modifier.matchParentSize())
-                IconButton(
-                    onClick = { controller.flip() },
-                    enabled = !controller.recording,
-                    modifier = Modifier.size(56.dp),
-                ) {
-                    Icon(Icons.Rounded.FlipCameraAndroid, stringResource(R.string.flip), tint = Color.White)
-                }
-            }
+            it.setSeconds(controller.countdown)
+            it.setAngle(angle())
         }
     }
 }
 
+/** Where the camera focuses, and the light beside it: drag up and down on the picture to change it. */
 @Composable
-private fun ZoomChips(controller: CameraController) {
-    val stops = buildList {
-        if (controller.minZoom < 0.95f) add(controller.minZoom)
-        add(1f)
-        if (controller.maxZoom >= 2f) add(2f)
-        if (controller.maxZoom >= 5f) add(5f)
-    }
-    if (stops.size < 2) return
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (s in stops) {
-            val selected = kotlin.math.abs(controller.zoom - s) < 0.05f
-            // glass circles as iOS 26's zoom buttons; the chosen one is bigger and yellow
-            val grow by animateFloatAsState(if (selected) 1f else 0.84f, Bouncy, label = "zoom")
-            Box(
-                Modifier.size(42.dp)
-                    .scale(grow)
-                    .clip(SquircleShape(0.5f, LoxySquircle.N_ICON))
-                    .clickable { controller.zoomTo(s) },
-                contentAlignment = Alignment.Center,
-            ) {
-                GlassBack(Modifier.matchParentSize())
-                Text(
-                    if (s < 1f) "%.1f".format(s) else if (selected) "%.0f×".format(s) else "%.0f".format(s),
-                    color = if (selected) CameraYellow else Color.White,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                )
-            }
+private fun FocusFrame(controller: CameraController) {
+    val f = controller.focus
+    var last by remember { mutableStateOf<FocusPoint?>(null) }
+    if (f != null && f != last) last = f
+    val there = animateFloatAsState(if (f != null) 1f else 0f, spring(1f, 500f), label = "")
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(f?.id) {
+        if (f != null) {
+            pop.snapTo(1.5f)
+            pop.animateTo(1f, spring(0.6f, 460f))
         }
     }
-}
-
-@Composable
-private fun Shutter(controller: CameraController) {
-    val view = LocalView.current
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val press by animateFloatAsState(if (pressed) 0.86f else 1f, Bouncy, label = "press")
-    val video = controller.mode == CaptureMode.VIDEO
-    // Video: the inner shape turns red; while recording it shrinks to a rounded square.
-    val inner by animateFloatAsState(if (controller.recording) 0.42f else 0.82f, Bouncy, label = "in")
-    val innerColor = if (video) MaterialTheme.colorScheme.error else Color.White
-    val label =
-        stringResource(
-            if (!video) R.string.shutter
-            else if (controller.recording) R.string.stop
-            else R.string.record
+    val p = last ?: return
+    val sun = painterResource(R.drawable.ic_sun)
+    Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = there.value }) {
+        val side = 76.dp.toPx() * pop.value
+        val line = 1.5.dp.toPx()
+        val r = side * 0.42f
+        drawRoundRect( // parca: odak çerçevesi
+            Yellow,
+            Offset(p.x - side / 2f, p.y - side / 2f),
+            Size(side, side),
+            CornerRadius(r, r),
+            style = Stroke(line),
         )
-    Box(
-        Modifier.size(80.dp)
-            .semantics { contentDescription = label }
-            .scale(press)
-            .border(4.dp, Color.White, SquircleShape(0.5f, LoxySquircle.N_ICON))
-            .clickable(interactionSource = source, indication = null) {
-                view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                controller.shutter()
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier.size(80.dp * inner)
-                .clip(SquircleShape(if (controller.recording) 0.22f else 0.5f, LoxySquircle.N_ICON))
-                .background(innerColor)
-        )
-    }
-}
-
-@Composable
-private fun Thumbnail(uri: Uri?, enabled: Boolean, openMedia: (Uri) -> Unit) {
-    val context = LocalContext.current
-    var bitmap by remember { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(uri) {
-        bitmap =
-            if (uri == null || !enabled) null
-            else withContext(Dispatchers.IO) {
-                try {
-                    context.contentResolver.loadThumbnail(uri, Size(192, 192), null)
-                        .asImageBitmap()
-                } catch (e: Exception) {
-                    null
-                }
+        if (!controller.canExpose) return@Canvas
+        val icon = 22.dp.toPx()
+        val gap = 76.dp.toPx() / 2f + 20.dp.toPx()
+        val x = if (p.x + gap + icon > size.width) p.x - gap else p.x + gap
+        val reach = 62.dp.toPx()
+        val y = p.y - controller.exposure * reach
+        if (controller.exposure != 0f) {
+            // the track, open where the sun stands
+            val clear = icon / 2f + 5.dp.toPx()
+            val ink = Yellow.copy(alpha = 0.7f)
+            if (y - clear > p.y - reach) {
+                drawLine(ink, Offset(x, p.y - reach), Offset(x, y - clear), line, StrokeCap.Round)
             }
+            if (y + clear < p.y + reach) {
+                drawLine(ink, Offset(x, y + clear), Offset(x, p.y + reach), line, StrokeCap.Round)
+            }
+        }
+        translate(x - icon / 2f, y - icon / 2f) {
+            with(sun) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(Yellow)) }
+        }
     }
-    val appear by animateFloatAsState(if (bitmap != null) 1f else 0.85f, Bouncy, label = "thumb")
-    Box(
-        Modifier.size(56.dp)
-            .scale(appear)
-            .clip(ThumbShape)
-            .background(Color.White.copy(alpha = 0.12f))
-            .clickable(enabled = enabled && uri != null) { uri?.let(openMedia) },
-    ) {
-        bitmap?.let {
-            Image(
-                it,
-                contentDescription = stringResource(R.string.last_capture),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+    if (f?.locked == true) {
+        Box(Modifier.fillMaxSize()) {
+            Words(
+                stringResource(R.string.locked),
+                Modifier.align(Alignment.TopCenter)
+                    .padding(top = 14.dp)
+                    .background(Yellow, CircleShape)
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                size = 13,
+                weight = 600,
+                color = Color.Black,
             )
         }
     }

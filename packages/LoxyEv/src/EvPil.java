@@ -15,6 +15,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.BatteryManager;
 
+import com.loxy.common.LoxyColors;
 import com.loxy.parca.ParcaSembol;
 
 import java.lang.reflect.Method;
@@ -232,9 +233,9 @@ public final class EvPil extends EvVeri.EvKaynak {
 
     /** The ring colour for a level: green, amber under 20, red under 10, green when charging. */
     public static int renk(Pil p) {
-        if (p.sarj) return 0xFF34C759;
-        if (p.seviye >= 0 && p.seviye <= 10) return 0xFFFF453A;
-        if (p.seviye >= 0 && p.seviye <= 20) return 0xFFFFD60A;
-        return 0xFF34C759;
+        if (p.sarj) return LoxyColors.GREEN[1];
+        if (p.seviye >= 0 && p.seviye <= 10) return LoxyColors.RED[1];
+        if (p.seviye >= 0 && p.seviye <= 20) return LoxyColors.YELLOW[1];
+        return LoxyColors.GREEN[1];
     }
 }

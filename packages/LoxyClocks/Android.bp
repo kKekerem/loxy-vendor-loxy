@@ -15,6 +15,7 @@ android_library {
         "SystemUIPluginLib",
         "SystemUICustomizationLib",
         "LoxyCommon",
+        "LoxyParca",
     ],
     kotlincflags: ["-Xjvm-default=all"],
     min_sdk_version: "current",
@@ -33,6 +34,7 @@ android_app {
     static_libs: [
         "SystemUIClocks-CommonLib",
         "LoxyCommon",
+        "LoxyParca",
     ],
     kotlincflags: ["-Xjvm-default=all"],
     min_sdk_version: "current",

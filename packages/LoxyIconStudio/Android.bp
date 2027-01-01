@@ -7,10 +7,13 @@ package {
 // loxy_icon_* keys and the system icon shape overlay; the launcher redraws on its own.
 android_app {
     name: "LoxyIconStudio",
+    defaults: ["loxy_shrunk_app_defaults"],
     srcs: ["src/**/*.kt"],
     resource_dirs: ["res"],
     static_libs: [
         "LoxyCommon",
+        "LoxyKit",
+        "LoxyParca",
         // MonochromeIconFactory: the same automatic glyph the launcher falls back to.
         "iconloader_base",
         "androidx.activity_activity-compose",
@@ -26,7 +29,4 @@ android_app {
     platform_apis: true,
     certificate: "platform",
     product_specific: true,
-    optimize: {
-        enabled: false,
-    },
 }

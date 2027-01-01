@@ -8,11 +8,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.media.RingtoneManager
-import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import com.cove.bridge.R
@@ -26,6 +21,8 @@ class NotificationPoster(private val context: Context) {
         const val CH_ALERTS = "cove_pc_alerts"
         const val CH_FILES = "cove_pc_files"
         const val SERVICE_NOTIF_ID = 1001
+        const val FIND_ID = 1002
+        const val SCREEN_ID = 1003
         private val notifCounter = AtomicInteger(2000)
     }
 
@@ -33,38 +30,32 @@ class NotificationPoster(private val context: Context) {
         get() = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
     fun ensureChannels() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         nm.createNotificationChannel(
-            NotificationChannel(CH_SERVICE, "Cove Bağlantısı", NotificationManager.IMPORTANCE_LOW).apply {
+            NotificationChannel(CH_SERVICE, context.getString(R.string.ch_link), NotificationManager.IMPORTANCE_LOW).apply {
                 setShowBadge(false)
             }
         )
-        nm.createNotificationChannel(NotificationChannel(CH_ALERTS, "PC Bildirimleri", NotificationManager.IMPORTANCE_HIGH))
-        nm.createNotificationChannel(NotificationChannel(CH_FILES, "PC'den Gelen Dosyalar", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CH_ALERTS, context.getString(R.string.ch_notes), NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CH_FILES, context.getString(R.string.home_came), NotificationManager.IMPORTANCE_HIGH))
     }
 
-    @Volatile
-    private var lastStatus: String = ""
+    /** The link to the computer, for the shade and the island. */
+    fun link(state: CoveUiState) =
+        nm.notify(SERVICE_NOTIF_ID, buildService(context.getString(R.string.link_text, state.activeTransport), state))
 
-    fun buildServiceNotification(statusText: String): Notification {
-        lastStatus = statusText
-        return buildService(statusText, CoveStateStore.state.value)
-    }
-
-    /** Loxy: re-posts the connection notification with the latest island state (text unchanged). */
-    fun refreshServiceNotification() {
-        if (lastStatus.isEmpty()) return
-        nm.notify(SERVICE_NOTIF_ID, buildService(lastStatus, CoveStateStore.state.value))
-    }
+    fun unlink() = nm.cancel(SERVICE_NOTIF_ID)
 
     private fun buildService(statusText: String, state: CoveUiState): Notification =
         NotificationCompat.Builder(context, CH_SERVICE)
             .addExtras(LoxyAda.extras(state))
             .setOnlyAlertOnce(true)
             .setSmallIcon(R.drawable.ic_stat_cove)
-            .setContentTitle("Cove")
-            .setContentText(statusText)
+            .setContentTitle(state.pcPower.pcName)
+            .setContentText(if (state.screenShown) context.getString(R.string.screen_shown) else statusText)
             .setOngoing(true)
+            .apply {
+                if (state.screenShown) addAction(0, context.getString(R.string.near_stop), press(PcReplyReceiver.ACTION_SCREEN_STOP))
+            }
             .setContentIntent(
                 PendingIntent.getActivity(
                     context, 0, Intent(context, MainActivity::class.java),
@@ -73,9 +64,34 @@ class NotificationPoster(private val context: Context) {
             )
             .build()
 
-    fun updateServiceNotification(statusText: String) {
-        nm.notify(SERVICE_NOTIF_ID, buildServiceNotification(statusText))
+    private fun press(action: String) = PendingIntent.getBroadcast(
+        context, 0, Intent(context, PcReplyReceiver::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE
+    )
+
+    /** The computer wants to show this phone's screen. Allowing it needs the phone unlocked. */
+    fun askScreen(pc: String) {
+        fun button(label: Int, action: String, unlock: Boolean) =
+            NotificationCompat.Action.Builder(0, context.getString(label), press(action)).setAuthenticationRequired(unlock).build()
+        nm.notify(
+            SCREEN_ID,
+            NotificationCompat.Builder(context, CH_ALERTS)
+                .setSmallIcon(R.drawable.ic_stat_cove)
+                .setContentTitle(pc)
+                .setContentText(context.getString(R.string.screen_ask))
+                .setTimeoutAfter(CoveBridgeService.SCREEN_ASK_MS)
+                .setContentIntent(
+                    PendingIntent.getActivity(
+                        context, 0, Intent(context, com.cove.bridge.ui.ScreenAskActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
+                .setDeleteIntent(press(PcReplyReceiver.ACTION_SCREEN_NO))
+                .addAction(button(R.string.near_no, PcReplyReceiver.ACTION_SCREEN_NO, false))
+                .addAction(button(R.string.screen_yes, PcReplyReceiver.ACTION_SCREEN_YES, true))
+                .build()
+        )
     }
+
+    fun screenAsked() = nm.cancel(SCREEN_ID)
 
     fun postReceivedFile(file: ReceivedPcFile) {
         val openIntent = Intent(Intent.ACTION_VIEW).apply {
@@ -93,18 +109,18 @@ class NotificationPoster(private val context: Context) {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         val sharePi = PendingIntent.getActivity(
-            context, notifCounter.incrementAndGet(), Intent.createChooser(shareIntent, "Paylaş"),
+            context, notifCounter.incrementAndGet(), Intent.createChooser(shareIntent, null),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
         val notif = NotificationCompat.Builder(context, CH_FILES)
             .setSmallIcon(R.drawable.ic_stat_cove)
-            .setContentTitle("PC'den dosya geldi")
+            .setContentTitle(context.getString(R.string.file_came))
             .setContentText("${file.fileName} (${formatBytes(file.sizeBytes)})")
             .setContentIntent(openPi)
             .setAutoCancel(true)
-            .addAction(0, "Aç", openPi)
-            .addAction(0, "Paylaş", sharePi)
+            .addAction(0, context.getString(R.string.near_open), openPi)
+            .addAction(0, context.getString(R.string.near_share), sharePi)
             .build()
         nm.notify(notifCounter.incrementAndGet(), notif)
     }
@@ -112,7 +128,7 @@ class NotificationPoster(private val context: Context) {
     fun postPcNote(title: String, text: String) {
         val id = notifCounter.incrementAndGet()
         val remoteInput = RemoteInput.Builder(PcReplyReceiver.KEY_REPLY_TEXT)
-            .setLabel("PC çentiğine yanıtla...")
+            .setLabel(context.getString(R.string.home_note))
             .build()
         val replyIntent = Intent(context, PcReplyReceiver::class.java).apply {
             action = PcReplyReceiver.ACTION_REPLY_TO_PC
@@ -122,7 +138,7 @@ class NotificationPoster(private val context: Context) {
             context, id, replyIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
         )
-        val replyAction = NotificationCompat.Action.Builder(0, "PC'ye Yanıtla", replyPi)
+        val replyAction = NotificationCompat.Action.Builder(0, context.getString(R.string.reply), replyPi)
             .addRemoteInput(remoteInput)
             .build()
 
@@ -149,41 +165,35 @@ class NotificationPoster(private val context: Context) {
         )
         val notif = NotificationCompat.Builder(context, CH_ALERTS)
             .setSmallIcon(R.drawable.ic_stat_cove)
-            .setContentTitle("PC Panosu")
+            .setContentTitle(context.getString(R.string.clip_came))
             .setContentText(text)
             .setAutoCancel(true)
-            .addAction(0, "Kopyala", copyPi)
+            .addAction(0, context.getString(R.string.near_copy), copyPi)
             .build()
         nm.notify(id, notif)
     }
 
-    fun triggerFindPhone(reason: String) {
-        runCatching {
-            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            RingtoneManager.getRingtone(context.applicationContext, uri)?.play()
-        }
-        runCatching {
-            val vib = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-            }
-            vib.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 300, 150, 300, 150, 450), -1))
-        }
-        val notif = NotificationCompat.Builder(context, CH_ALERTS)
-            .setSmallIcon(R.drawable.ic_stat_cove)
-            .setContentTitle("Telefonu Bul")
-            .setContentText(reason)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .build()
-        nm.notify(notifCounter.incrementAndGet(), notif)
+    fun findPhone() {
+        FindRing.start(context)
+        val stop = PendingIntent.getBroadcast(
+            context, FIND_ID, Intent(context, PcReplyReceiver::class.java).setAction(PcReplyReceiver.ACTION_FOUND),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        nm.notify(
+            FIND_ID,
+            NotificationCompat.Builder(context, CH_ALERTS)
+                .setSmallIcon(R.drawable.ic_stat_cove)
+                .setContentTitle(context.getString(R.string.find_title))
+                .setContentText(context.getString(R.string.find_text, CoveStateStore.state.value.pcPower.pcName))
+                .setContentIntent(stop)
+                .setDeleteIntent(stop)
+                .setAutoCancel(true)
+                .setTimeoutAfter(65_000)
+                .addAction(0, context.getString(R.string.find_found), stop)
+                .build()
+        )
     }
 
-    fun formatBytes(bytes: Long): String = when {
-        bytes < 1024 -> "$bytes B"
-        bytes < 1024 * 1024 -> String.format("%.1f KB", bytes / 1024.0)
-        else -> String.format("%.2f MB", bytes / (1024.0 * 1024.0))
-    }
+    /** As the system writes sizes everywhere else. */
+    fun formatBytes(bytes: Long): String = android.text.format.Formatter.formatFileSize(context, bytes)
 }

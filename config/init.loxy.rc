@@ -8,3 +8,24 @@ on early-init
     setprop ro.loxy.codename Genesis
     # Default wallpaper before LoxyServices applies the theme-matched variant.
     setprop ro.config.wallpaper /product/media/wallpaper/loxy/pair00_pearl_wave_light.jpg
+
+# Item 406: system packages wait here for recovery, which reads their blocks from the flash. Nothing in them is private, and
+# only a file that is not encrypted can be read that way without rewriting the data partition under the running system.
+on post-fs-data
+    mkdir /data/loxy_ota 0770 system cache encryption=None
+    # Item 421: the one file all glass is made from, as the user wants it. Settings writes it, every process reads it.
+    mkdir /data/misc/loxy 0775 system system
+
+# Item 411: begonia's boot image starts SELinux loose, and that partition is not ours alone. Its rules hold from here, as
+# soon as the phone is up. Only a userdebug build has the domain that may do this; a user build is never loose.
+on property:sys.boot_completed=1 && property:persist.loxy.selinux=1
+    exec_background u:r:su:s0 root root -- /system/bin/setenforce 1
+
+# A rule that is missing must not leave the phone in a circle of restarts: after the second one it is loose again.
+on property:sys.system_server.start_count=3 && property:persist.loxy.selinux=1
+    setprop persist.loxy.selinux 0
+    exec_background u:r:su:s0 root root -- /system/bin/setenforce 0
+
+# The top app's UI and render threads in real time (item 411.3), read once when the system server starts.
+on property:persist.loxy.fifo_ui=*
+    setprop sys.use_fifo_ui ${persist.loxy.fifo_ui}

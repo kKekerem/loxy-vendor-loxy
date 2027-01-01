@@ -1,0 +1,9 @@
+# Loxy Secure's daemon (item 291). It always runs, so that nothing tells whether root is on.
+on post-fs-data
+    mkdir /data/misc/loxy_secure 0700 system system
+
+service loxy_secured /system_ext/bin/loxy_secured
+    class late_start
+    user root
+    group root
+    oom_score_adjust -800

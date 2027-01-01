@@ -8,6 +8,9 @@
 PRODUCT_PACKAGES += \
     LoxyFrameworkThemeOverlay \
     LoxyServices \
+    LoxyCove \
+    LoxyAI \
+    loxy_secured \
     LoxySetup \
     LoxyCamera \
     LoxyCalculator \
@@ -15,6 +18,7 @@ PRODUCT_PACKAGES += \
     privapp-permissions-loxy.xml \
     default-permissions-loxy.xml \
     init.loxy.rc \
+    loxy_cam.conf \
     LoxyWallpapers \
     privapp-permissions-com.loxy.wallpapers.xml \
     LoxyWidgets \
@@ -30,17 +34,28 @@ PRODUCT_PACKAGES += \
     LoxyShapeCloverOverlay \
     LoxyShapeFlowerOverlay \
     LoxyShapeSunnyOverlay \
-    LoxyFontFlexOverlay \
+    LoxyFontRoundOverlay \
+    LoxyFontPlainOverlay \
     LoxyFontCondensedOverlay \
     LoxyFontSourceOverlay \
     LoxyFontCasualOverlay \
     LoxyFontCursiveOverlay \
     LoxyFontInterOverlay \
     LoxyFontManropeOverlay \
+    LoxyFontRubikOverlay \
     loxy_bootanimation \
     loxy_shutdownanimation \
     loxy_fonts_customization.xml \
     Lawnicons \
+    GoogleDialer \
+    GoogleContacts \
+    GoogleMessages \
+    GoogleCalendar \
+    GooglePhotos \
+    GoogleClock \
+    privapp-permissions-loxy-google.xml \
+    default-permissions-loxy-google.xml \
+    sysconfig-loxy-google.xml \
     loxy_depth_extra_fluid_crystal_dark \
     loxy_depth_extra_prism_crystal_light \
     loxy_depth_extra_spatial_ribbon_dark \
@@ -59,6 +74,7 @@ PRODUCT_PACKAGES += \
     loxy_depth_pair06_matrix_dark \
     loxy_depth_pair06_matrix_light \
     loxy_deeplab_v3.tflite \
+    loxy_derinlik.lxm \
     loxy_ana_ekran_yedek \
     loxy_face_detector.tflite \
     loxy_mobilefacenet.tflite \
@@ -82,6 +98,14 @@ PRODUCT_PACKAGES += \
     loxy_font_inter_variable_italic \
     loxy_font_inter_variable \
     loxy_font_manrope_variable \
+    loxy_font_rubik_regular \
+    loxy_font_rubik_italic \
+    loxy_font_rubik_medium \
+    loxy_font_rubik_medium_italic \
+    loxy_font_rubik_bold \
+    loxy_font_rubik_bold_italic \
+    loxy_font_google_sans_flex \
+    loxy_font_fraunces \
     loxy_snd_kristal_alarm \
     loxy_snd_kristal_charging \
     loxy_snd_kristal_lock \
@@ -125,10 +149,35 @@ PRODUCT_PROPERTY_OVERRIDES += \
     persist.sys.bootanim.play_sound=0 \
     ro.config.play.bootsound=0
 
+# Item 368: adb asks on the phone before a computer may connect. A userdebug build leaves this off, and then anyone
+# on the cable (or on the network, once adb listens there) gets in without a question.
+PRODUCT_PRODUCT_PROPERTIES += \
+    ro.adb.secure=1
+
 # Clean audio defaults (no synthetic boot/start sound)
 PRODUCT_PRODUCT_PROPERTIES += \
     persist.sys.bootanim.play_sound=0 \
     ro.config.play.bootsound=0
+
+# Item 411.3: compiled to machine code here. Without this an app without a profile goes out with its code only checked, and the
+# phone interprets it (the keyboard, the island, the camera) until a night on the charger.
+PRODUCT_DEXPREOPT_SPEED_APPS += \
+    LatinIME \
+    LoxyAI \
+    LoxyCalculator \
+    LoxyCamera \
+    LoxyCove \
+    LoxyEv \
+    LoxyGallery \
+    LoxyIconStudio \
+    LoxyServices \
+    LoxySetup \
+    LoxyWallpapers \
+    LoxyWidgets
+
+# The same for our classes inside the framework, which every app draws with: AOSP's profile does not know them.
+# Written by Loxy-HQ/tools/cizim/aot_profil_uret.py
+PRODUCT_DEX_PREOPT_BOOT_IMAGE_PROFILE_LOCATION += vendor/loxy/config/boot-image-profile-loxy.txt
 
 # SELinux additions (system_ext private policy)
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += vendor/loxy/sepolicy/private

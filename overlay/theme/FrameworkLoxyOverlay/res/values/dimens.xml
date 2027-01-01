@@ -4,6 +4,8 @@
     <dimen name="config_buttonCornerRadius">24dp</dimen>
     <dimen name="config_dialogCornerRadius">28dp</dimen>
     <dimen name="dialog_corner_radius">28dp</dimen>
+    <!-- item 269: bottom sheets were 16 dp (nearly square on a full-width sheet) -->
+    <dimen name="config_bottomDialogCornerRadius">32dp</dimen>
     <dimen name="control_corner_material">24dp</dimen>
 
     <!-- Refined AOSP / M3 Controls Proportions -->

@@ -57,6 +57,11 @@ public class ShaderWallpaperService extends WallpaperService {
             + "  return half4(col, 1.0);\n"
             + "}\n";
 
+    /** A phone that chose the aurora while both were one wallpaper keeps it. */
+    String kind() {
+        return Wallpapers.prefs(this).getString(Wallpapers.SHADER, "crystal");
+    }
+
     @Override
     public Engine onCreateEngine() {
         return new ShaderEngine();
@@ -72,9 +77,7 @@ public class ShaderWallpaperService extends WallpaperService {
         @Override
         public void onCreate(SurfaceHolder holder) {
             super.onCreate(holder);
-            String kind = GalleryActivity.Prefs.get(ShaderWallpaperService.this)
-                    .getString(GalleryActivity.Prefs.SHADER, "crystal");
-            mShader = new RuntimeShader("aurora".equals(kind) ? AURORA : CRYSTAL);
+            mShader = new RuntimeShader("aurora".equals(kind()) ? AURORA : CRYSTAL);
             mPaint.setShader(mShader);
         }
 

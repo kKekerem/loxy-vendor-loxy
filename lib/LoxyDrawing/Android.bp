@@ -1,0 +1,17 @@
+// Loxy OS shared drawings: what the status bar, the panels and the home screen really draw, so that a
+// choice in Settings shows the same thing (item 307). Linked statically into SystemUI, Settings and the keyboard.
+// Public SDK APIs only: the keyboard is built against the SDK.
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+java_library {
+    name: "LoxyDrawing",
+    srcs: ["src/**/*.kt"],
+    libs: [
+        "LoxyCommon",
+        "LoxyParca",
+    ],
+    sdk_version: "current",
+    min_sdk_version: "31",
+}

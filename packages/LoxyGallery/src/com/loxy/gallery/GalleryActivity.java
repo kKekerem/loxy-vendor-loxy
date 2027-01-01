@@ -13,7 +13,6 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
@@ -28,6 +27,7 @@ import android.widget.TextView;
 
 import com.loxy.common.LoxyButtonView;
 import com.loxy.common.LoxyControlTileView;
+import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyGlass;
 import com.loxy.common.LoxyGlassPanel;
 import com.loxy.common.LoxyGlyphs;
@@ -37,14 +37,12 @@ import com.loxy.common.LoxySheetView;
 import com.loxy.common.LoxySliderView;
 import com.loxy.common.LoxySwitchView;
 import com.loxy.common.LoxyVerticalSliderView;
-
-import java.util.ArrayList;
-import java.util.List;
+import com.loxy.parca.ParcaYazi;
 
 /**
  * Loxy Galeri (item 153): every material and control of the Loxy UI library on one scrolling page over a vivid
- * backdrop, so prototypes can be judged on the phone before they are wired into the system. Light / dark switch
- * and the transparency slider re-style everything live.
+ * backdrop, so prototypes can be judged on the phone before they are wired into the system. The glass is the phone's
+ * (LoxyCam, item 421): what Settings changes is changed here too.
  */
 public class GalleryActivity extends Activity {
 
@@ -61,11 +59,8 @@ public class GalleryActivity extends Activity {
 
     private float mDensity;
     private boolean mDark;
-    private int mTransparency = LoxyGlass.TRANSPARENCY_DEFAULT;
     private Bitmap mWall;
     private FrameLayout mRoot;
-    private final List<LoxyGlassPanel> mPanels = new ArrayList<>();
-    private final List<Integer> mPanelMaterials = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -140,15 +135,6 @@ public class GalleryActivity extends Activity {
         });
         box.addView(label("Görünüm", false));
         box.addView(appearance, lp(-1, dp(36), 6));
-        box.addView(label("Cam şeffaflığı", false));
-        LoxySliderView t = new LoxySliderView(this);
-        t.setIcons(LoxyGlyphs.of(LoxyGlyphs.SUN_SMALL), LoxyGlyphs.of(LoxyGlyphs.SUN));
-        t.setValue(mTransparency / 100f, false);
-        t.setOnChangeListener((s, value, fromUser) -> {
-            mTransparency = Math.round(value * 100f);
-            restyle();
-        });
-        box.addView(t, lp(-1, dp(44), 6));
         card.addView(box);
         return wrap(card, -2);
     }
@@ -161,7 +147,6 @@ public class GalleryActivity extends Activity {
         box.addView(name);
         box.addView(note);
         card.addView(box);
-        card.setTag(new TextView[] {name, note});
         return wrap(card, dp(96));
     }
 
@@ -243,7 +228,7 @@ public class GalleryActivity extends Activity {
         // connectivity cluster (2x2 glass block with four round toggles)
         View cluster = new View(this);
         LoxyGlass.GlassDrawable cg = new LoxyGlass.GlassDrawable(
-                LoxyGlass.style(LoxyGlass.LIQUID, mDark, mTransparency, false, 0), mDensity);
+                LoxyGlass.style(LoxyGlass.LIQUID, mDark, false), mDensity);
         cg.setRounded(cell * 0.42f, 3.6f, 15);
         cluster.setBackground(cg);
         place(grid, cluster, cell, gap, 0, 0, 2, 2);
@@ -370,7 +355,7 @@ public class GalleryActivity extends Activity {
         t.setTexts(title, state);
         t.setActiveColor(color);
         t.setOn(on, false);
-        t.setMaterial(LoxyGlass.style(LoxyGlass.LIQUID, mDark, mTransparency, false, 0));
+        t.setMaterial(LoxyGlass.style(LoxyGlass.LIQUID, mDark, false));
         t.setListener(tile -> tile.setOn(!tile.isOn(), true));
         return t;
     }
@@ -385,25 +370,8 @@ public class GalleryActivity extends Activity {
 
     private LoxyGlassPanel panel(int material) {
         LoxyGlassPanel p = new LoxyGlassPanel(this);
-        p.setMaterial(LoxyGlass.style(material, mDark, mTransparency, false, 0));
-        p.setBackdrop(mWall, mRoot);
-        mPanels.add(p);
-        mPanelMaterials.add(material);
+        p.setMaterial(LoxyGlass.style(material, mDark, false));
         return p;
-    }
-
-    private void restyle() {
-        for (int i = 0; i < mPanels.size(); i++) {
-            LoxyGlassPanel p = mPanels.get(i);
-            LoxyGlass.Style s = LoxyGlass.style(mPanelMaterials.get(i), mDark, mTransparency, false, 0);
-            p.setMaterial(s);
-            Object tag = p.getTag();
-            if (tag instanceof TextView[]) {
-                TextView[] t = (TextView[]) tag;
-                t[0].setTextColor(s.labelPrimary());
-                t[1].setTextColor(s.labelSecondary());
-            }
-        }
     }
 
     private View wrap(View v, int height) {
@@ -427,38 +395,28 @@ public class GalleryActivity extends Activity {
     }
 
     private TextView title(String text) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextSize(34f);
-        t.setTypeface(Typeface.create(Typeface.DEFAULT, 700, false));
-        t.setTextColor(mDark ? Color.WHITE : 0xFF000000);
-        return t;
+        return text(text, ParcaYazi.Stil.BUYUK_BASLIK, LoxyDesign.textPrimary(this));
     }
 
     private TextView caption(String text) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextSize(15f);
-        t.setTextColor(mDark ? 0x99FFFFFF : 0x8C000000);
-        return t;
+        return text(text, ParcaYazi.Stil.ALT_BASLIK, LoxyDesign.textSecondary(this));
     }
 
     private TextView header(String text) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextSize(22f);
-        t.setTypeface(Typeface.create(Typeface.DEFAULT, 700, false));
-        t.setTextColor(mDark ? Color.WHITE : 0xFF000000);
+        TextView t = text(text, ParcaYazi.Stil.BASLIK2, LoxyDesign.textPrimary(this));
         t.setPadding(dp(4), dp(22), 0, dp(2));
         return t;
     }
 
     private TextView label(String text, boolean strong) {
-        TextView t = new TextView(this);
+        return text(text, strong ? ParcaYazi.Stil.GOVDE_KALIN : ParcaYazi.Stil.ALT_BASLIK,
+                strong ? LoxyDesign.textPrimary(this) : LoxyDesign.textSecondary(this));
+    }
+
+    private TextView text(String text, ParcaYazi.Stil style, int color) {
+        TextView t = ParcaYazi.uygula(new TextView(this), style);
         t.setText(text);
-        t.setTextSize(strong ? 17f : 14f);
-        if (strong) t.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
-        t.setTextColor(strong ? (mDark ? 0xF2FFFFFF : 0xE6000000) : (mDark ? 0x99FFFFFF : 0x8C000000));
+        t.setTextColor(color);
         return t;
     }
 
@@ -471,15 +429,15 @@ public class GalleryActivity extends Activity {
         Bitmap b = Bitmap.createBitmap(Math.max(1, w), Math.max(1, h), Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        int top = dark ? 0xFF0B1E3A : 0xFF7FC8FF;
-        int bottom = dark ? 0xFF2A0B3A : 0xFFFFB0D0;
+        int top = dark ? 0xFF0B1E3A : 0xFF7FC8FF; // parca: denek duvar kağıdı
+        int bottom = dark ? 0xFF2A0B3A : 0xFFFFB0D0; // parca: denek duvar kağıdı
         p.setShader(new LinearGradient(0, 0, w, h, top, bottom, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
         int[][] blobs = {
-                {(int) (w * 0.2f), (int) (h * 0.18f), (int) (w * 0.55f), dark ? 0xFF1E6BFF : 0xFFFF8A3D},
-                {(int) (w * 0.85f), (int) (h * 0.35f), (int) (w * 0.5f), dark ? 0xFF9B2BFF : 0xFF9B6BFF},
-                {(int) (w * 0.3f), (int) (h * 0.65f), (int) (w * 0.6f), dark ? 0xFF00B3A4 : 0xFF2EE6C8},
-                {(int) (w * 0.8f), (int) (h * 0.85f), (int) (w * 0.45f), dark ? 0xFFFF3B6B : 0xFFFFE14D}};
+                {(int) (w * 0.2f), (int) (h * 0.18f), (int) (w * 0.55f), dark ? 0xFF1E6BFF : 0xFFFF8A3D}, // parca: denek duvar kağıdı
+                {(int) (w * 0.85f), (int) (h * 0.35f), (int) (w * 0.5f), dark ? 0xFF9B2BFF : 0xFF9B6BFF}, // parca: denek duvar kağıdı
+                {(int) (w * 0.3f), (int) (h * 0.65f), (int) (w * 0.6f), dark ? 0xFF00B3A4 : 0xFF2EE6C8}, // parca: denek duvar kağıdı
+                {(int) (w * 0.8f), (int) (h * 0.85f), (int) (w * 0.45f), dark ? 0xFFFF3B6B : 0xFFFFE14D}}; // parca: denek duvar kağıdı
         for (int[] bl : blobs) {
             p.setShader(new RadialGradient(bl[0], bl[1], bl[2], bl[3], bl[3] & 0x00FFFFFF, Shader.TileMode.CLAMP));
             c.drawCircle(bl[0], bl[1], bl[2], p);

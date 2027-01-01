@@ -2,20 +2,14 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-// Loxy Hesap Makinesi: a calculator in Compose Material 3 (the tree has no AOSP calculator).
+// Loxy Hesap Makinesi: its page is made of the parts of Loxy Stüdyo (LoxyParca), its arithmetic is LoxyHesap.
 android_app {
     name: "LoxyCalculator",
-    srcs: ["src/**/*.kt"],
+    srcs: ["src/**/*.java"],
     resource_dirs: ["res"],
     static_libs: [
         "LoxyCommon",
-        "androidx.activity_activity-compose",
-        "androidx.compose.material3_material3",
-        // Listed directly: Soong turns on the Compose compiler plugin only for modules that
-        // have the runtime in their own static_libs.
-        "androidx.compose.runtime_runtime",
-        "androidx.compose.ui_ui",
-        "androidx.compose.foundation_foundation",
+        "LoxyParca",
     ],
     platform_apis: true,
     certificate: "platform",

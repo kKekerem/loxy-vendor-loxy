@@ -226,6 +226,9 @@ public final class LiveActivityListener extends NotificationListenerService {
         }
         Notification n = sbn.getNotification();
         if (n == null || n.fullScreenIntent != null) return; // calls and alarms keep their UI
+        if (com.android.internal.loxy.LoxyQuiet.mutes(this, sbn.getPackageName(), sbn.getUserId(), n)) {
+            return; // 403.15: "1 saat sustur"
+        }
         int importance = importance(rankingMap, sbn.getKey());
         if (importance < NotificationManager.IMPORTANCE_HIGH) return;
         LiveActivity a;

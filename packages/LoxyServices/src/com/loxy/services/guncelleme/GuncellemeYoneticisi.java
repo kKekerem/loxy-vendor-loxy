@@ -4,6 +4,7 @@
  */
 package com.loxy.services.guncelleme;
 
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -19,22 +20,33 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Icon;
+import android.media.AudioManager;
 import android.net.ConnectivityManager;
+import android.net.wifi.WifiManager;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.Process;
 import android.os.RecoverySystem;
 import android.os.StatFs;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.provider.Settings;
+import android.telecom.TelecomManager;
+import android.text.format.Formatter;
 import android.util.Log;
 
+import com.loxy.parca.ParcaSembol;
 import com.loxy.services.R;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -43,15 +55,17 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
+import java.util.Calendar;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -59,8 +73,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
-
-import javax.net.ssl.HttpsURLConnection;
 
 /**
  * Loxy updates, all three kinds through one channel of the Loxy update server ({@link GuncellemeSunucusu}):
@@ -70,9 +82,10 @@ import javax.net.ssl.HttpsURLConnection;
  *       the one the list names;</li>
  *   <li><b>ozellik</b>: a feature pack (zip + ozellik.json): APKs, overlays to install and switch on, Loxy settings
  *       (only keys starting with "loxy_") and files for Loxy components;</li>
- *   <li><b>sistem</b>: a system package for this device, verified against the OTA keys and installed by recovery —
- *       only writing system / system_ext / product / vendor / odm (the boot partition is shared with the iOS
- *       dual boot and is never touched by an update), and only where persist.loxy.ota.sistem allows it.</li>
+ *   <li><b>sistem</b>: a system package for this device, the way Android has always done it: downloaded, handed to
+ *       recovery, which checks its signature and runs the installer in it (native/kur). It writes the system partition
+ *       and nothing else (boot is shared with the iOS dual boot), and only where persist.loxy.ota.sistem says that this
+ *       phone's recovery can do it. What became of it is read after the restart ({@link #acilista}).</li>
  * </ul>
  * Nothing is accepted without the list's signature, and a list older than one already seen is refused.
  */
@@ -87,18 +100,39 @@ public final class GuncellemeYoneticisi {
     static final int KURULDU = 4;
     static final int HATA = 5;
     static final int YENIDEN_BASLAT = 6;
+    /** A system package that is here, checked, and waits for the user's restart. */
+    static final int INDI = 7;
 
-    static final String AYAR_DENETLE = "loxy_guncelleme_otomatik_denetle";
-    static final String AYAR_OTOMATIK = "loxy_guncelleme_otomatik_uygulama";
-    static final String AYAR_WIFI = "loxy_guncelleme_yalniz_wifi";
+    /** Download by itself, on Wi-Fi and on the charger. */
+    static final String AYAR_INDIR = "loxy_guncelleme_indir";
+    /** Ask before an app is updated; a system package always asks. */
+    static final String AYAR_SOR = "loxy_guncelleme_sor";
+    /** When a downloaded system package goes in: whenever the user says so, in the coming night, at a time of their own. */
+    static final int PLAN_YOK = 0;
+    static final int PLAN_GECE = 1;
+    static final int PLAN_SAAT = 2;
+    /** The phone is in use or its battery is low: looked at again after this long, and at a chosen time no longer than that. */
+    private static final long YENIDEN_BAK = 10L * 60 * 1000;
+    private static final long EN_GEC = 3L * 60 * 60 * 1000;
+    /** No restart this shortly before an alarm rings. */
+    private static final long ALARM_PAYI = 30L * 60 * 1000;
+    private static final int GECMIS_BOYU = 20;
+
+    /** Read by Settings (LoxyUpdateRowController). */
+    private static final String BEKLEYEN = "loxy_guncelleme_bekleyen";
 
     private static final String KANAL_BILDIRIM = "loxy_guncelleme";
     private static final int BILDIRIM_KIMLIGI = 0x4C6F78;
     private static final String KURULUM_EYLEMI = "com.loxy.services.guncelleme.KURULUM";
 
-    /** Partitions a system package may write (the rest — boot first — is never written by an update). */
-    private static final Set<String> IZINLI_BOLUM = new HashSet<>(Arrays.asList(
-            "system", "system_ext", "product", "vendor", "odm"));
+    /**
+     * Where a system package waits for recovery: a folder without encryption (init.loxy.rc), so that recovery can read its
+     * blocks. In an encrypted one Android would write them out plain under the mounted data partition.
+     */
+    private static final String SISTEM_KLASORU = "/data/loxy_ota";
+    private static final File SON_KURULUM = new File("/cache/recovery/last_install");
+    /** The least a phone off the charger must have before it restarts into an installation. */
+    private static final int EN_AZ_PIL = 30;
     /** Core persistent packages an update never replaces while running. */
     private static final Set<String> DOKUNULMAZ = new HashSet<>(Arrays.asList(
             "android", "com.android.systemui", "com.android.phone", "com.android.providers.settings",
@@ -108,7 +142,24 @@ public final class GuncellemeYoneticisi {
     static final class Durum {
         int asama = HAZIR;
         float ilerleme;
+        /** Seconds until the download is there at the speed of the last moments; -1 = not known yet. */
+        long kalan = -1;
         String hata;
+    }
+
+    /** What became of the last system update, until the next one. */
+    static final class Sonuc {
+        boolean oldu;
+        long zaman;
+        String neden;
+    }
+
+    /** A system this phone has run: since when, and what its update was called and brought (null: written from a computer). */
+    static final class Gecmis {
+        long yapi;
+        long zaman;
+        String baslik;
+        String notlar;
     }
 
     interface Dinleyici {
@@ -141,6 +192,32 @@ public final class GuncellemeYoneticisi {
         t.start();
         mIs = new Handler(t.getLooper());
         mTercih = c.getSharedPreferences("guncelleme", Context.MODE_PRIVATE);
+        mIs.post(this::sakliListe);
+    }
+
+    /** After every start of the phone: what became of the update it restarted for, and what is still planned. */
+    public static void acilista(Context c) {
+        GuncellemeYoneticisi y = al(c);
+        y.mIs.post(() -> {
+            y.sonucuOku();
+            // a system written from a computer has no name and no notes, but the day it came is known
+            y.gecmiseYaz(null, null);
+            y.saatiKur();
+        });
+    }
+
+    /** {@link GuncellemeSaati}: the planned time has come. */
+    static void vakit(Context c) {
+        GuncellemeYoneticisi y = al(c);
+        PowerManager.WakeLock u = c.getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "loxy:guncelleme-vakti");
+        u.acquire(60_000);
+        y.mIs.post(() -> {
+            try {
+                y.planVakti();
+            } finally {
+                if (u.isHeld()) u.release();
+            }
+        });
     }
 
     // ------------------------------------------------------------------ what the screen reads
@@ -167,9 +244,221 @@ public final class GuncellemeYoneticisi {
         if (d != null) {
             k.asama = d.asama;
             k.ilerleme = d.ilerleme;
+            k.kalan = d.kalan;
             k.hata = d.hata;
         }
         return k;
+    }
+
+    /** The newest system package on offer, null when the phone has the newest. */
+    synchronized GuncellemeBildirimi.Oge sistem() {
+        GuncellemeBildirimi.Oge en = null;
+        for (GuncellemeBildirimi.Oge g : mSunulan) {
+            if (g.tur == GuncellemeBildirimi.TUR_SISTEM && (en == null || g.surum > en.surum)) en = g;
+        }
+        return en;
+    }
+
+    /** Null when the last start had nothing to do with an update, or the user has seen its end. */
+    Sonuc sonuc() {
+        if (!mTercih.contains("sonuc_zaman")) return null;
+        Sonuc s = new Sonuc();
+        s.oldu = mTercih.getBoolean("sonuc_oldu", false);
+        s.zaman = mTercih.getLong("sonuc_zaman", 0);
+        s.neden = mTercih.getString("sonuc_neden", null);
+        return s;
+    }
+
+    void sonucGoruldu() {
+        mTercih.edit().remove("sonuc_zaman").remove("sonuc_oldu").remove("sonuc_neden").apply();
+        haberVer();
+    }
+
+    /** The systems this phone has run, the running one first. */
+    List<Gecmis> gecmis() {
+        List<Gecmis> l = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(mTercih.getString("gecmis", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                Gecmis g = new Gecmis();
+                g.yapi = o.getLong("yapi");
+                g.zaman = o.getLong("zaman");
+                g.baslik = o.has("baslik") ? o.getString("baslik") : null;
+                g.notlar = o.has("notlar") ? o.getString("notlar") : null;
+                l.add(g);
+            }
+        } catch (JSONException e) {
+            Log.w(TAG, "geçmiş", e);
+        }
+        return l;
+    }
+
+    /** How the running system came; null until the phone has been started with it once. */
+    Gecmis sonKurulan() {
+        List<Gecmis> l = gecmis();
+        return l.isEmpty() || l.get(0).yapi != yapi() ? null : l.get(0);
+    }
+
+    /** The running system, from now on the first of {@link #gecmis}; nothing when it already is. */
+    private void gecmiseYaz(String baslik, String notlar) {
+        List<Gecmis> l = gecmis();
+        if (!l.isEmpty() && l.get(0).yapi == yapi()) return;
+        Gecmis bu = new Gecmis();
+        bu.yapi = yapi();
+        bu.zaman = System.currentTimeMillis();
+        bu.baslik = baslik;
+        bu.notlar = notlar;
+        l.add(0, bu);
+        JSONArray a = new JSONArray();
+        try {
+            for (Gecmis g : l.subList(0, Math.min(l.size(), GECMIS_BOYU))) {
+                a.put(new JSONObject().put("yapi", g.yapi).put("zaman", g.zaman).put("baslik", g.baslik).put("notlar", g.notlar));
+            }
+        } catch (JSONException e) {
+            Log.w(TAG, "geçmiş", e);
+            return;
+        }
+        mTercih.edit().putString("gecmis", a.toString()).apply();
+    }
+
+    /** When the running system was made. */
+    long yapiZamani() {
+        return yapi() * 1000;
+    }
+
+    // ------------------------------------------------------------------ when it is installed
+
+    /** Downloaded packages go in at night by themselves; otherwise the user is asked. */
+    boolean geceKurar() {
+        return mTercih.getBoolean("gece_kur", false);
+    }
+
+    void geceKur(boolean gece) {
+        mTercih.edit().putBoolean("gece_kur", gece).apply();
+        mIs.post(() -> {
+            GuncellemeBildirimi.Oge g = sistem();
+            if (gece && plan() == PLAN_YOK && g != null && durum(g).asama == INDI) planla(PLAN_GECE, 0);
+            else if (!gece && plan() == PLAN_GECE) planla(PLAN_YOK, 0);
+            else haberVer();
+        });
+    }
+
+    /** The night's beginning and end, minutes of the day. */
+    int geceBasi() {
+        return mTercih.getInt("gece_bas", 2 * 60);
+    }
+
+    int geceSonu() {
+        return mTercih.getInt("gece_son", 5 * 60);
+    }
+
+    void geceyiAyarla(int bas, int son) {
+        mTercih.edit().putInt("gece_bas", bas).putInt("gece_son", son).apply();
+        mIs.post(this::saatiKur);
+        haberVer();
+    }
+
+    int plan() {
+        return mTercih.getInt("plan", PLAN_YOK);
+    }
+
+    /** The chosen time of {@link #PLAN_SAAT}. */
+    long planZamani() {
+        return mTercih.getLong("plan_zaman", 0);
+    }
+
+    /** The downloaded package goes in at [zaman] ({@link #PLAN_SAAT}) or in the coming night; {@link #PLAN_YOK}: not by itself. */
+    void planla(int plan, long zaman) {
+        mTercih.edit().putInt("plan", plan).putLong("plan_zaman", zaman).apply();
+        mIs.post(() -> {
+            saatiKur();
+            bildir();
+        });
+        haberVer();
+    }
+
+    /** One alarm for what is planned; none when nothing is. */
+    private void saatiKur() {
+        int plan = plan();
+        if (plan == PLAN_YOK) saatiKur(0);
+        else saatiKur(plan == PLAN_SAAT ? planZamani() : geceZamani());
+    }
+
+    private void saatiKur(long zaman) {
+        AlarmManager am = mC.getSystemService(AlarmManager.class);
+        PendingIntent pi = PendingIntent.getBroadcast(mC, 0, new Intent(mC, GuncellemeSaati.class),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        if (zaman == 0) am.cancel(pi);
+        else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, Math.max(zaman, System.currentTimeMillis() + 5000), pi);
+    }
+
+    /** The next moment inside the night: now, or when it begins. */
+    private long geceZamani() {
+        Calendar c = Calendar.getInstance();
+        if (geceMi(c)) return c.getTimeInMillis();
+        long simdi = c.getTimeInMillis();
+        c.set(Calendar.HOUR_OF_DAY, geceBasi() / 60);
+        c.set(Calendar.MINUTE, geceBasi() % 60);
+        c.set(Calendar.SECOND, 0);
+        if (c.getTimeInMillis() <= simdi) c.add(Calendar.DAY_OF_MONTH, 1);
+        return c.getTimeInMillis();
+    }
+
+    private boolean geceMi(Calendar c) {
+        int dk = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
+        int bas = geceBasi();
+        int son = geceSonu();
+        // a night that goes over midnight ends on the smaller number
+        return bas < son ? dk >= bas && dk < son : dk >= bas || dk < son;
+    }
+
+    /** Installs what is planned if nobody would notice, otherwise tries again a little later. */
+    private void planVakti() {
+        int plan = plan();
+        if (plan == PLAN_YOK) return;
+        GuncellemeBildirimi.Oge g = sistem();
+        if (g == null || durum(g).asama != INDI) {
+            planla(PLAN_YOK, 0);
+            return;
+        }
+        long simdi = System.currentTimeMillis();
+        if (plan == PLAN_SAAT && simdi - planZamani() > EN_GEC) {
+            // the phone was in use all that time: from here on it asks again
+            planla(PLAN_YOK, 0);
+            return;
+        }
+        boolean gece = plan != PLAN_GECE || geceMi(Calendar.getInstance());
+        if (gece && bosta(plan == PLAN_GECE)) sistemKur(g);
+        else saatiKur(gece ? simdi + YENIDEN_BAK : geceZamani());
+    }
+
+    /** Nobody is using the phone, nothing plays, no call, no alarm about to ring, and power enough. */
+    private boolean bosta(boolean sarjda) {
+        if (mC.getSystemService(PowerManager.class).isInteractive() || !pilYeter() || sarjda && !takili()) return false;
+        TelecomManager tm = mC.getSystemService(TelecomManager.class);
+        if (tm != null && tm.isInCall()) return false;
+        if (mC.getSystemService(AudioManager.class).isMusicActive()) return false;
+        AlarmManager.AlarmClockInfo a = mC.getSystemService(AlarmManager.class).getNextAlarmClock();
+        long kalan = a == null ? Long.MAX_VALUE : a.getTriggerTime() - System.currentTimeMillis();
+        return kalan < 0 || kalan > ALARM_PAYI;
+    }
+
+    /** On the charger, whether or not the battery still takes something. */
+    private boolean takili() {
+        Intent i = mC.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        return i != null && i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
+    }
+
+    /** The connection of the moment is paid for by what it carries. */
+    boolean olculu() {
+        ConnectivityManager cm = mC.getSystemService(ConnectivityManager.class);
+        return cm == null || cm.isActiveNetworkMetered();
+    }
+
+    boolean pilYeter() {
+        BatteryManager p = mC.getSystemService(BatteryManager.class);
+        return p == null || p.isCharging() || p.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) >= EN_AZ_PIL;
     }
 
     synchronized boolean denetleniyor() {
@@ -192,6 +481,64 @@ public final class GuncellemeYoneticisi {
         Settings.Secure.putInt(mC.getContentResolver(), anahtar, deger ? 1 : 0);
     }
 
+    /** The servers the user can choose from: Loxy's own first, then those the user added. */
+    List<String> sunucular() {
+        Set<String> l = new LinkedHashSet<>();
+        l.add(GuncellemeSunucusu.VARSAYILAN_ADRES);
+        for (String s : mTercih.getString("sunucular", "").split("\n")) if (!s.isEmpty()) l.add(s);
+        return new ArrayList<>(l);
+    }
+
+    /** The one that is asked. */
+    String sunucu() {
+        String s = mTercih.getString("sunucu", GuncellemeSunucusu.VARSAYILAN_ADRES);
+        return sunucular().contains(s) ? s : GuncellemeSunucusu.VARSAYILAN_ADRES;
+    }
+
+    /** Takes [adres] (added when it is new) and looks there at once; what the last one offered is no longer on offer. */
+    void sunucuSec(String adres) {
+        List<String> l = sunucular();
+        if (!l.contains(adres)) l.add(adres);
+        sunuculariYaz(l, adres);
+    }
+
+    /** Forgets a server the user added; Loxy's own always stays. */
+    void sunucuSil(String adres) {
+        List<String> l = sunucular();
+        l.remove(adres);
+        sunuculariYaz(l, sunucu().equals(adres) ? GuncellemeSunucusu.VARSAYILAN_ADRES : sunucu());
+    }
+
+    private void sunuculariYaz(List<String> l, String secili) {
+        boolean ayni = secili.equals(sunucu());
+        l.remove(GuncellemeSunucusu.VARSAYILAN_ADRES);
+        mTercih.edit().putString("sunucular", String.join("\n", l)).putString("sunucu", secili).apply();
+        if (ayni) {
+            haberVer();
+            return;
+        }
+        durdur();
+        mIs.post(() -> {
+            synchronized (this) {
+                mSunulan.clear();
+                mDurum.values().removeIf(d -> d.asama != KURULDU && d.asama != YENIDEN_BASLAT);
+            }
+            denetleIs();
+        });
+    }
+
+    /** The number on the row of Settings' first page: what is on offer and not installed. */
+    private void bekleyeniYaz() {
+        int n = 0;
+        synchronized (this) {
+            for (GuncellemeBildirimi.Oge g : mSunulan) {
+                Durum d = mDurum.get(g.anahtar());
+                if (d == null || d.asama != KURULDU) n++;
+            }
+        }
+        if (Settings.Secure.getInt(mC.getContentResolver(), BEKLEYEN, 0) != n) Settings.Secure.putInt(mC.getContentResolver(), BEKLEYEN, n);
+    }
+
     private void haberVer() {
         mAna.post(() -> {
             List<Dinleyici> l;
@@ -208,22 +555,24 @@ public final class GuncellemeYoneticisi {
         mIs.post(this::denetleIs);
     }
 
+    /** Downloads it; an app or a feature is installed at once, a system package then waits for {@link #sistemiKur}. */
     void kur(GuncellemeBildirimi.Oge g) {
-        mIs.post(() -> uygula(g, true));
+        mIs.post(() -> uygula(g));
     }
 
-    void hepsiniKur() {
+    /** Every app and feature on offer. */
+    void uygulamalariKur() {
         mIs.post(() -> {
-            // apps and features first, the system package (which restarts the phone) last
-            List<GuncellemeBildirimi.Oge> l = sunulan();
-            Collections.sort(l, (a, b) -> Integer.compare(b.tur, a.tur));
-            for (GuncellemeBildirimi.Oge g : l) {
+            for (GuncellemeBildirimi.Oge g : sunulan()) {
                 if (mDur) return;
-                Durum d = durum(g);
-                if (d.asama == KURULDU || d.asama == YENIDEN_BASLAT) continue;
-                uygula(g, true);
+                if (g.tur != GuncellemeBildirimi.TUR_SISTEM) uygula(g);
             }
         });
+    }
+
+    /** Restarts the phone into the installation of [g], which has been downloaded. */
+    void sistemiKur(GuncellemeBildirimi.Oge g) {
+        mIs.post(() -> sistemKur(g));
     }
 
     // ------------------------------------------------------------------ the periodic job
@@ -233,16 +582,20 @@ public final class GuncellemeYoneticisi {
         mIs.post(() -> {
             try {
                 if (!denetleIs()) return;
-                if (!ayar(AYAR_OTOMATIK, true) || !indirmeyeUygun()) {
-                    bildir();
-                    return;
-                }
+                BatteryManager pil = mC.getSystemService(BatteryManager.class);
+                boolean uygun = !olculu() && pil != null && pil.isCharging();
+                boolean kalan = false;
                 for (GuncellemeBildirimi.Oge g : sunulan()) {
                     if (mDur) return;
-                    if (g.tur == GuncellemeBildirimi.TUR_SISTEM) continue; // always the user's decision
-                    if (g.tur == GuncellemeBildirimi.TUR_UYGULAMA && kurulu(g.kimlik) < 0) continue; // new apps: ask
-                    uygula(g, false);
+                    // a system package only comes down: when it is installed is always the user's decision
+                    boolean izinli = g.tur == GuncellemeBildirimi.TUR_SISTEM ? ayar(AYAR_INDIR, true)
+                            : !ayar(AYAR_SOR, true) && (g.tur != GuncellemeBildirimi.TUR_UYGULAMA || kurulu(g.kimlik) >= 0);
+                    if (!izinli) continue;
+                    if (uygun) uygula(g);
+                    else kalan = true;
                 }
+                // the rest comes as soon as the phone is on Wi-Fi and on the charger
+                if (kalan) GuncellemeIsi.indirmeyiPlanla(mC);
                 bildir();
             } finally {
                 bitti.run();
@@ -255,39 +608,63 @@ public final class GuncellemeYoneticisi {
         mIs.post(() -> mDur = false);
     }
 
-    private boolean indirmeyeUygun() {
-        if (!ayar(AYAR_WIFI, true)) return true;
-        ConnectivityManager cm = mC.getSystemService(ConnectivityManager.class);
-        return cm != null && !cm.isActiveNetworkMetered();
-    }
-
-    /** A quiet notification while updates wait for the user; none when everything is current. */
+    /** A quiet notification while something waits for the user; none when everything is current. */
     private void bildir() {
-        NotificationManager nm = mC.getSystemService(NotificationManager.class);
-        if (nm == null) return;
-        int bekleyen = 0;
-        for (GuncellemeBildirimi.Oge g : sunulan()) {
-            int a = durum(g).asama;
-            if (a != KURULDU && a != YENIDEN_BASLAT) bekleyen++;
-        }
-        if (bekleyen == 0) {
-            nm.cancel(BILDIRIM_KIMLIGI);
+        GuncellemeBildirimi.Oge s = sistem();
+        if (s != null) {
+            boolean indi = durum(s).asama == INDI;
+            if (indi && plan() == PLAN_GECE) {
+                bildir(mC.getString(R.string.guncelleme_planli_gece), mC.getString(R.string.guncelleme_bildirim_gece_alt), -1);
+                return;
+            }
+            bildir(mC.getString(indi ? R.string.guncelleme_bildirim_hazir : R.string.guncelleme_bildirim_var),
+                    indi ? mC.getString(R.string.guncelleme_bildirim_hazir_alt)
+                            : mC.getString(R.string.guncelleme_bildirim_var_alt, s.baslik, Formatter.formatShortFileSize(mC, s.boyut)), -1);
             return;
         }
+        int bekleyen = 0;
+        for (GuncellemeBildirimi.Oge g : sunulan()) if (durum(g).asama != KURULDU) bekleyen++;
+        if (bekleyen > 0) {
+            bildir(mC.getResources().getQuantityString(R.plurals.guncelleme_bildirim_uygulama, bekleyen, bekleyen), null, -1);
+            return;
+        }
+        NotificationManager nm = mC.getSystemService(NotificationManager.class);
+        if (nm != null) nm.cancel(BILDIRIM_KIMLIGI);
+    }
+
+    /** [yuzde] -1: something to know; otherwise a download that is under way. */
+    private void bildir(String baslik, String metin, int yuzde) {
+        NotificationManager nm = mC.getSystemService(NotificationManager.class);
+        if (nm == null) return;
         nm.createNotificationChannel(new NotificationChannel(KANAL_BILDIRIM,
                 mC.getString(R.string.guncelleme_bildirim_kanal), NotificationManager.IMPORTANCE_LOW));
-        PendingIntent ac = PendingIntent.getActivity(mC, 0,
-                new Intent(mC, GuncellemeEkrani.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        // straight to what it is about, with the update page behind it
+        boolean sistem = sistem() != null || sonuc() != null;
+        PendingIntent ac = PendingIntent.getActivities(mC, 0, new Intent[] {
+                new Intent(mC, GuncellemeEkrani.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                new Intent(mC, sistem ? GuncellemeAkisi.class : GuncellemeUygulamalari.class)},
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification n = new Notification.Builder(mC, KANAL_BILDIRIM)
-                .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                .setContentTitle(mC.getString(R.string.guncelleme_bildirim_baslik))
-                .setContentText(mC.getString(R.string.guncelleme_bildirim_metin, bekleyen))
+        Notification.Builder n = new Notification.Builder(mC, KANAL_BILDIRIM)
+                .setSmallIcon(simge())
+                .setContentTitle(baslik)
+                .setContentText(metin)
                 .setContentIntent(ac)
-                .setAutoCancel(true)
-                .setOnlyAlertOnce(true)
-                .build();
-        nm.notify(BILDIRIM_KIMLIGI, n);
+                .setAutoCancel(yuzde < 0)
+                .setOngoing(yuzde >= 0)
+                .setOnlyAlertOnce(true);
+        if (yuzde >= 0) n.setCategory(Notification.CATEGORY_PROGRESS).setProgress(100, yuzde, false);
+        nm.notify(BILDIRIM_KIMLIGI, n.build());
+    }
+
+    /** Loxy's own update symbol, white on nothing as the status bar wants it. */
+    private Icon simge() {
+        int boy = Math.round(24 * mC.getResources().getDisplayMetrics().density);
+        Bitmap b = Bitmap.createBitmap(boy, boy, Bitmap.Config.ARGB_8888);
+        ParcaSembol s = ParcaSembol.of(ParcaSembol.GUNCELLEME, ParcaSembol.Agirlik.YARI_KALIN);
+        s.setTint(0xFFFFFFFF);
+        s.setBounds(0, 0, boy, boy);
+        s.draw(new Canvas(b));
+        return Icon.createWithBitmap(b);
     }
 
     // ------------------------------------------------------------------ check
@@ -301,8 +678,9 @@ public final class GuncellemeYoneticisi {
         haberVer();
         try {
             String yol = "kanal/" + GuncellemeSunucusu.KANAL + "/bildirim.json";
-            byte[] liste = GuncellemeSunucusu.oku(yol, 1 << 20);
-            byte[] imza = GuncellemeSunucusu.oku(yol + ".imza", 1024);
+            String sunucu = sunucu();
+            byte[] liste = GuncellemeSunucusu.oku(sunucu, yol, 1 << 20);
+            byte[] imza = GuncellemeSunucusu.oku(sunucu, yol + ".imza", 1024);
             if (!GuncellemeSunucusu.imzaDogru(liste, imza)) {
                 return hata(mC.getString(R.string.guncelleme_imza_hatali));
             }
@@ -310,19 +688,8 @@ public final class GuncellemeYoneticisi {
             long gorulen = mTercih.getLong("sira", 0);
             if (b.sira < gorulen) return hata(mC.getString(R.string.guncelleme_eski_liste));
             mTercih.edit().putLong("sira", b.sira).putLong("son_denetim", System.currentTimeMillis()).apply();
-            List<GuncellemeBildirimi.Oge> uygun = new ArrayList<>();
-            for (GuncellemeBildirimi.Oge g : b.ogeler) {
-                if (uygunMu(g)) uygun.add(g);
-            }
-            synchronized (this) {
-                mSunulan.clear();
-                mSunulan.addAll(uygun);
-                // keep the state of updates still on offer, drop the rest
-                Set<String> anahtarlar = new HashSet<>();
-                for (GuncellemeBildirimi.Oge g : uygun) anahtarlar.add(g.anahtar());
-                mDurum.keySet().retainAll(anahtarlar);
-            }
-            temizle(uygun);
+            Files.write(listeDosyasi().toPath(), liste);
+            temizle(sun(b));
             return true;
         } catch (Exception e) {
             Log.w(TAG, "denetim", e);
@@ -340,6 +707,55 @@ public final class GuncellemeYoneticisi {
             mDenetimHatasi = m;
         }
         return false;
+    }
+
+    /** What of the list [b] is something for this phone, from now on what is on offer. */
+    private List<GuncellemeBildirimi.Oge> sun(GuncellemeBildirimi b) {
+        List<GuncellemeBildirimi.Oge> uygun = new ArrayList<>();
+        for (GuncellemeBildirimi.Oge g : b.ogeler) {
+            if (uygunMu(g)) uygun.add(g);
+        }
+        synchronized (this) {
+            mSunulan.clear();
+            mSunulan.addAll(uygun);
+            // keep the state of updates still on offer, drop the rest
+            Set<String> anahtarlar = new HashSet<>();
+            for (GuncellemeBildirimi.Oge g : uygun) anahtarlar.add(g.anahtar());
+            mDurum.keySet().retainAll(anahtarlar);
+            for (GuncellemeBildirimi.Oge g : uygun) {
+                if (!mDurum.containsKey(g.anahtar())) mDurum.put(g.anahtar(), diskten(g));
+            }
+        }
+        bekleyeniYaz();
+        return uygun;
+    }
+
+    /** How far [g] came before the phone or this process was started again. */
+    private Durum diskten(GuncellemeBildirimi.Oge g) {
+        Durum d = new Durum();
+        File son = hedef(g);
+        if (g.tur == GuncellemeBildirimi.TUR_SISTEM && son.length() == g.boyut && g.sha256.equals(mTercih.getString("inen", null))) {
+            d.asama = INDI;
+            d.ilerleme = 1f;
+        } else {
+            d.ilerleme = Math.min(1f, new File(son.getPath() + ".part").length() / (float) g.boyut);
+        }
+        return d;
+    }
+
+    /** Our own storage: it is there before the first unlock, and nobody else writes it. */
+    private File listeDosyasi() {
+        return new File(mC.getFilesDir(), "guncelleme-liste.json");
+    }
+
+    /** The last list that was read and trusted, so that a downloaded update is still on offer without a connection. */
+    private void sakliListe() {
+        try {
+            if (listeDosyasi().exists()) sun(GuncellemeBildirimi.coz(Files.readAllBytes(listeDosyasi().toPath())));
+        } catch (Exception e) {
+            Log.w(TAG, "saklı liste", e);
+        }
+        haberVer();
     }
 
     private long yapi() {
@@ -378,41 +794,62 @@ public final class GuncellemeYoneticisi {
             }
             d.asama = a;
             d.ilerleme = ilerleme;
+            d.kalan = -1;
             d.hata = hata;
         }
         haberVer();
     }
 
-    private void uygula(GuncellemeBildirimi.Oge g, boolean kullanici) {
+    private void uygula(GuncellemeBildirimi.Oge g) {
         int simdi = durum(g).asama;
-        if (simdi == KURULDU || simdi == YENIDEN_BASLAT) return;
+        if (simdi == KURULDU || simdi == INDI || simdi == YENIDEN_BASLAT) return;
+        PowerManager.WakeLock uyanik = uyanikKal();
+        WifiManager.WifiLock wifi = mC.getSystemService(WifiManager.class)
+                .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "loxy:guncelleme");
+        wifi.acquire();
         try {
             File f = indir(g);
-            if (f == null) return; // stopped
-            asama(g, KURULUYOR, 1f, null);
-            switch (g.tur) {
-                case GuncellemeBildirimi.TUR_UYGULAMA:
-                    uygulamaKur(f, g.kimlik, g.surum, g.imzaSha256);
-                    f.delete();
-                    asama(g, KURULDU, 1f, null);
-                    break;
-                case GuncellemeBildirimi.TUR_OZELLIK:
-                    ozellikUygula(g, f);
-                    f.delete();
-                    mTercih.edit().putLong("ozellik." + g.kimlik, g.surum).apply();
-                    asama(g, KURULDU, 1f, null);
-                    break;
-                default:
-                    if (!kullanici) return;
-                    sistemKur(g, f);
-                    break;
+            if (f == null) { // stopped: what has come stays, the next start goes on from there
+                asama(g, HAZIR, new File(hedef(g).getPath() + ".part").length() / (float) g.boyut, null);
+                bildir();
+                return;
             }
+            if (g.tur == GuncellemeBildirimi.TUR_SISTEM) {
+                asama(g, INDI, 1f, null);
+                if (geceKurar()) planla(PLAN_GECE, 0);
+                else bildir();
+                return;
+            }
+            asama(g, KURULUYOR, 1f, null);
+            if (g.tur == GuncellemeBildirimi.TUR_UYGULAMA) {
+                uygulamaKur(f, g.kimlik, g.surum, g.imzaSha256);
+            } else {
+                ozellikUygula(g, f);
+                mTercih.edit().putLong("ozellik." + g.kimlik, g.surum).apply();
+            }
+            f.delete();
+            asama(g, KURULDU, 1f, null);
+            bekleyeniYaz();
         } catch (KullaniciHatasi e) {
             asama(g, HATA, 0f, e.getMessage());
         } catch (Exception e) {
             Log.w(TAG, "uygula " + g.anahtar(), e);
             asama(g, HATA, 0f, mC.getString(R.string.guncelleme_kurulamadi, String.valueOf(e.getMessage())));
+        } finally {
+            wifi.release();
+            uyanik.release();
+            // a download that failed leaves no bar behind
+            if (durum(g).asama == HATA) bildir();
         }
+    }
+
+    /** The processor stays awake while something comes down or is made ready; six hours at most, whatever happens. */
+    private PowerManager.WakeLock uyanikKal() {
+        PowerManager.WakeLock u = mC.getSystemService(PowerManager.class)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "loxy:guncelleme");
+        u.setReferenceCounted(false);
+        u.acquire(6L * 60 * 60 * 1000);
+        return u;
     }
 
     private static final class KullaniciHatasi extends Exception {
@@ -422,9 +859,8 @@ public final class GuncellemeYoneticisi {
     }
 
     private File klasor(GuncellemeBildirimi.Oge g) {
-        // recovery reads system packages from /data/ota_package (system:cache); the rest stays private to us
         File k = g.tur == GuncellemeBildirimi.TUR_SISTEM
-                ? new File("/data/ota_package") : new File(mC.getFilesDir(), "guncelleme");
+                ? new File(SISTEM_KLASORU) : new File(mC.getFilesDir(), "guncelleme");
         k.mkdirs();
         return k;
     }
@@ -437,45 +873,36 @@ public final class GuncellemeYoneticisi {
     /** Downloads (resuming a partial file), checks size + SHA-256. Null when stopped. */
     private File indir(GuncellemeBildirimi.Oge g) throws Exception {
         File son = hedef(g);
-        if (son.exists() && son.length() == g.boyut && sha256(son).equals(g.sha256)) return son;
+        if (son.exists() && son.length() == g.boyut) {
+            asama(g, DOGRULANIYOR, 1f, null);
+            if (sha256(son).equals(g.sha256)) {
+                mTercih.edit().putString("inen", g.sha256).apply();
+                return son;
+            }
+        }
         son.delete();
         File parca = new File(son.getPath() + ".part");
         StatFs fs = new StatFs(klasor(g).getPath());
-        if (fs.getAvailableBytes() < g.boyut - parca.length() + (64L << 20)) {
-            throw new KullaniciHatasi(mC.getString(R.string.guncelleme_yer_yok));
+        long eksik = g.boyut - parca.length() + (64L << 20) - fs.getAvailableBytes();
+        if (eksik > 0) {
+            throw new KullaniciHatasi(mC.getString(R.string.guncelleme_yer_yok, Formatter.formatShortFileSize(mC, eksik)));
         }
-        long var = parca.exists() ? parca.length() : 0;
-        if (var > g.boyut) {
-            parca.delete();
-            var = 0;
-        }
-        asama(g, INIYOR, var / (float) g.boyut, null);
-        if (var < g.boyut) {
-            HttpsURLConnection h = GuncellemeSunucusu.ac(g.dosya, var);
+        if (parca.length() > g.boyut) parca.delete();
+        asama(g, INIYOR, parca.length() / (float) g.boyut, null);
+        // a connection that breaks is taken up again where it broke; five times without a single byte is a real end
+        for (int bos = 0; parca.length() < g.boyut; ) {
+            long once = parca.length();
             try {
-                int kod = h.getResponseCode();
-                boolean ekle = kod == 206;
-                if (kod == 200) var = 0;
-                else if (!ekle) throw new IOException("sunucu " + kod);
-                try (InputStream in = h.getInputStream();
-                        OutputStream o = new FileOutputStream(parca, ekle)) {
-                    byte[] b = new byte[64 * 1024];
-                    int n;
-                    long son0 = 0;
-                    while ((n = in.read(b)) > 0) {
-                        if (mDur) return null;
-                        o.write(b, 0, n);
-                        var += n;
-                        if (var > g.boyut) throw new IOException("fazla veri");
-                        long simdi = System.nanoTime();
-                        if (simdi - son0 > 100_000_000L) {
-                            son0 = simdi;
-                            asama(g, INIYOR, var / (float) g.boyut, null);
-                        }
-                    }
-                }
-            } finally {
-                h.disconnect();
+                if (!indirParca(g, parca)) return null;
+            } catch (IOException e) {
+                Log.w(TAG, "indirme koptu", e);
+            }
+            if (parca.length() >= g.boyut) break;
+            bos = parca.length() > once ? 0 : bos + 1;
+            if (bos == 5) throw new KullaniciHatasi(mC.getString(R.string.guncelleme_koptu));
+            for (int i = 0; i < 10 << bos; i++) {
+                if (mDur) return null;
+                Thread.sleep(200);
             }
         }
         asama(g, DOGRULANIYOR, 1f, null);
@@ -484,7 +911,77 @@ public final class GuncellemeYoneticisi {
             throw new KullaniciHatasi(mC.getString(R.string.guncelleme_dosya_bozuk));
         }
         if (!parca.renameTo(son)) throw new IOException("taşınamadı");
+        mTercih.edit().putString("inen", g.sha256).apply();
         return son;
+    }
+
+    /** One connection's worth of [g] at the end of [parca]. False when it was stopped. */
+    private boolean indirParca(GuncellemeBildirimi.Oge g, File parca) throws IOException, java.security.GeneralSecurityException {
+        long var = parca.length();
+        HttpURLConnection h = GuncellemeSunucusu.ac(sunucu(), g.dosya, var);
+        try {
+            int kod = h.getResponseCode();
+            boolean ekle = kod == 206;
+            if (kod == 200) var = 0;
+            else if (!ekle) throw new IOException("sunucu " + kod);
+            try (InputStream in = h.getInputStream();
+                    FileOutputStream o = new FileOutputStream(parca, ekle)) {
+                byte[] b = new byte[64 * 1024];
+                int n;
+                long gosterilen = 0;
+                long olcum = System.nanoTime();
+                long olcumde = var;
+                float hiz = 0f; // bytes a second, smoothed
+                while ((n = in.read(b)) > 0) {
+                    if (mDur) return false;
+                    o.write(b, 0, n);
+                    var += n;
+                    if (var > g.boyut) throw new IOException("fazla veri");
+                    long simdi = System.nanoTime();
+                    if (simdi - olcum > 1_000_000_000L) {
+                        float yeni = (var - olcumde) * 1e9f / (simdi - olcum);
+                        hiz = hiz == 0f ? yeni : hiz * 0.85f + yeni * 0.15f;
+                        olcum = simdi;
+                        olcumde = var;
+                        iniyorBildir(g, var, hiz);
+                    }
+                    if (simdi - gosterilen > 100_000_000L) {
+                        gosterilen = simdi;
+                        iniyor(g, var, hiz);
+                    }
+                }
+                o.getFD().sync();
+            }
+        } finally {
+            h.disconnect();
+        }
+        return true;
+    }
+
+    private void iniyor(GuncellemeBildirimi.Oge g, long var, float hiz) {
+        synchronized (this) {
+            Durum d = mDurum.get(g.anahtar());
+            if (d == null) return;
+            d.asama = INIYOR;
+            d.ilerleme = var / (float) g.boyut;
+            d.kalan = hiz > 1f ? (long) ((g.boyut - var) / hiz) : -1;
+        }
+        haberVer();
+    }
+
+    /** A system package takes a while: how far it is stands among the notifications too. */
+    private void iniyorBildir(GuncellemeBildirimi.Oge g, long var, float hiz) {
+        if (g.tur != GuncellemeBildirimi.TUR_SISTEM) return;
+        int yuzde = (int) (var * 100 / g.boyut);
+        bildir(mC.getString(R.string.guncelleme_bildirim_iniyor), inen(mC, g, var, hiz > 1f ? (long) ((g.boyut - var) / hiz) : -1), yuzde);
+    }
+
+    /** "610 MB / 1,42 GB, 4 dakika kaldı" */
+    static String inen(Context c, GuncellemeBildirimi.Oge g, long var, long kalan) {
+        String s = c.getString(R.string.guncelleme_inen, Formatter.formatShortFileSize(c, var), Formatter.formatShortFileSize(c, g.boyut));
+        if (kalan < 0) return s;
+        return s + ", " + (kalan < 60 ? c.getString(R.string.guncelleme_kalan_az)
+                : c.getString(R.string.guncelleme_kalan_dk, (kalan + 30) / 60));
     }
 
     /** Old downloads no longer on offer. */
@@ -494,7 +991,8 @@ public final class GuncellemeYoneticisi {
             gerekli.add(hedef(g).getName());
             gerekli.add(hedef(g).getName() + ".part");
         }
-        for (String k : new String[] {new File(mC.getFilesDir(), "guncelleme").getPath(), "/data/ota_package"}) {
+        // the last folder is where builds before 35 put a system package
+        for (String k : new String[] {new File(mC.getFilesDir(), "guncelleme").getPath(), SISTEM_KLASORU, "/data/ota_package"}) {
             File[] l = new File(k).listFiles();
             if (l == null) continue;
             for (File f : l) {
@@ -695,16 +1193,86 @@ public final class GuncellemeYoneticisi {
 
     // ------------------------------------------------------------------ system packages
 
-    private void sistemKur(GuncellemeBildirimi.Oge g, File f) throws Exception {
-        for (String b : g.dokunur) {
-            if (!IZINLI_BOLUM.contains(b)) throw new KullaniciHatasi(mC.getString(R.string.guncelleme_bolum_yasak));
+    /** Hands the downloaded package to recovery and restarts into it. */
+    private void sistemKur(GuncellemeBildirimi.Oge g) {
+        if (durum(g).asama != INDI) return;
+        PowerManager.WakeLock uyanik = uyanikKal();
+        boolean planli = plan() != PLAN_YOK;
+        mTercih.edit().remove("plan").remove("plan_zaman").commit();
+        saatiKur(0);
+        try {
+            for (String b : g.dokunur) {
+                if (!"system".equals(b)) throw new KullaniciHatasi(mC.getString(R.string.guncelleme_bolum_yasak));
+            }
+            if (!SystemProperties.getBoolean("persist.loxy.ota.sistem", false)) {
+                throw new KullaniciHatasi(mC.getString(R.string.guncelleme_sistem_kapali));
+            }
+            if (!pilYeter()) throw new KullaniciHatasi(mC.getString(R.string.guncelleme_pil_az));
+            File f = hedef(g);
+            asama(g, KURULUYOR, 0f, null);
+            // where the file lies on the flash; recovery reads it from there and checks its signature before anything else
+            RecoverySystem.processPackage(mC, f, p -> asama(g, KURULUYOR, p / 100f, null), mAna);
+            SON_KURULUM.delete();
+            mTercih.edit().putLong("kurulan", g.surum).putLong("onceki", yapi()).putString("kurulan_notlar", g.notlar)
+                    .putString("kurulan_baslik", g.baslik).remove("sonuc_zaman").remove("sonuc_oldu").remove("sonuc_neden").commit();
+            asama(g, YENIDEN_BASLAT, 1f, null);
+            RecoverySystem.installPackage(mC, f, true);
+        } catch (KullaniciHatasi e) {
+            asama(g, HATA, 0f, e.getMessage());
+        } catch (Exception e) {
+            Log.w(TAG, "sistemKur", e);
+            mTercih.edit().remove("kurulan").commit();
+            asama(g, HATA, 0f, mC.getString(R.string.guncelleme_kurulamadi, String.valueOf(e.getMessage())));
+        } finally {
+            uyanik.release();
         }
-        if (!SystemProperties.getBoolean("persist.loxy.ota.sistem", false)) {
-            throw new KullaniciHatasi(mC.getString(R.string.guncelleme_sistem_kapali));
+        // nobody was looking when a planned one could not begin
+        Durum d = durum(g);
+        if (planli && d.asama == HATA) bildir(mC.getString(R.string.guncelleme_olmadi), d.hata, -1);
+    }
+
+    /** The first start after an installation: the running build tells whether it is the new one. */
+    private void sonucuOku() {
+        long yeni = mTercih.getLong("kurulan", 0);
+        if (yeni == 0) return;
+        boolean oldu = yapi() == yeni;
+        String baslik = mTercih.getString("kurulan_baslik", null);
+        String notlar = mTercih.getString("kurulan_notlar", null);
+        SharedPreferences.Editor e = mTercih.edit().remove("kurulan").remove("onceki").remove("kurulan_notlar").remove("kurulan_baslik");
+        // neither the new one nor the old one: somebody wrote another system from a computer, that is no failed update
+        if (!oldu && yapi() != mTercih.getLong("onceki", 0)) {
+            e.apply();
+            return;
         }
-        RecoverySystem.verifyPackage(f, null, null);
-        RecoverySystem.processPackage(mC, f, null);
-        asama(g, YENIDEN_BASLAT, 1f, null);
-        RecoverySystem.installPackage(mC, f);
+        e.putBoolean("sonuc_oldu", oldu).putLong("sonuc_zaman", System.currentTimeMillis());
+        String neden = null;
+        if (oldu) {
+            gecmiseYaz(baslik, notlar);
+            e.remove("inen");
+        } else {
+            boolean bozuk = kurtarmaNedeni().startsWith("paket_") || kurtarmaNedeni().equals("dizin_bozuk");
+            neden = mC.getString(bozuk ? R.string.guncelleme_olmadi_bozuk : R.string.guncelleme_olmadi_eski);
+            e.putString("sonuc_neden", neden);
+            // the same broken file would fail the same way again
+            if (bozuk) e.remove("inen");
+        }
+        e.commit();
+        sakliListe();
+        if (oldu) temizle(sunulan());
+        bildir(mC.getString(oldu ? R.string.guncelleme_guncellendi : R.string.guncelleme_olmadi),
+                oldu ? mC.getString(R.string.guncelleme_neler_yeni) : neden, -1);
+    }
+
+    /** The word our installer left in recovery's report; "" when it did not come that far. */
+    private static String kurtarmaNedeni() {
+        try {
+            for (String s : Files.readAllLines(SON_KURULUM.toPath())) {
+                int i = s.indexOf("loxy_sonuc: ");
+                if (i >= 0) return s.substring(i + 12).trim();
+            }
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "son kurulum okunamadı", e);
+        }
+        return "";
     }
 }

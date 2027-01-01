@@ -26,6 +26,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.parca.ParcaAltSayfa;
 import com.loxy.parca.ParcaDugme;
@@ -94,7 +95,7 @@ public final class EvNotSayfasi extends FrameLayout implements EvVeri.Dinleyici 
         baslik.setText("Notlar");
         baslik.setTextColor(0xFFFFFFFF);
         baslik.setTypeface(ParcaYazi.yuz(700));
-        baslik.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 28);
+        baslik.setTextSize(TypedValue.COMPLEX_UNIT_DIP, ParcaYazi.Stil.BASLIK1.sp);
         ust.addView(baslik, new LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL));
         ParcaDugme bitti = new ParcaDugme(c).tur(ParcaDugme.Tur.IKINCIL).boy(ParcaDugme.Boy.KUCUK).yazi("Bitti")
                 .koyu(true);
@@ -112,7 +113,7 @@ public final class EvNotSayfasi extends FrameLayout implements EvVeri.Dinleyici 
         mAlan.setHintTextColor(0x80FFFFFF);
         mAlan.setTextColor(0xFFFFFFFF);
         mAlan.setTypeface(ParcaYazi.yuz(500));
-        mAlan.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        mAlan.setTextSize(TypedValue.COMPLEX_UNIT_DIP, ParcaYazi.Stil.GOVDE.sp);
         mAlan.setSingleLine(true);
         mAlan.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         mAlan.setImeOptions(EditorInfo.IME_ACTION_DONE);
@@ -154,7 +155,7 @@ public final class EvNotSayfasi extends FrameLayout implements EvVeri.Dinleyici 
         mBosYazi.setText("Henüz not yok. Yukarıya yaz, Enter ile ekle.");
         mBosYazi.setTextColor(0x99FFFFFF);
         mBosYazi.setTypeface(ParcaYazi.yuz(500));
-        mBosYazi.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        mBosYazi.setTextSize(TypedValue.COMPLEX_UNIT_DIP, ParcaYazi.Stil.ALT_BASLIK.sp);
         mBosYazi.setPadding(dp(4), dp(18), dp(4), dp(18));
 
         mTemizle = new ParcaDugme(c).tur(ParcaDugme.Tur.DUZ).boy(ParcaDugme.Boy.KUCUK)
@@ -266,7 +267,7 @@ public final class EvNotSayfasi extends FrameLayout implements EvVeri.Dinleyici 
         o.setBicim(ParcaOnay.Bicim.DAIRE_ONAY);
         o.setKoyu(true);
         o.setBoy(24);
-        o.setVurgu(0xFFFFD60A);
+        o.setVurgu(LoxyColors.YELLOW[1]);
         o.setChecked(n.tamam);
         o.setDinleyici((x, secili) -> {
             // let the tick finish its spring before the list re-sorts
@@ -278,7 +279,7 @@ public final class EvNotSayfasi extends FrameLayout implements EvVeri.Dinleyici 
         t.setText(n.metin);
         t.setTextColor(n.tamam ? 0x80FFFFFF : 0xFFFFFFFF);
         t.setTypeface(ParcaYazi.yuz(n.tamam ? 500 : 600));
-        t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, ParcaYazi.Stil.GOVDE.sp);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         if (n.tamam) t.setPaintFlags(t.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);

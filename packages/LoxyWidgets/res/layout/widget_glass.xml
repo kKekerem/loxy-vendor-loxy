@@ -4,11 +4,12 @@
     android:layout_height="match_parent">
 
     <ImageView
-        android:id="@+id/bg"
+        android:id="@android:id/background"
+        android:tag="loxy_glass"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitXY"
-        android:src="@drawable/bg_preview_glass"
+        android:src="@drawable/bg_preview_dark"
         android:importantForAccessibility="no" />
 
     <LinearLayout
@@ -31,7 +32,7 @@
             android:autoSizeTextType="uniform"
             android:autoSizeMinTextSize="20sp"
             android:autoSizeMaxTextSize="96sp"
-            android:textColor="#F2FFFFFF" />
+            android:textColor="@color/widget_text" />
 
         <TextClock
             android:id="@+id/date"
@@ -41,7 +42,7 @@
             android:format12Hour="@string/date_format"
             android:format24Hour="@string/date_format"
             android:maxLines="1"
-            android:textSize="14sp"
-            android:textColor="#CCFFFFFF" />
+            android:textSize="15sp"
+            android:textColor="@color/widget_text_second" />
     </LinearLayout>
 </FrameLayout>

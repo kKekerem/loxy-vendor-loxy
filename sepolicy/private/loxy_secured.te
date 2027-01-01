@@ -1,0 +1,17 @@
+# Loxy Secure's daemon (item 291): runs what the user lets an app do as root.
+type loxy_secured, domain, coredomain;
+type loxy_secured_exec, system_file_type, exec_type, file_type;
+type loxy_secure_data_file, file_type, data_file_type, core_data_file_type;
+
+init_daemon_domain(loxy_secured)
+
+# What such an app does can be anything. A user build has no domain for that yet.
+userdebug_or_eng(`
+  permissive loxy_secured;
+')
+
+# Settings and LoxyServices write who has root, Zygote reads it.
+allow system_app loxy_secure_data_file:dir create_dir_perms;
+allow system_app loxy_secure_data_file:file create_file_perms;
+allow zygote loxy_secure_data_file:dir search;
+allow zygote loxy_secure_data_file:file r_file_perms;

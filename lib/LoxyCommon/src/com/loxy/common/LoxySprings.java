@@ -35,7 +35,7 @@ public final class LoxySprings {
      * Default Motion Studio speed in percent (user decision 10 Nov: animations must be very
      * fast). Stiffness scales with speed squared, so 140 is about twice as stiff as 100.
      */
-    public static final int MOTION_SPEED_DEFAULT = 140;
+    public static final int MOTION_SPEED_DEFAULT = 115;
 
     /** Small interactive scale / position changes (buttons, toggles, cards). */
     public static final float[] BOUNCY = {800f, 0.62f};

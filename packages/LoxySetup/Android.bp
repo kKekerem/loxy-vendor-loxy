@@ -10,9 +10,9 @@ android_app {
     resource_dirs: ["res"],
     static_libs: [
         "androidx.dynamicanimation_dynamicanimation",
-        // Material 3 components (buttons, shapes) and the Loxy colour tokens.
-        "com.google.android.material_material",
+        // the Loxy colour tokens
         "LoxyCommon",
+        "LoxyParca",
     ],
     platform_apis: true,
     certificate: "platform",

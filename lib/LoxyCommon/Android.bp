@@ -8,6 +8,8 @@ package {
 java_library {
     name: "LoxyCommon",
     srcs: ["src/**/*.java"],
+    // the glass file (item 421) as it is in the system, for a program that runs without one
+    java_resource_dirs: ["res-java"],
     sdk_version: "current",
     min_sdk_version: "31",
     apex_available: ["//apex_available:platform"],

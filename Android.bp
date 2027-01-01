@@ -13,6 +13,9 @@ android_filesystem_defaults {
     deps: [
         "LoxyFrameworkThemeOverlay",
         "LoxyServices",
+        "LoxyCove",
+        "LoxyAI",
+        "loxy_secured",
         "LoxySetup",
         "LoxyCamera",
         "LoxyCalculator",
@@ -20,32 +23,38 @@ android_filesystem_defaults {
         "privapp-permissions-loxy.xml",
         "default-permissions-loxy.xml",
         "init.loxy.rc",
+        "loxy_cam.conf",
         "LoxyWallpapers",
         "privapp-permissions-com.loxy.wallpapers.xml",
         "LoxyWidgets",
         "LoxyShapeSquircleOverlay",
         "LoxyShapeCircleOverlay",
+        "LoxyShapeRoundedOverlay",
         "LoxyShapeTeardropOverlay",
         "LoxyShapeHexagonOverlay",
         "LoxyShapePebbleOverlay",
-        "LoxyShapeSoftOverlay",
-        "LoxyShapeBlobOverlay",
-        "LoxyShapeCookie7Overlay",
-        "LoxyShapeCookie9Overlay",
-        "LoxyShapeCloverOverlay",
-        "LoxyShapeFlowerOverlay",
-        "LoxyShapeSunnyOverlay",
-        "LoxyFontFlexOverlay",
+        "LoxyFontRoundOverlay",
+        "LoxyFontPlainOverlay",
         "LoxyFontCondensedOverlay",
         "LoxyFontSourceOverlay",
         "LoxyFontCasualOverlay",
         "LoxyFontCursiveOverlay",
         "LoxyFontInterOverlay",
         "LoxyFontManropeOverlay",
+        "LoxyFontRubikOverlay",
         "loxy_bootanimation",
         "loxy_shutdownanimation",
         "loxy_fonts_customization.xml",
         "Lawnicons",
+        "GoogleDialer",
+        "GoogleContacts",
+        "GoogleMessages",
+        "GoogleCalendar",
+        "GooglePhotos",
+        "GoogleClock",
+        "privapp-permissions-loxy-google.xml",
+        "default-permissions-loxy-google.xml",
+        "sysconfig-loxy-google.xml",
         "loxy_depth_extra_fluid_crystal_dark",
         "loxy_depth_extra_prism_crystal_light",
         "loxy_depth_extra_spatial_ribbon_dark",
@@ -64,7 +73,7 @@ android_filesystem_defaults {
         "loxy_depth_pair06_matrix_dark",
         "loxy_depth_pair06_matrix_light",
         "loxy_deeplab_v3.tflite",
-        "loxy_ana_ekran_yedek",
+        "loxy_derinlik.lxm",
         "loxy_face_detector.tflite",
         "loxy_mobilefacenet.tflite",
         "loxy_wall_extra_fluid_crystal_dark",
@@ -87,6 +96,14 @@ android_filesystem_defaults {
         "loxy_font_inter_variable_italic",
         "loxy_font_inter_variable",
         "loxy_font_manrope_variable",
+        "loxy_font_rubik_regular",
+        "loxy_font_rubik_italic",
+        "loxy_font_rubik_medium",
+        "loxy_font_rubik_medium_italic",
+        "loxy_font_rubik_bold",
+        "loxy_font_rubik_bold_italic",
+        "loxy_font_google_sans_flex",
+        "loxy_font_fraunces",
         "loxy_snd_kristal_alarm",
         "loxy_snd_kristal_charging",
         "loxy_snd_kristal_lock",
@@ -115,6 +132,36 @@ android_filesystem_defaults {
         "loxy_snd_retro_notification",
         "loxy_snd_retro_ringtone",
         "loxy_snd_retro_unlock",
+        "//vendor/gapps/x86_64:GmsCore",
+        "//vendor/gapps/x86_64:Phonesky",
+        "//vendor/gapps/x86_64:libjni_latinimegoogle",
+        "//vendor/gapps/x86_64:Velvet",
+        "//vendor/gapps/common:AndroidAutoStub",
+        "//vendor/gapps/common:GoogleCalendarSyncAdapter",
+        "//vendor/gapps/common:GoogleContactsSyncAdapter",
+        "//vendor/gapps/common:GoogleFeedback",
+        "//vendor/gapps/common:GooglePartnerSetup",
+        "//vendor/gapps/common:GoogleServicesFramework",
+        "//vendor/gapps/common:PrebuiltExchange3Google",
+        "//vendor/gapps/common:com.google.android.dialer.support",
+        "//vendor/gapps/common:com.google.android.dialer.support.xml",
+        "//vendor/gapps/common:d2d_cable_migration_feature.xml",
+        "//vendor/gapps/common:default-permissions-google.xml",
+        "//vendor/gapps/common:default-permissions-mtg.xml",
+        "//vendor/gapps/common:gapps.rc",
+        "//vendor/gapps/common:gms_fsverity_cert.der",
+        "//vendor/gapps/common:google-hiddenapi-package-allowlist.xml",
+        "//vendor/gapps/common:google.xml",
+        "//vendor/gapps/common:privapp-permissions-google-product.xml",
+        "//vendor/gapps/common:privapp-permissions-google-system-ext.xml",
+        "//vendor/gapps/common:privapp-permissions-mtg.xml",
+        "//vendor/gapps/common:sysconfig-mtg.xml",
+        "//vendor/gapps/common:GoogleRestore",
+        "//vendor/gapps/common:Wellbeing",
+        "//vendor/gapps/common:wellbeing.xml",
+        "//vendor/gapps/overlay:GmsOverlay",
+        "//vendor/gapps/overlay:GmsSettingsOverlay",
+        "//vendor/gapps/overlay:GmsSettingsProviderOverlay",
     ],
 }
 
@@ -135,6 +182,22 @@ prebuilt_media {
 prebuilt_etc {
     name: "init.loxy.rc",
     src: "config/init.loxy.rc",
+    sub_dir: "init",
+    system_ext_specific: true,
+}
+
+// The one file all glass is made from (item 421), as it comes: /system/etc/loxy/cam.conf. The same file is in LoxyCommon.
+prebuilt_etc {
+    name: "loxy_cam.conf",
+    src: "lib/LoxyCommon/res-java/loxy/cam.conf",
+    filename: "cam.conf",
+    sub_dir: "loxy",
+}
+
+// Installed by device/redmi/begonia/loxy_begonia.mk only.
+prebuilt_etc {
+    name: "loxy_begonia_kernel.rc",
+    src: "config/loxy_begonia_kernel.rc",
     sub_dir: "init",
     system_ext_specific: true,
 }
@@ -377,6 +440,17 @@ prebuilt_media {
     product_specific: true,
 }
 
+// U²-Netp (Apache-2.0, from rembg's u2netp.onnx) in Loxy's LXM1 format (items 143 / 187, 16 Dec): the subject of
+// ANY lock photo for the clock's depth effect (LoxyServices DepthMaskController + LoxyCommon LoxyDerinlikAgi, the
+// same network Stüdyo runs). DeepLab below stays as the fallback.
+prebuilt_etc {
+    name: "loxy_derinlik.lxm",
+    src: "prebuilt/models/loxy_derinlik.lxm",
+    sub_dir: "loxy",
+    filename: "loxy_derinlik.lxm",
+    product_specific: true,
+}
+
 // Home screen backup (item 272, 16 Dec): the Launcher3 the phone ran on 16 Dec (its 18 Nov build). LoxyServices
 // HomeVersionController installs it as an update of com.android.launcher3 when the user picks it in Settings.
 // Signed like build 33 (item 241: loxy_imzala.py apk ... releasekey — Launcher3 uses the default key).
@@ -433,6 +507,60 @@ prebuilt_font {
     product_specific: true,
 }
 
+prebuilt_font {
+    name: "loxy_font_rubik_regular",
+    src: "prebuilt/fonts/Rubik-Regular.ttf",
+    filename: "Rubik-Regular.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_italic",
+    src: "prebuilt/fonts/Rubik-Italic.ttf",
+    filename: "Rubik-Italic.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_medium",
+    src: "prebuilt/fonts/Rubik-Medium.ttf",
+    filename: "Rubik-Medium.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_medium_italic",
+    src: "prebuilt/fonts/Rubik-MediumItalic.ttf",
+    filename: "Rubik-MediumItalic.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_bold",
+    src: "prebuilt/fonts/Rubik-Bold.ttf",
+    filename: "Rubik-Bold.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_bold_italic",
+    src: "prebuilt/fonts/Rubik-BoldItalic.ttf",
+    filename: "Rubik-BoldItalic.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_google_sans_flex",
+    src: "prebuilt/fonts/GoogleSansFlex-Variable.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_fraunces",
+    src: "prebuilt/fonts/Fraunces-Variable.ttf",
+    product_specific: true,
+}
+
 prebuilt_etc {
     name: "loxy_fonts_customization.xml",
     src: "config/fonts_customization.xml",
@@ -449,6 +577,192 @@ android_app_import {
     presigned: true,
     preprocessed: true,
     product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+// Delta Icons 2.20.0 FOSS (GPL-3.0 code, CC BY-SA 4.0 icons), the default colored icon pack.
+android_app_import {
+    name: "DeltaIcons",
+    apk: "prebuilt/apps/DeltaIcons/DeltaIcons.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-loxy-google.xml",
+    src: "config/google/privapp-permissions-loxy-google.xml",
+    sub_dir: "permissions",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "default-permissions-loxy-google.xml",
+    src: "config/google/default-permissions-loxy-google.xml",
+    sub_dir: "default-permissions",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "sysconfig-loxy-google.xml",
+    src: "config/google/sysconfig-loxy-google.xml",
+    sub_dir: "sysconfig",
+    product_specific: true,
+}
+
+android_app_import {
+    name: "GoogleDialer",
+    apk: "prebuilt/google/GoogleDialer.apk",
+    arch: {
+        arm64: {
+            apk: "prebuilt/google/arm64/GoogleDialer.apk",
+        },
+    },
+    presigned: true,
+    preprocessed: true,
+    privileged: true,
+    product_specific: true,
+    overrides: ["Dialer"],
+    enforce_uses_libs: false,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "GoogleContacts",
+    apk: "prebuilt/google/GoogleContacts.apk",
+    arch: {
+        arm64: {
+            apk: "prebuilt/google/arm64/GoogleContacts.apk",
+        },
+    },
+    presigned: true,
+    preprocessed: true,
+    privileged: false,
+    product_specific: true,
+    overrides: ["Contacts"],
+    enforce_uses_libs: false,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "GoogleMessages",
+    apk: "prebuilt/google/GoogleMessages.apk",
+    arch: {
+        arm64: {
+            apk: "prebuilt/google/arm64/GoogleMessages.apk",
+        },
+    },
+    presigned: true,
+    preprocessed: true,
+    privileged: true,
+    product_specific: true,
+    overrides: ["messaging"],
+    enforce_uses_libs: false,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "GoogleCalendar",
+    apk: "prebuilt/google/GoogleCalendar.apk",
+    arch: {
+        arm64: {
+            apk: "prebuilt/google/arm64/GoogleCalendar.apk",
+        },
+    },
+    presigned: true,
+    preprocessed: true,
+    privileged: false,
+    product_specific: true,
+    overrides: ["Calendar"],
+    enforce_uses_libs: false,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "GooglePhotos",
+    apk: "prebuilt/google/GooglePhotos.apk",
+    arch: {
+        arm64: {
+            apk: "prebuilt/google/arm64/GooglePhotos.apk",
+        },
+    },
+    presigned: true,
+    preprocessed: true,
+    privileged: false,
+    product_specific: true,
+    overrides: ["Gallery2"],
+    enforce_uses_libs: false,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "GoogleClock",
+    apk: "prebuilt/google/GoogleClock.apk",
+    arch: {
+        arm64: {
+            apk: "prebuilt/google/arm64/GoogleClock.apk",
+        },
+    },
+    presigned: true,
+    preprocessed: true,
+    privileged: true,
+    product_specific: true,
+    overrides: ["DeskClock"],
+    enforce_uses_libs: false,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "GoogleTrichromeLibrary",
+    apk: "prebuilt/google/arm64/TrichromeLibrary.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+    enforce_uses_libs: false,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "GoogleChrome",
+    apk: "prebuilt/google/arm64/Chrome.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+    enforce_uses_libs: false,
+    required: ["GoogleTrichromeLibrary"],
+    // AOSP Browser2 is the "WebView Browser Tester" (user, 11 Nov: remove "WebView test").
+    overrides: ["Browser2"],
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "GoogleYouTube",
+    apk: "prebuilt/google/arm64/YouTube.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+    enforce_uses_libs: false,
     dex_preopt: {
         enabled: false,
     },

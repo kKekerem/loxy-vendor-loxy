@@ -4,7 +4,7 @@
     android:layout_height="match_parent">
 
     <ImageView
-        android:id="@+id/bg"
+        android:id="@android:id/background"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitXY"
@@ -24,5 +24,5 @@
         android:autoSizeTextType="uniform"
         android:autoSizeMinTextSize="14sp"
         android:autoSizeMaxTextSize="40sp"
-        android:textColor="#F2FFFFFF" />
+        android:textColor="@color/widget_text" />
 </FrameLayout>

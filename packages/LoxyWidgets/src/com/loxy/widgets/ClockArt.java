@@ -7,17 +7,19 @@ package com.loxy.widgets;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RadialGradient;
 import android.graphics.RectF;
-import android.graphics.Shader;
 
+import com.loxy.common.LoxyColors;
+import com.loxy.common.LoxyEdge;
 import com.loxy.common.LoxySquircle;
 
 /** Bitmap art for the widget backgrounds. All corners are G2 superellipses (LoxySquircle). */
 final class ClockArt {
+    /** The widgets' dark ground: the cards' colour with a little of the wallpaper in it (res/values/colors.xml). */
+    static final int GROUND = (LoxyColors.CELL_DARK & 0xFFFFFF) | 0xE6000000;
+
     private ClockArt() { }
 
     static Bitmap newBitmap(int w, int h) {
@@ -34,49 +36,34 @@ final class ClockArt {
         return b;
     }
 
-    /** Glass card: light translucent fill, top-lit specular edge. */
-    static Bitmap glass(int w, int h, float radius, float density) {
+    /** A body with fully round ends and the line on its edge (the home app draws the line of the cards). */
+    static Bitmap capsule(int w, int h, int color, float density) {
         Bitmap b = newBitmap(w, h);
-        Canvas c = new Canvas(b);
-        RectF r = new RectF(0, 0, w, h);
-        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        fill.setShader(new LinearGradient(0, 0, 0, h, 0x38FFFFFF, 0x1AFFFFFF,
-                Shader.TileMode.CLAMP));
-        c.drawPath(LoxySquircle.rect(r, radius, LoxySquircle.N_CARD), fill);
-        Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
-        edge.setStyle(Paint.Style.STROKE);
-        float sw = Math.max(1f, density);
-        edge.setStrokeWidth(sw);
-        edge.setShader(new LinearGradient(0, 0, 0, h, 0x80FFFFFF, 0x14FFFFFF,
-                Shader.TileMode.CLAMP));
-        r.inset(sw / 2f, sw / 2f);
-        c.drawPath(LoxySquircle.rect(r, radius - sw / 2f, LoxySquircle.N_CARD), edge);
+        capsule(new Canvas(b), new RectF(0, 0, w, h), color, density);
         return b;
     }
 
-    /** Neon card: near black with a soft cyan glow edge. */
-    static Bitmap neon(int w, int h, float radius, float density) {
-        Bitmap b = card(w, h, radius, 0xF20A0A12);
-        Canvas c = new Canvas(b);
-        RectF r = new RectF(0, 0, w, h);
-        float sw = 1.5f * density;
-        r.inset(sw, sw);
-        Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
-        edge.setStyle(Paint.Style.STROKE);
-        edge.setStrokeWidth(sw);
-        edge.setShader(new LinearGradient(0, 0, w, h, 0xCC00E5FF, 0xCCFF2BD6,
-                Shader.TileMode.CLAMP));
-        c.drawPath(LoxySquircle.rect(r, radius - sw, LoxySquircle.N_CARD), edge);
-        return b;
+    private static void capsule(Canvas c, RectF r, int color, float density) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(color);
+        float radius = Math.min(r.width(), r.height()) / 2f;
+        LoxyEdge.body(c, r, radius, p, density);
     }
 
     /** Eight petal flower (scalloped disc) in the accent container colour. */
-    static Bitmap flower(int w, int h, int color) {
+    static Bitmap flower(int w, int h, int color, float density) {
         Bitmap b = newBitmap(w, h);
         Canvas c = new Canvas(b);
-        float cx = w / 2f;
-        float cy = h / 2f;
         float radius = Math.min(w, h) / 2f;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(color);
+        c.drawPath(petals(w / 2f, h / 2f, radius), p);
+        LoxyEdge.draw(c, petals(w / 2f, h / 2f, radius - LoxyEdge.inset(density)),
+                new RectF(w / 2f - radius, h / 2f - radius, w / 2f + radius, h / 2f + radius), radius, color, 1f, density);
+        return b;
+    }
+
+    private static Path petals(float cx, float cy, float radius) {
         Path path = new Path();
         int steps = 240;
         for (int i = 0; i <= steps; i++) {
@@ -91,10 +78,7 @@ final class ClockArt {
             }
         }
         path.close();
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(color);
-        c.drawPath(path, p);
-        return b;
+        return path;
     }
 
     /** Hour (outer) and minute (inner) progress rings on a dark disc. */
@@ -105,9 +89,7 @@ final class ClockArt {
         float size = Math.min(w, h);
         float cx = w / 2f;
         float cy = h / 2f;
-        Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
-        disc.setColor(0xF0141418);
-        c.drawCircle(cx, cy, size / 2f, disc);
+        capsule(c, new RectF(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f), GROUND, density);
 
         float stroke = Math.max(4f, size * 0.07f);
         Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -139,7 +121,7 @@ final class ClockArt {
      */
     static Bitmap solar(int w, int h, float radius, float dayProgress, boolean isDay,
             int accent, float density) {
-        Bitmap b = card(w, h, radius, 0xE6141418);
+        Bitmap b = card(w, h, radius, GROUND);
         Canvas c = new Canvas(b);
         float pad = 18 * density;
         float horizon = h * 0.58f;
@@ -172,12 +154,8 @@ final class ClockArt {
         float sx = (float) (oval.centerX() + oval.width() / 2f * Math.cos(angle));
         float sy = (float) (oval.centerY() - oval.height() / 2f * Math.sin(angle));
         float sunR = 7 * density;
-        Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
-        glow.setShader(new RadialGradient(sx, sy, sunR * 3f,
-                isDay ? 0x66FFD54F : 0x26FFFFFF, 0x00FFD54F, Shader.TileMode.CLAMP));
-        c.drawCircle(sx, sy, sunR * 3f, glow);
         Paint sun = new Paint(Paint.ANTI_ALIAS_FLAG);
-        sun.setColor(isDay ? 0xFFFFD54F : 0x66FFFFFF);
+        sun.setColor(isDay ? LoxyColors.YELLOW[1] : 0x66FFFFFF);
         c.drawCircle(sx, sy, sunR, sun);
         return b;
     }
@@ -200,7 +178,7 @@ final class ClockArt {
 
     /** Draws "HH:MM" as a lit dot matrix on a dark squircle. */
     static Bitmap dotMatrix(int w, int h, float radius, int hour, int minute, int onColor) {
-        Bitmap b = card(w, h, radius, 0xF20B0B0E);
+        Bitmap b = card(w, h, radius, GROUND);
         Canvas c = new Canvas(b);
         int[] glyphs = {hour / 10, hour % 10, -1, minute / 10, minute % 10};
         int cols = 5 * 4 + 1 + 4; // four digits, the colon and the gaps between glyphs

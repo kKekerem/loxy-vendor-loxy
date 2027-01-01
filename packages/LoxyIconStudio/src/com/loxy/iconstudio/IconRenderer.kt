@@ -12,11 +12,14 @@ import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
@@ -24,7 +27,10 @@ import android.graphics.drawable.InsetDrawable
 import android.os.Process
 import android.util.Log
 import com.android.launcher3.icons.MonochromeIconFactory
+import com.loxy.common.LoxyEdge
 import com.loxy.common.LoxyGlassShader
+import com.loxy.common.LoxyIconPlate
+import com.loxy.common.LoxyIconTones
 import java.nio.ByteBuffer
 import org.xmlpull.v1.XmlPullParser
 
@@ -32,10 +38,10 @@ import org.xmlpull.v1.XmlPullParser
 class PreviewApp(val label: String, val info: LauncherActivityInfo)
 
 /**
- * Draws the studio preview exactly the way the launcher draws the flat icon modes
- * (LoxyGlassIconRenderer.drawFlat, 11 Nov): the plate colour fills the system icon shape and
- * the glyph sits on it, crisp and without any effect. The glyph comes from the same sources in
- * the same order: the adaptive icon's monochrome layer, the Lawnicons glyph of the app, the
+ * Draws the studio preview exactly the way the launcher draws the icon modes
+ * (LoxyGlassIconRenderer.buildLayers and drawFlat): the plate fills the system icon shape in one
+ * colour, the glyph sits on it, and the edge has the line every part has (item 419). The glyph
+ * comes from the same sources in the same order: the adaptive icon's monochrome layer, the Lawnicons glyph of the app, the
  * automatic monochrome of the icon; it is scaled to the same share of the plate. Trio draws its
  * third colour as a hard offset copy of the glyph. Not thread safe: one render thread.
  */
@@ -49,21 +55,50 @@ class IconRenderer(private val context: Context) {
         }
     }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val box = RectF()
+    private val readings = HashMap<String, LoxyIconTones.Reading>()
 
     fun render(app: PreviewApp, size: Int, look: IconLook): Bitmap {
         val icon = adaptive(app.info.getIcon(0))
         icon.setBounds(0, 0, size, size)
         val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
-        if (!look.flat) {
-            icon.draw(c)
+        val mask = Path(icon.iconMask)
+        if (look.clear) {
+            val sign = glyphAlpha(icon, app.info.componentName, size)
+            paint.colorFilter = null
+            paint.color = look.glyph
+            c.drawBitmap(sign, 0f, 0f, paint)
+            sign.recycle()
             return out
         }
-        val mask = Path(icon.iconMask)
-        paint.colorFilter = null
-        paint.color = look.bg
-        c.drawPath(mask, paint)
+        if (!look.flat) {
+            icon.draw(c)
+            edge(c, mask, LoxyIconPlate.rim(out, null), size)
+            return out
+        }
+        if (look.tones) {
+            // the whole icon, unmasked, read once and painted in the shades (a slider only paints it again)
+            val key = app.info.componentName.flattenToString() + "@" + size
+            val reading =
+                readings.getOrPut(key) {
+                    val flat = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                    val whole = Canvas(flat)
+                    whole.drawColor(Color.WHITE)
+                    icon.background?.draw(whole)
+                    icon.foreground?.draw(whole)
+                    LoxyIconTones.read(flat)
+                }
+            val toned = reading.`in`(look.bg, look.strength, null)
+            cut(c, toned, mask)
+            edge(c, mask, LoxyIconPlate.rim(toned, null), size)
+            return out
+        }
         val glyph = glyphAlpha(icon, app.info.componentName, size)
+        paint.colorFilter = null
+        LoxyIconPlate.fill(paint, look.bg, size.toFloat())
+        c.drawPath(mask, paint)
+        paint.shader = null
         val save = c.save()
         c.clipPath(mask)
         if (look.mode == LoxyGlassShader.MODE_TRIO && Color.alpha(look.detail) != 0) {
@@ -75,7 +110,23 @@ class IconRenderer(private val context: Context) {
         c.drawBitmap(glyph, 0f, 0f, paint)
         c.restoreToCount(save)
         glyph.recycle()
+        edge(c, mask, look.bg or 0xFF000000.toInt(), size)
         return out
+    }
+
+    /** The line every part of the system has on its edge, on a plate of the colour [ground]. */
+    private fun edge(c: Canvas, mask: Path, ground: Int, size: Int) {
+        box.set(0f, 0f, size.toFloat(), size.toFloat())
+        LoxyEdge.along(c, mask, box, ground, 1f, context.resources.displayMetrics.density, 1f)
+    }
+
+    /** The square picture [b] cut out by [mask], its edge smooth. */
+    private fun cut(c: Canvas, b: Bitmap, mask: Path) {
+        paint.colorFilter = null
+        paint.shader = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        paint.color = Color.BLACK
+        c.drawPath(mask, paint)
+        paint.shader = null
     }
 
     private fun adaptive(d: Drawable): AdaptiveIconDrawable =

@@ -4,6 +4,9 @@
     <string name="config_defaultDialer" translatable="false">com.google.android.dialer</string>
     <string name="config_defaultSms" translatable="false">com.google.android.apps.messaging</string>
 
+    <!-- Cove (289.1): the button for phones nearby in the share menu -->
+    <string name="config_defaultNearbySharingComponent" translatable="false">com.cove.bridge/com.cove.bridge.ui.ShareToPcActivity</string>
+
     <!-- Loxy OS (user decision 23 Oct): always-on display, on by default. The power key goes to
          AOD; in a pocket the proximity sensor pauses AOD (screen fully off, SystemUI
          DozeTriggers). The dimmed wallpaper stays on AOD (iOS-like AOD <-> lock screen). -->

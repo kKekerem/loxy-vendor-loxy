@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LoxyDesign.BG, for the moment before the first frame -->
+<resources>
+    <color name="ground">#FFFFFF</color>
+    <bool name="light">true</bool>
+</resources>

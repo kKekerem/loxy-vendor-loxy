@@ -108,20 +108,17 @@ final class ClockRenderer {
         RemoteViews rv = new RemoteViews(context.getPackageName(), LAYOUTS[style]);
         Calendar now = Calendar.getInstance();
         int accent = context.getColor(android.R.color.system_accent1_200);
-        int dark = 0xE6141418;
+        int dark = ClockArt.GROUND;
 
         switch (style) {
             case ClockWidgets.FLOWER: {
                 int side = Math.min(w, h);
                 setBg(rv, ClockArt.flower(side, side,
-                        context.getColor(android.R.color.system_accent1_100)));
+                        context.getColor(android.R.color.system_accent1_100), density));
                 break;
             }
             case ClockWidgets.PILL:
-                setBg(rv, ClockArt.card(w, h, h / 2f, dark));
-                break;
-            case ClockWidgets.GLASS:
-                setBg(rv, ClockArt.glass(w, h, cardRadius, density));
+                setBg(rv, ClockArt.capsule(w, h, dark, density));
                 break;
             case ClockWidgets.DOT_MATRIX: {
                 int hour = now.get(Calendar.HOUR_OF_DAY);
@@ -132,13 +129,10 @@ final class ClockRenderer {
                 setBg(rv, ClockArt.dotMatrix(w, h, cardRadius, hour, minute, accent));
                 // The bitmap shows the time; keep the text for accessibility only.
                 rv.setViewVisibility(R.id.time, View.INVISIBLE);
-                rv.setContentDescription(R.id.bg,
+                rv.setContentDescription(android.R.id.background,
                         DateFormat.getTimeFormat(context).format(now.getTime()));
                 break;
             }
-            case ClockWidgets.NEON:
-                setBg(rv, ClockArt.neon(w, h, cardRadius, density));
-                break;
             case ClockWidgets.WORD:
                 setBg(rv, ClockArt.card(w, h, cardRadius, dark));
                 rv.setTextViewText(R.id.word, TurkishTime.format(res,
@@ -160,7 +154,8 @@ final class ClockRenderer {
                 // AnalogClock draws itself from the dial and hand drawables.
                 break;
             default:
-                // STACKED, DIDONE, HAIRLINE, FLIP, WORLD: dark squircle card.
+                // STACKED, DIDONE, HAIRLINE, FLIP, WORLD, NEON: the dark card. GLASS too: the home app takes it off
+                // and puts the system's glass there (the layout's tag asks for it).
                 setBg(rv, ClockArt.card(w, h, cardRadius, dark));
                 break;
         }
@@ -168,7 +163,7 @@ final class ClockRenderer {
     }
 
     private static void setBg(RemoteViews rv, Bitmap bitmap) {
-        rv.setImageViewBitmap(R.id.bg, bitmap);
+        rv.setImageViewBitmap(android.R.id.background, bitmap);
     }
 
     // ------------------------------------------------------------------------- solar arc
@@ -206,7 +201,7 @@ final class ClockRenderer {
             boolean isDay = now >= sunrise && now <= sunset;
             float progress = isDay ? (now - sunrise) / (float) (sunset - sunrise)
                     : (now < sunrise ? 0f : 1f);
-            rv.setImageViewBitmap(R.id.bg,
+            rv.setImageViewBitmap(android.R.id.background,
                     ClockArt.solar(w, h, radius, progress, isDay, accent, density));
             rv.setTextViewText(R.id.label,
                     res.getString(R.string.sunrise) + " " + fmt.format(sunrise));
@@ -214,7 +209,7 @@ final class ClockRenderer {
                     res.getString(R.string.sunset) + " " + fmt.format(sunset));
         } else {
             boolean polarDay = prev >= horizon;
-            rv.setImageViewBitmap(R.id.bg,
+            rv.setImageViewBitmap(android.R.id.background,
                     ClockArt.solar(w, h, radius, 0.5f, polarDay, accent, density));
             rv.setTextViewText(R.id.label, res.getString(R.string.polar));
             rv.setTextViewText(R.id.label2, "");

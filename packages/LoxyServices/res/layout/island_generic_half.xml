@@ -6,7 +6,7 @@
   Half capsule for any app's live activity (Live Update, progress, foreground service,
   highlighted notification, ringing alarm): app icon, title and subtitle, the status on the
   other side of the camera (time, short text or a progress ring), the progress bar and the
-  first one or two notification actions as Material 3 buttons.
+  first one or two notification actions as buttons.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -80,11 +80,10 @@
             android:gravity="center_vertical|end"
             android:orientation="horizontal">
 
-            <com.google.android.material.progressindicator.CircularProgressIndicator
+            <com.loxy.services.IslandRing
                 android:id="@+id/island_ring"
-                style="@style/Widget.LoxyIsland.Ring.Half"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:importantForAccessibility="no"
                 android:visibility="gone" />
 
@@ -119,12 +118,10 @@
         android:layout_marginTop="6dp"
         android:visibility="gone" />
 
-    <com.google.android.material.button.MaterialButtonGroup
+    <com.loxy.services.IslandActions
         android:id="@+id/island_actions"
-        style="@style/Widget.LoxyIsland.ButtonGroup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:gravity="end|center_vertical"
         android:visibility="gone" />
 </LinearLayout>

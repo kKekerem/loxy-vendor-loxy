@@ -8,6 +8,9 @@ android_app {
     srcs: ["src/**/*.java"],
     sdk_version: "current",
     min_sdk_version: "31",
-    static_libs: ["LoxyCommon"],
+    static_libs: [
+        "LoxyCommon",
+        "LoxyParca",
+    ],
     product_specific: true,
 }

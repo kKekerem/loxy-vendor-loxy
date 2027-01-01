@@ -1,0 +1,22 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Item 411.3: the big Loxy apps (Compose, Material, CameraX) go through R8 with these rules.
+java_defaults {
+    name: "loxy_shrunk_app_defaults",
+    optimize: {
+        enabled: true,
+        shrink: true,
+        optimize: true,
+        obfuscate: false,
+        // libraries name optional classes that are not there (Play services, desktop Compose)
+        ignore_warnings: true,
+        proguard_flags_files: [":loxy_apps_flags"],
+    },
+}
+
+filegroup {
+    name: "loxy_apps_flags",
+    srcs: ["loxy_apps.flags"],
+}

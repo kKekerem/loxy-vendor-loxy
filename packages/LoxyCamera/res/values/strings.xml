@@ -10,9 +10,18 @@
     <string name="flash_off">Flaş kapalı</string>
     <string name="flash_auto">Flaş otomatik</string>
     <string name="flash_on">Flaş açık</string>
+    <string name="light">Işık</string>
+    <string name="timer_off">Zamanlayıcı kapalı</string>
+    <string name="timer_on">Zamanlayıcı: %1$d saniye</string>
+    <string name="zoom">Yakınlaştırma: %1$s kat</string>
+    <string name="locked">Odak ve ışık kilitli</string>
+    <string name="use">Kullan</string>
+    <string name="retake">Yeniden çek</string>
+    <string name="close">Kapat</string>
     <string name="last_capture">Son çekim</string>
     <string name="permission_title">Kamera izni gerekli</string>
     <string name="permission_text">Fotoğraf ve video çekmek için kamera ve mikrofon izni ver.</string>
     <string name="permission_button">İzin ver</string>
     <string name="no_camera">Kamera açılamadı</string>
+    <string name="asleep">Kamera kapandı. Açmak için dokun.</string>
 </resources>

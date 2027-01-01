@@ -1,0 +1,31 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Item 406: how a system update gets onto the phone. None of this is part of the image: loxy_kur travels inside the package
+// and runs in recovery, loxy_paket makes the package on the computer (Loxy-HQ/guncelleme/sistem_paketi.py).
+cc_defaults {
+    name: "loxy_kur_defaults",
+    srcs: ["dizin.cpp"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2",
+    ],
+    static_libs: ["libzstd"],
+}
+
+cc_binary {
+    name: "loxy_kur",
+    defaults: ["loxy_kur_defaults"],
+    srcs: ["kur.cpp"],
+    static_executable: true,
+    installable: false,
+}
+
+cc_binary_host {
+    name: "loxy_paket",
+    defaults: ["loxy_kur_defaults"],
+    srcs: ["paket.cpp"],
+}

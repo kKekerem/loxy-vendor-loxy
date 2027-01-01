@@ -4,7 +4,7 @@
     android:layout_height="match_parent">
 
     <ImageView
-        android:id="@+id/bg"
+        android:id="@android:id/background"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitXY"
@@ -38,7 +38,7 @@
                 android:autoSizeTextType="uniform"
                 android:autoSizeMinTextSize="16sp"
                 android:autoSizeMaxTextSize="56sp"
-                android:textColor="#F2FFFFFF" />
+                android:textColor="@color/widget_text" />
 
             <TextView
                 android:id="@+id/label"
@@ -72,7 +72,7 @@
                 android:autoSizeTextType="uniform"
                 android:autoSizeMinTextSize="16sp"
                 android:autoSizeMaxTextSize="56sp"
-                android:textColor="#B3FFFFFF" />
+                android:textColor="@color/widget_text_second" />
 
             <TextView
                 android:id="@+id/label2"
@@ -82,7 +82,7 @@
                 android:maxLines="1"
                 android:text="@string/city_second"
                 android:textSize="13sp"
-                android:textColor="#99FFFFFF" />
+                android:textColor="@color/widget_text_second" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

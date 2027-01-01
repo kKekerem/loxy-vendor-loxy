@@ -31,12 +31,16 @@ import com.loxy.common.LoxyKeys;
 /**
  * Wake gestures.
  *
- * <p><b>Lift to wake</b> (loxy_lift_to_wake, loxy_lift_sensitivity): with the screen off, picking
+ * <p>The switches are the system's own (Ayarlar, Ekran): Settings.Secure.wake_gesture_enabled,
+ * double_tap_to_wake and double_tap_to_sleep. Until 23 Dec this class kept loxy_ copies nobody could
+ * switch and wrote them over the user's choice at every start (item 299).
+ *
+ * <p><b>Lift to wake</b> (loxy_lift_sensitivity): with the screen off, picking
  * the phone up turns the screen on (PowerManager.wakeUp, WAKE_REASON_LIFT), never in a pocket
  * (proximity near). The cheapest source the device has is used:
  * <ol>
  * <li>a wake gesture sensor (TYPE_WAKE_GESTURE): AOSP's own path, PhoneWindowManager wakes the
- * device when Settings.Secure.wake_gesture_enabled is 1, so only that key is written;</li>
+ * device when Settings.Secure.wake_gesture_enabled is 1, nothing to do here;</li>
  * <li>a pick-up gesture sensor (TYPE_PICK_UP_GESTURE, one-shot, in the sensor hub);</li>
  * <li>the accelerometer at 10 Hz: the wake-up variant when the device has one (batched), else
  * the normal one. A normal accelerometer only reports while the CPU is awake, so on hardware
@@ -44,10 +48,10 @@ import com.loxy.common.LoxyKeys;
  * for it (battery).</li>
  * </ol>
  *
- * <p><b>Double tap to wake</b> (loxy_double_tap_wake): only where the hardware does it. The
- * matching AOSP switches are written: Settings.Secure.double_tap_to_wake when the device sets
- * config_supportDoubleTapWake (touch controller through the power HAL), doze_pulse_on_double_tap
- * / doze_tap_gesture when it has doze tap sensors (SystemUI DozeTriggers wakes on them). What
+ * <p><b>Double tap to wake</b>: with the screen off only where the hardware does it
+ * (config_supportDoubleTapWake, touch controller); on the always-on display through the touch
+ * screen (DisplayManagerService#takesTouches, SystemUI PulsingGestureListener) or, where the phone
+ * has them, the doze tap sensors, whose switches follow the one of the user here. What
  * exists is written to {@link #DOUBLE_TAP_SUPPORT}: native | doze | none. The emulator has
  * neither (no tap sensor, config false): "none", nothing is faked.
  */
@@ -56,6 +60,7 @@ final class WakeGestureController {
 
     /** native | doze | none; written here, read by Settings to show or explain the switch. */
     static final String DOUBLE_TAP_SUPPORT = "loxy_double_tap_wake_hw";
+    private static final String TAP_TO_SLEEP_SET = "loxy_tap_to_sleep_set";
     static final String SUPPORT_NATIVE = "native";
     static final String SUPPORT_DOZE = "doze";
     static final String SUPPORT_NONE = "none";
@@ -177,12 +182,13 @@ final class WakeGestureController {
                 reload();
             }
         };
-        mResolver.registerContentObserver(LoxyKeys.uri(LoxyKeys.LIFT_TO_WAKE), false, o,
-                UserHandle.USER_ALL);
+        mResolver.registerContentObserver(Settings.Secure.getUriFor(
+                Settings.Secure.WAKE_GESTURE_ENABLED), false, o, UserHandle.USER_ALL);
         mResolver.registerContentObserver(LoxyKeys.uri(LoxyKeys.LIFT_SENSITIVITY), false, o,
                 UserHandle.USER_ALL);
-        mResolver.registerContentObserver(LoxyKeys.uri(LoxyKeys.DOUBLE_TAP_WAKE), false, o,
-                UserHandle.USER_ALL);
+        mResolver.registerContentObserver(Settings.Secure.getUriFor(
+                Settings.Secure.DOUBLE_TAP_TO_WAKE), false, o, UserHandle.USER_ALL);
+        firstRun();
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_SCREEN_OFF);
         f.addAction(Intent.ACTION_USER_SWITCHED);
@@ -199,17 +205,21 @@ final class WakeGestureController {
         reload();
     }
 
+    /** Android ships "double tap to sleep" switched off and without a switch; Loxy turns it on, once. */
+    private void firstRun() {
+        if (Settings.Secure.getInt(mResolver, TAP_TO_SLEEP_SET, 0) == 1) return;
+        Settings.Secure.putInt(mResolver, Settings.Secure.DOUBLE_TAP_TO_SLEEP, 1);
+        Settings.Secure.putInt(mResolver, TAP_TO_SLEEP_SET, 1);
+    }
+
     private void reload() {
-        mLiftEnabled = LoxyKeys.getBool(mResolver, LoxyKeys.LIFT_TO_WAKE, true);
+        mLiftEnabled = Settings.Secure.getInt(mResolver, Settings.Secure.WAKE_GESTURE_ENABLED, 1) == 1;
         int sensitivity = LoxyKeys.getInt(mResolver, LoxyKeys.LIFT_SENSITIVITY, 50);
         Runnable apply = () -> mDetector.configure(sensitivity);
         if (mSensorHandler != null) {
             mSensorHandler.post(apply);
         } else {
             apply.run();
-        }
-        if (mWakeGesture != null) {
-            putIfChanged(Settings.Secure.WAKE_GESTURE_ENABLED, mLiftEnabled ? 1 : 0);
         }
         applyDoubleTap();
         if (mArmed) disarm();
@@ -219,7 +229,7 @@ final class WakeGestureController {
     // ------------------------------------------------------------------ double tap
 
     private void applyDoubleTap() {
-        boolean want = LoxyKeys.getBool(mResolver, LoxyKeys.DOUBLE_TAP_WAKE, true);
+        boolean want = Settings.Secure.getInt(mResolver, Settings.Secure.DOUBLE_TAP_TO_WAKE, 0) == 1;
         boolean nativeTap = false;
         try {
             nativeTap = mContext.getResources().getBoolean(
@@ -243,7 +253,6 @@ final class WakeGestureController {
             Log.i(TAG, "Double tap to wake support: " + support);
         }
         int v = want ? 1 : 0;
-        if (nativeTap) putIfChanged(Settings.Secure.DOUBLE_TAP_TO_WAKE, v);
         if (dozeDouble) putIfChanged(Settings.Secure.DOZE_DOUBLE_TAP_GESTURE, v);
         if (dozeTap) putIfChanged(Settings.Secure.DOZE_TAP_SCREEN_GESTURE, v);
     }

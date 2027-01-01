@@ -49,17 +49,17 @@ public final class LoxyDesign {
 
     // ----------------------------------------------------------------- colour
     /**
-     * Neutral surfaces [light, dark, extra dark] of the three-colour system (user decision
-     * 10 Nov): black, white and the accent. Pages are pure white / pure black; cards, menus and
-     * option backgrounds are only a step darker than white / lighter than black ("Ekstra koyu":
-     * black cards with an outline). SystemUI's ThemeOverlayController writes the same values
-     * into the system palette (surface / surface_container), so AOSP and Material components
-     * match these tables.
+     * Neutral surfaces [light, dark, extra dark], the Stüdyo's (item 348.5, the settings board the user chose
+     * on 23 Dec): the same page and card as {@link LoxyColors#ramp}, so a Stüdyo part and an ordinary card
+     * beside it are one material. Black pages with a lifted card, light grey pages with a white one;
+     * "Ekstra koyu" keeps the cards black, only their edge line shows. SystemUI's ThemeOverlayController writes the
+     * same values into the system palette (surface / surface_container), so AOSP and Material components match these
+     * tables.
      */
-    public static final int[] BG = {0xFFFFFFFF, 0xFF000000, 0xFF000000};
-    public static final int[] CARD = {0xFFF3F3F3, 0xFF0F0F0F, 0xFF000000};
+    public static final int[] BG = {0xFFF2F2F7, 0xFF000000, 0xFF000000};
+    public static final int[] CARD = {0xFFFFFFFF, LoxyColors.CELL_DARK, LoxyColors.CELL_DARK};
     /** Pressed card / key; extra dark: white at 20 % over black (the keyboard's AMOLED keys). */
-    public static final int[] CARD_PRESSED = {0xFFE6E6E6, 0xFF1F1F1F, 0x33FFFFFF};
+    public static final int[] CARD_PRESSED = {0xFFEBEBEB, 0xFF2A2A2D, 0x33FFFFFF};
     /** Card outline (no row dividers anywhere, user decision 27 Oct). */
     public static final int[] SEPARATOR = {0x14000000, 0x1FFFFFFF, 0x29FFFFFF};
     public static final int[] TEXT_PRIMARY = {0xFF000000, 0xFFFFFFFF, 0xFFFFFFFF};
@@ -73,18 +73,12 @@ public final class LoxyDesign {
     /** No accent tint on neutral surfaces (kept for callers built against the old tables). */
     public static final float[] SURFACE_TINT = {0f, 0f, 0f};
 
-    /** One UI primary blue (FAB, sliders). */
-    public static final int ONEUI_PRIMARY = 0xFF0381FE;
-    /** One UI "primary dark" [light, dark] (contained buttons, sub text links). */
-    public static final int[] ONEUI_PRIMARY_DARK = {0xFF0072DE, 0xFF3E91FF, 0xFF3E91FF};
-    /** One UI "colour control activated" (switches, check boxes). */
-    public static final int ONEUI_CONTROL_ACTIVATED = 0xFF3E91FF;
     /**
-     * Default accent of the Loxy theme: One UI blue. Loxy UI writes it as the Material 3
-     * seed (theme_customization_overlay_packages system_palette) so Material components
-     * get it through their colour roles; "Otomatik" switches back to the wallpaper.
+     * Default accent of the Loxy theme: the palette's blue (item 414: a colour beside glass is pure light, never
+     * soft). Loxy UI writes it as the Material 3 seed (theme_customization_overlay_packages system_palette) so
+     * Material components get it through their colour roles; "Otomatik" switches back to the wallpaper.
      */
-    public static final int ACCENT_DEFAULT = ONEUI_CONTROL_ACTIVATED;
+    public static final int ACCENT_DEFAULT = LoxyColors.BLUE[1];
     /** Fallback accent when there is neither a user colour nor Monet. */
     public static final int ACCENT_FALLBACK = ACCENT_DEFAULT;
 
@@ -161,20 +155,33 @@ public final class LoxyDesign {
 
     public static int accent(Context c) {
         if (sAccentOverride != 0) return sAccentOverride;
+        LoxyEdge.watch(c); // whatever asks for the accent draws bodies: they follow the glass page from here on
         try {
             String v = LoxyKeys.getString(c.getContentResolver(), LoxyKeys.ACCENT_COLOR, "");
             int user = parseAccent(v);
-            if (user != 0) return user;
+            if (user != 0) return current(user);
             if (v == null || !"auto".equalsIgnoreCase(v.trim())) return ACCENT_DEFAULT;
         } catch (RuntimeException ignored) {
             return ACCENT_DEFAULT;
         }
         try {
-            return c.getColor(theme(c) == THEME_LIGHT
-                    ? android.R.color.system_accent1_600 : android.R.color.system_accent1_200);
+            // the wallpaper gives the hue; its own tone (200 on dark) is a pastel, so the palette's purity goes with it
+            return LoxyTint.vivid(c.getColor(android.R.color.system_accent1_500), theme(c) != THEME_LIGHT);
         } catch (RuntimeException e) {
             return ACCENT_FALLBACK;
         }
+    }
+
+    /** The accents offered until 1 Jan 2027, each with the palette's colour that took its place (item 414). */
+    private static final int[][] RETIRED = {
+            {0xFF3E91FF, 0xFF0091FF}, {0xFF38BDF8, 0xFF00C0E8}, {0xFF2563EB, 0xFF0091FF}, {0xFF8B5CF6, 0xFF6155F5},
+            {0xFFEC4899, 0xFFFF2D55}, {0xFFEF4444, 0xFFFF383C}, {0xFFF97316, 0xFFFF8D28}, {0xFFFACC15, 0xFFFFCC00},
+            {0xFF10B981, 0xFF00C8B3}, {0xFF22C55E, 0xFF34C759}, {0xFF14B8A6, 0xFF00C3D0}};
+
+    /** A stored accent as it is offered now: a retired one gives its successor, every other stays itself. */
+    public static int current(int accent) {
+        for (int[] r : RETIRED) if (r[0] == accent) return r[1];
+        return accent;
     }
 
     /**
@@ -239,17 +246,28 @@ public final class LoxyDesign {
     }
 
     // ------------------------------------------------------------------- type
-    /** Default family (Roboto Flex); the user's font overlay may replace it. */
-    public static final String FONT_FAMILY = "roboto-flex";
-    public static final float TYPE_VIEWING_TITLE = 38f; // sp, One UI extended (viewing area) title
-    public static final float TYPE_VIEWING_SUBTITLE = 15f; // sp, One UI extended subtitle
-    public static final float TYPE_LARGE_TITLE = 28f;   // sp, weight 700
-    public static final float TYPE_TITLE = 20f;         // sp, weight 600 (dialogs, sections)
-    public static final float TYPE_BAR_TITLE = 19f;     // sp, One UI collapsed toolbar title
-    public static final float TYPE_ROW = 16f;           // sp, weight 400 (One UI list primary)
-    public static final float TYPE_ROW_SUMMARY = 13f;   // sp, weight 400 (One UI list secondary)
-    public static final float TYPE_GROUP_HEADER = 13f;  // sp, weight 600 (One UI sub header)
-    public static final float TYPE_BUTTON = 15f;        // sp, weight 600 (One UI button text)
+    /** The system font: the one the user chose (item 288). */
+    public static final String FONT_FAMILY = "sans-serif";
+    /** The clock's numerals (item 310): a variable face with round terminals (ROND) and widths from 25 to 151. */
+    public static final String CLOCK_FONT_FAMILY = "loxy-sans";
+    /** Its serif design (item 311): Fraunces with its soft corners. */
+    public static final String CLOCK_SERIF_FAMILY = "fraunces";
+    // The one table (item 340.1): between the iPhone's sizes and One UI's. Six text sizes, no others:
+    //   34 page title · 20 title · 17 row and button · 15 running text and small control · 14 second line · 12 label
+    // Everything around a text follows from it: a symbol is about 1.5 × its text, a control about 3 × its text.
+    //   17 sp → symbol 26 (24 inside a button), row 58, button 52      15 sp → symbol 20, small control 40
+    public static final float TYPE_VIEWING_TITLE = 34f;    // sp, weight 700: a page's large title
+    public static final float TYPE_VIEWING_SUBTITLE = 15f; // sp, under it
+    public static final float TYPE_LARGE_TITLE = 34f;      // sp, weight 700
+    public static final float TYPE_TITLE = 20f;            // sp, weight 600: dialogs, sheets, sections
+    public static final float TYPE_BAR_TITLE = 17f;        // sp, weight 600: the bar's title once the page scrolled
+    public static final float TYPE_ROW = 17f;              // sp, weight 400
+    public static final float TYPE_BODY = 15f;             // sp, weight 400: a paragraph, a dialog's message
+    public static final float TYPE_ROW_SUMMARY = 14f;      // sp, weight 400
+    public static final float TYPE_GROUP_HEADER = 14f;     // sp, weight 600
+    public static final float TYPE_LABEL = 12f;            // sp, weight 500: under an icon, a badge
+    public static final float TYPE_BUTTON = 17f;           // sp, weight 600
+    public static final float TYPE_BUTTON_SMALL = 15f;     // sp, weight 600
     public static final int WEIGHT_LARGE_TITLE = 700;
     public static final int WEIGHT_TITLE = 600;
     public static final int WEIGHT_ROW = 400;
@@ -265,7 +283,7 @@ public final class LoxyDesign {
     public static final float RADIUS_L = 28f;   // notification card, big tiles
     public static final float RADIUS_XL = 34f;  // bottom sheets, big panels
     public static final float RADIUS_BOTTOM_BAR = 28f; // pill bottom bar
-    public static final float RADIUS_CHIP = 18f; // category chip
+    public static final float RADIUS_CHIP = 20f; // category chip
     public static final float RADIUS_POPUP = 24f; // One UI popup menu
 
     // ---------------------------------------------------------------- spacing
@@ -274,23 +292,27 @@ public final class LoxyDesign {
     public static final float VIEWING_AREA_MIN_HEIGHT = 160f; // dp
     public static final float VIEWING_AREA_MAX_HEIGHT = 280f; // dp
     public static final float BOTTOM_BAR_HEIGHT = 56f;        // dp, pill bottom bar
-    public static final float CHIP_HEIGHT = 36f;              // dp, category chips
+    public static final float CHIP_HEIGHT = 40f;              // dp, category chips
 
-    /** One UI list rows: 56 dp small item, ~58.5 dp standard; two-line rows grow. */
-    public static final float ROW_ONE_LINE = 56f;
-    public static final float ROW_TWO_LINE = 68f;
+    /** List rows of the one table: 58 dp with one line, 72 dp with two. */
+    public static final float ROW_ONE_LINE = 58f;
+    public static final float ROW_TWO_LINE = 72f;
     /** Card edge to screen edge (One UI keeps cards nearly full width). */
-    public static final float PAGE_MARGIN = 12f;
+    public static final float PAGE_MARGIN = 16f;
     /** Card edge to row text (PAGE_MARGIN + CARD_PADDING = the stock 32 dp inset). */
-    public static final float CARD_PADDING = 20f;
+    public static final float CARD_PADDING = 16f;
+    /** Card edge to the text of an airy settings row (ParcaSatir#ferah, item 395). */
+    public static final float ROW_SIDE = 22f;
     public static final float GROUP_GAP = 18f;
     public static final float GROUP_HEADER_GAP = 6f;
-    public static final float ICON_SIZE = 24f;
-    public static final float ICON_GAP = 16f;
+    public static final float ICON_SIZE = 26f;       // in a row, 1.5 × its text
+    public static final float ICON_BUTTON = 24f;     // inside a 52 dp button
+    public static final float ICON_SMALL = 20f;      // inside a 40 dp control or beside 15 sp text
+    public static final float ICON_GAP = 14f;
     public static final float SEPARATOR_WIDTH = 0.5f;
 
     // ------------------------------------------------------------- components
-    public static final float SEARCH_HEIGHT = 48f;
+    public static final float SEARCH_HEIGHT = 52f;
     // Interactive controls are the stock AOSP / Material 3 components; these are their sizes.
     public static final float CONTROL_TOUCH_TARGET = 48f;     // dp min touch target
     public static final float RADIO_BUTTON_SIZE = 20f;        // dp AOSP radio
@@ -309,7 +331,8 @@ public final class LoxyDesign {
     public static final float SLIDER_TRACK_THIN = 4f;         // "İnce" variant
     public static final float SLIDER_KNOB = 24f;
     public static final float SLIDER_KNOB_PRESSED = 28f;
-    public static final float BUTTON_HEIGHT = 48f;
+    public static final float BUTTON_HEIGHT = 52f;
+    public static final float BUTTON_HEIGHT_SMALL = 40f;
     public static final float PRESS_SCALE = 0.97f;
 
     // ----------------------------------------------------------------- motion

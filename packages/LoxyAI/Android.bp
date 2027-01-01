@@ -1,0 +1,38 @@
+// Loxy AI (351): the assistant that the keys bring up, the writing tools of a selected text, and Settings > Loxy AI.
+// The key the user types there stays in this app, encrypted by the phone's Keystore.
+
+android_app {
+    name: "LoxyAI",
+    defaults: ["loxy_shrunk_app_defaults"],
+    manifest: "AndroidManifest.xml",
+    srcs: ["src/**/*.kt"],
+    resource_dirs: ["res"],
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+    product_specific: true,
+    static_libs: [
+        "LoxyCommon",
+        "LoxyParca",
+        "LoxyDrawing",
+        "LoxyKit",
+        "androidx.core_core-ktx",
+        "androidx.activity_activity-compose",
+        "androidx.lifecycle_lifecycle-runtime-ktx",
+        "androidx.savedstate_savedstate-ktx",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.material3_material3",
+        "kotlin-stdlib",
+    ],
+    kotlincflags: ["-Xjvm-default=all"],
+    required: ["privapp-permissions-loxy-ai.xml"],
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-loxy-ai.xml",
+    src: "privapp-permissions-loxy-ai.xml",
+    sub_dir: "permissions",
+    product_specific: true,
+}

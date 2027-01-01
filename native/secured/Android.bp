@@ -1,0 +1,29 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+cc_binary {
+    name: "loxy_secured",
+    srcs: [
+        "secured.cpp",
+        "su.cpp",
+        "wire.cpp",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    // Copied into the view of an app that has root as its "su": nothing the app sets (LD_*) may change it.
+    static_executable: true,
+    static_libs: [
+        "libselinux",
+        "libpcre2",
+        "liblog",
+    ],
+    init_rc: ["loxy_secured.rc"],
+    // The su of Android's own debug builds lies in /system/xbin for every app to find, and apps for money refuse to work on
+    // a phone that has it (item 411). Here root goes through Loxy Secure only.
+    overrides: ["su"],
+    system_ext_specific: true,
+}

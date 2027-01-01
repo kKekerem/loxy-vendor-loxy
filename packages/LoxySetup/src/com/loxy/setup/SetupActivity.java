@@ -12,7 +12,6 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Insets;
-import android.graphics.Typeface;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -23,7 +22,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -41,10 +39,8 @@ import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
 import com.android.internal.app.LocalePicker;
-import com.google.android.material.button.MaterialButton;
-import com.google.android.material.shape.MaterialShapeDrawable;
-import com.google.android.material.shape.ShapeAppearanceModel;
 import com.loxy.common.LoxyDesign;
+import com.loxy.parca.ParcaYazi;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -61,8 +57,6 @@ import java.util.WeakHashMap;
  * Finishing marks the device as set up, disables this home activity and opens the launcher.
  */
 public class SetupActivity extends Activity {
-    /** Material 3 shape scale: "large" corners (cards, list rows, icon containers). */
-    private static final float M3_CORNER_LARGE = 16f;
     /** The three-colour system (LoxyDesign): the accent, white text and near-black cards. */
     private int mAccent;
     private int mSecondaryText;
@@ -279,11 +273,11 @@ public class SetupActivity extends Activity {
             case PAGE_WELCOME: {
                 p.setPadding(dp(28), dp(64), dp(28), 0);
                 String title = getString(R.string.setup_welcome_title);
-                mGreeting = centered(title, 40, true);
+                mGreeting = centered(title, ParcaYazi.Stil.BUYUK_BASLIK);
                 mGreetingIndex = Math.max(0, java.util.Arrays.asList(GREETINGS).indexOf(title));
                 p.addView(mGreeting, matchWrap());
                 mStagger.add(mGreeting);
-                TextView sub = centered(getString(R.string.setup_welcome_subtitle), 17, false);
+                TextView sub = centered(getString(R.string.setup_welcome_subtitle), ParcaYazi.Stil.GOVDE);
                 sub.setTextColor(mSecondaryText);
                 LinearLayout.LayoutParams sl = matchWrap();
                 sl.topMargin = dp(12);
@@ -313,11 +307,11 @@ public class SetupActivity extends Activity {
                 card.setOrientation(LinearLayout.HORIZONTAL);
                 card.setGravity(Gravity.CENTER_VERTICAL);
                 card.setPadding(dp(20), 0, dp(20), 0);
-                card.setBackground(shape(mCard, 0, 0));
+                card.setBackground(capsule(mCard));
                 mWifiDot = new View(this);
                 mWifiDot.setBackground(new Squircle(0x4DFFFFFF, dp(5)));
                 card.addView(mWifiDot, new LinearLayout.LayoutParams(dp(10), dp(10)));
-                mWifiStatus = text("", 17, false);
+                mWifiStatus = text("", ParcaYazi.Stil.GOVDE);
                 LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f);
                 tl.setMarginStart(dp(14));
                 card.addView(mWifiStatus, tl);
@@ -350,10 +344,10 @@ public class SetupActivity extends Activity {
             }
             case PAGE_DONE: {
                 p.setPadding(dp(28), dp(64), dp(28), 0);
-                TextView title = centered(getString(R.string.setup_done_title), 36, true);
+                TextView title = centered(getString(R.string.setup_done_title), ParcaYazi.Stil.BUYUK_BASLIK);
                 p.addView(title, matchWrap());
                 mStagger.add(title);
-                TextView sub = centered(getString(R.string.setup_done_subtitle), 17, false);
+                TextView sub = centered(getString(R.string.setup_done_subtitle), ParcaYazi.Stil.GOVDE);
                 sub.setTextColor(mSecondaryText);
                 LinearLayout.LayoutParams sl = matchWrap();
                 sl.topMargin = dp(12);
@@ -462,11 +456,11 @@ public class SetupActivity extends Activity {
     }
 
     private View languageRow(Locale locale, String name, boolean selected) {
-        TextView row = text(name, 18, selected);
+        TextView row = text(name, selected ? ParcaYazi.Stil.GOVDE_KALIN : ParcaYazi.Stil.GOVDE);
         row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         row.setPadding(dp(20), 0, dp(20), 0);
-        row.setBackground(selected ? shape(mAccentContainer, mAccent, dp(1.5f))
-                : shape(mCard, 0, 0));
+        row.setBackground(selected ? capsule(mAccentContainer)
+                : capsule(mCard));
         row.setOnClickListener(v -> {
             if (!selected) LocalePicker.updateLocale(locale);
         });
@@ -541,12 +535,12 @@ public class SetupActivity extends Activity {
     // Views ------------------------------------------------------------------------------
 
     private void header(LinearLayout page, int title, int subtitle) {
-        TextView t = text(getString(title), 32, true);
+        TextView t = text(getString(title), ParcaYazi.Stil.BUYUK_BASLIK);
         t.setLetterSpacing(-0.01f);
         page.addView(t, matchWrap());
         mStagger.add(t);
         if (subtitle != 0) {
-            TextView s = text(getString(subtitle), 16, false);
+            TextView s = text(getString(subtitle), ParcaYazi.Stil.ALT_BASLIK);
             s.setTextColor(mSecondaryText);
             LinearLayout.LayoutParams lp = matchWrap();
             lp.topMargin = dp(8);
@@ -561,12 +555,12 @@ public class SetupActivity extends Activity {
         ImageView iv = new ImageView(this);
         iv.setImageResource(icon);
         iv.setScaleType(ImageView.ScaleType.CENTER);
-        iv.setBackground(shape(mAccentContainer, 0, 0));
+        iv.setBackground(capsule(mAccentContainer));
         iv.setImageTintList(ColorStateList.valueOf(mAccent));
         row.addView(iv, new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout texts = column();
-        texts.addView(text(getString(title), 17, true), matchWrap());
-        TextView b = text(getString(body), 14.5f, false);
+        texts.addView(text(getString(title), ParcaYazi.Stil.GOVDE_KALIN), matchWrap());
+        TextView b = text(getString(body), ParcaYazi.Stil.ALT_BASLIK);
         b.setTextColor(mSecondaryText);
         LinearLayout.LayoutParams bl = matchWrap();
         bl.topMargin = dp(4);
@@ -577,31 +571,24 @@ public class SetupActivity extends Activity {
         return row;
     }
 
-    /** Material 3 buttons: filled (accent) for the main action, a text button otherwise. */
+    /** The prominent system button for the main action, a plain one otherwise. */
     private TextView button(boolean primary) {
         // item 263 (16 Dec): THE system button. The main one carries the accent inside the glass (Apple's prominent
         // glass button); the secondary is a plain text button, as Apple's "Not Now". Its own spring press.
         com.android.internal.loxy.LoxyButton b = new com.android.internal.loxy.LoxyButton(this).setKind(primary ? com.android.internal.loxy.LoxyButton.KIND_PRIMARY : com.android.internal.loxy.LoxyButton.KIND_PLAIN);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         if (primary) {
-            b.setLoxyGlassTint((mAccent & 0x00FFFFFF) | 0xB8000000);
-            b.setTextColor(0xFFFFFFFF);
+            // 414: the accent at its full strength, as every main button of the system
+            b.setLoxyGlassTint(mAccent | 0xFF000000);
+            b.setTextColor(com.loxy.common.LoxyColors.onColor(mAccent));
         } else {
             b.setTextColor(0xCCFFFFFF);
         }
         return b;
     }
 
-    /**
-     * A Material 3 shape: the "large" corner family (16 dp), filled, optionally outlined.
-     */
-    private MaterialShapeDrawable shape(int fill, int stroke, float strokeWidth) {
-        MaterialShapeDrawable d = new MaterialShapeDrawable(ShapeAppearanceModel.builder()
-                .setAllCornerSizes(dp(M3_CORNER_LARGE))
-                .build());
-        d.setFillColor(ColorStateList.valueOf(fill));
-        if (strokeWidth > 0) d.setStroke(strokeWidth, stroke);
-        return d;
+    /** A capsule, or a circle when it is as wide as it is high, with the thin lit edge every object has. */
+    private com.loxy.common.LoxyEdge.Card capsule(int fill) {
+        return new com.loxy.common.LoxyEdge.Card(this, fill, -1f);
     }
 
     /** Springs the view down a little while pressed; clicks are handled as usual. */
@@ -619,19 +606,16 @@ public class SetupActivity extends Activity {
         });
     }
 
-    private TextView text(CharSequence s, float sp, boolean strong) {
-        TextView t = new TextView(this);
+    private TextView text(CharSequence s, ParcaYazi.Stil style) {
+        TextView t = ParcaYazi.uygula(new TextView(this), style);
         t.setText(s);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTextColor(0xFFFFFFFF);
-        t.setTypeface(Typeface.create(strong ? "sans-serif-medium" : "sans-serif",
-                Typeface.NORMAL));
         t.setLineSpacing(0, 1.12f);
         return t;
     }
 
-    private TextView centered(CharSequence s, float sp, boolean strong) {
-        TextView t = text(s, sp, strong);
+    private TextView centered(CharSequence s, ParcaYazi.Stil style) {
+        TextView t = text(s, style);
         t.setGravity(Gravity.CENTER);
         return t;
     }

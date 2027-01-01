@@ -11,6 +11,7 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.provider.CalendarContract;
 
+import com.loxy.common.LoxyColors;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
@@ -169,7 +170,7 @@ public final class EvTakvim extends EvVeri.EvKaynak {
                 e.bas = cu.getLong(2);
                 e.bit = cu.getLong(3);
                 e.tumGun = cu.getInt(4) == 1;
-                e.renk = cu.isNull(5) ? 0xFF0A84FF : (cu.getInt(5) | 0xFF000000);
+                e.renk = cu.isNull(5) ? LoxyColors.BLUE[1] : (cu.getInt(5) | 0xFF000000);
                 e.kimlik = cu.getLong(6);
                 if (!e.tumGun && e.bit <= a[0]) continue;
                 l.add(e);

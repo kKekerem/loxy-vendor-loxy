@@ -54,6 +54,18 @@
     <string name="island_bluetooth">Bluetooth</string>
     <string name="island_dnd">Rahatsız etme</string>
     <string name="island_flashlight">Fener</string>
+    <string name="island_saver">Pil tasarrufu</string>
+    <!-- Taken off the charger: what the battery had, what it has now -->
+    <string name="island_charged">%1$s → %2$s</string>
+    <string name="island_charged_said">Pil yüzde %1$d idi, şimdi yüzde %2$d</string>
+    <string name="island_low_said">Pil yüzde %1$d. Pil tasarrufunu açmak için dokunun</string>
+    <string name="island_airplane">Uçak modu</string>
+    <string name="island_hotspot">İnternet paylaşımı</string>
+    <string name="island_hotspot_devices"><xliff:g id="count" example="2" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">%1$d</xliff:g> cihaz bağlı</string>
+    <string name="island_hotspot_nobody">Bağlı cihaz yok</string>
+    <string name="island_on">Açık</string>
+    <string name="island_off">Kapalı</string>
+    <string name="island_turn_off">Kapat</string>
     <string name="island_ringer_normal">Ses</string>
     <string name="island_ringer_vibrate">Titreşim</string>
     <string name="island_ringer_silent">Sessiz</string>
@@ -61,4 +73,7 @@
     <string name="island_media_volume">Medya sesi</string>
     <string name="island_volume">Ses düzeyi</string>
     <string name="island_charging">Şarj oluyor</string>
+    <!-- a one-time code was copied out of its notification -->
+    <string name="island_code">Kod</string>
+    <string name="island_copied">Kopyalandı</string>
 </resources>

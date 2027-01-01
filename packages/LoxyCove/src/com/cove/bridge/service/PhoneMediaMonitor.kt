@@ -22,14 +22,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 
 /**
  * Universal Android MediaSession monitor:
@@ -41,9 +41,16 @@ class PhoneMediaMonitor(
     private val context: Context,
     private val onSend: (String, JSONObject) -> Unit
 ) {
+    private companion object {
+        /** The callbacks tell everything; this only catches an app that forgot to call one. */
+        const val SAFETY_MS = 10_000L
+        /** A cover from the network, in bytes. */
+        const val MAX_ART = 8 * 1024 * 1024
+    }
+
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val artHttp = OkHttpClient.Builder().connectTimeout(4, TimeUnit.SECONDS).readTimeout(5, TimeUnit.SECONDS).build()
+    // stopped and started with the link to the computer
+    private var scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val remoteArtCache = ConcurrentHashMap<String, Bitmap>()
     private val tracked = ConcurrentHashMap<MediaSession.Token, Pair<MediaController, MediaController.Callback>>()
 
@@ -63,7 +70,7 @@ class PhoneMediaMonitor(
         override fun run() {
             if (!started) return
             refreshActiveSession()
-            mainHandler.postDelayed(this, 2200)
+            mainHandler.postDelayed(this, SAFETY_MS)
         }
     }
 
@@ -75,9 +82,10 @@ class PhoneMediaMonitor(
             val comp = ComponentName(context, CoveNotificationListener::class.java)
             mgr.addOnActiveSessionsChangedListener(sessionsListener, comp, mainHandler)
             sessionManager = mgr
+            if (!scope.isActive) scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             started = true
             syncAllControllers(mgr.getActiveSessions(comp))
-            mainHandler.postDelayed(safetySyncRunnable, 2200)
+            mainHandler.postDelayed(safetySyncRunnable, SAFETY_MS)
         } catch (_: Exception) {
         }
     }
@@ -94,7 +102,7 @@ class PhoneMediaMonitor(
     }
 
     fun refreshActiveSession(forceEmit: Boolean = false) {
-        if (!started) { start(); return }
+        if (!started) return
         if (forceEmit) lastFingerprint = null
         try {
             val comp = ComponentName(context, CoveNotificationListener::class.java)
@@ -338,9 +346,16 @@ class PhoneMediaMonitor(
 
     private fun loadBitmapFromUri(uriStr: String): Bitmap? = try {
         when {
-            uriStr.startsWith("http://") || uriStr.startsWith("https://") -> {
-                artHttp.newCall(Request.Builder().url(uriStr).get().build()).execute().use { resp ->
-                    if (!resp.isSuccessful) null else resp.body?.byteStream()?.use { BitmapFactory.decodeStream(it) }
+            uriStr.startsWith("https://") -> {
+                val c = URL(uriStr).openConnection() as HttpURLConnection
+                c.connectTimeout = 4_000
+                c.readTimeout = 5_000
+                try {
+                    // the address comes from another app; a cover is never this large
+                    if (c.responseCode != HttpURLConnection.HTTP_OK) null
+                    else c.inputStream.use { it.readNBytes(MAX_ART) }.let { if (it.size == MAX_ART) null else BitmapFactory.decodeByteArray(it, 0, it.size) }
+                } finally {
+                    c.disconnect()
                 }
             }
             uriStr.startsWith("content://") -> {
