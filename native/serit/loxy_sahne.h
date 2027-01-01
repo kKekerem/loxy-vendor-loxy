@@ -113,7 +113,7 @@ class Sahne {
   Tuval t_;
   Yazi yazi_;
   bool turkce_;
-  float en_, boy_, sol_;
+  float en_, sol_;
   Mod mod_;
   std::unique_ptr<Bicim> bicim_;
   Yilan yilan_;

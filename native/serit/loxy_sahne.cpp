@@ -59,7 +59,6 @@ Sahne::Sahne(int en, int boy, Tuval::Sira sira, const Ayar& ayar)
     : t_(en, boy, sira),
       turkce_(ayar.turkce),
       en_(static_cast<float>(en)),
-      boy_(static_cast<float>(boy)),
       sol_((static_cast<float>(en) - 1080.f) / 2.f),
       mod_(ayar.mod),
       bicim_(ayar.mod == Mod::NOKTA ? noktaBicimi(en, boy, ayar.tohum) : damlaBicimi(en, boy, ayar.tohum)),
